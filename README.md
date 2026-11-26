@@ -38,6 +38,41 @@ Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a ses
 
 The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
 
+## Opening Atelier
+
+Atelier's rules and hooks load in sessions opened at its root. This script opens one there:
+
+```bash
+./scripts/open.sh [claude|cursor|cursor-agent]
+```
+
+| Name | Opens | Needs |
+|---|---|---|
+| `claude` | Claude Code in the terminal | The `claude` command |
+| `cursor` | The Cursor app | The `cursor` command. In the app, run "Shell Command: Install 'cursor' command" |
+| `cursor-agent` | Cursor in the terminal | The `cursor-agent` command |
+
+Without a name, it opens your favorite. In a terminal, `./setup.sh` asks for it if there is none. To choose or change it, with or without a name:
+
+```bash
+./setup.sh --favorite
+```
+
+To use a short command from any folder, install `atelier`. It is optional:
+
+```bash
+./setup.sh --install-command
+```
+
+Then `atelier` opens your favorite, and `atelier cursor` opens Cursor only this time. To undo it:
+
+```bash
+./setup.sh --uninstall-command
+```
+
+- It creates one link, `~/.local/bin/atelier`. That folder must be in your `PATH`, the list of folders where the terminal looks for commands. It does not edit your shell files.
+- It never replaces a file. If you move the Atelier folder, delete the link and install again. See [ADR 0005](docs/adr/0005-open-command.md).
+
 ## Agents in your other projects
 
 In a terminal, `./setup.sh` asks whether to install the agents for all your projects. The default is no. Without a terminal it does not ask or install. To install without the question, or to undo it:
