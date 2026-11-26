@@ -32,6 +32,11 @@ class OpenFixture(WorkspaceTestCase):
         path.write_text('#!/bin/sh\necho "' + name + '|$(pwd -P)|$*" >>"' + str(self.launches) + '"\n')
         path.chmod(0o755)
 
+    def use_system(self, name):
+        path = self.fake_bin / "uname"
+        path.write_text("#!/bin/sh\necho " + name + "\n")
+        path.chmod(0o755)
+
     def launched(self):
         return self.launches.read_text().splitlines() if self.launches.exists() else []
 
@@ -124,6 +129,44 @@ class OpenTests(OpenFixture):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.launched(), [self.expected_launch("claude-desktop")])
         self.assertNotIn(" ", self.desktop_link())
+
+    def test_on_macos_the_cursor_command_wins_over_the_app(self):
+        self.use_system("Darwin")
+
+        result = self.run_script("open.sh", "cursor")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.launched(), [self.expected_launch("cursor")])
+
+    def test_without_the_cursor_command_it_opens_the_app_on_macos(self):
+        self.use_system("Darwin")
+        (self.fake_bin / "cursor").unlink()
+
+        result = self.run_script("open.sh", "cursor")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.launched(), ["|".join(["open", str(self.tmp), "-a Cursor " + str(self.root)])])
+
+    def test_says_how_to_install_when_the_cursor_app_cannot_be_opened(self):
+        self.use_system("Darwin")
+        (self.fake_bin / "cursor").unlink()
+        (self.fake_bin / "open").write_text("#!/bin/sh\nexit 1\n")
+
+        result = self.run_script("open.sh", "cursor")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing tool 'cursor' and could not open the Cursor app", result.stderr)
+        self.assertIn("Install the Cursor app", result.stderr)
+
+    def test_the_cursor_app_is_not_tried_outside_macos(self):
+        self.use_system("Linux")
+        (self.fake_bin / "cursor").unlink()
+
+        result = self.run_script("open.sh", "cursor")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing tool 'cursor'. Install", result.stderr)
+        self.assertEqual(self.launched(), [])
 
     def test_says_when_the_desktop_app_cannot_be_opened(self):
         (self.fake_bin / "open").write_text("#!/bin/sh\nexit 1\n")

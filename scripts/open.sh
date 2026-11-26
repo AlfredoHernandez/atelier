@@ -51,10 +51,25 @@ open_desktop_app() {
   open "$(desktop_link)" || fail "could not open the Claude desktop app. Check that it is installed"
 }
 
+# Outside macOS, `open` can be another tool.
+can_open_mac_apps() {
+  [ "$(uname -s 2>/dev/null)" = Darwin ] && command -v open >/dev/null 2>&1
+}
+
+# The Cursor app can be installed without its shell command.
+open_cursor() {
+  if ! command -v cursor >/dev/null 2>&1 && can_open_mac_apps; then
+    open -a Cursor "$ATELIER_ROOT" ||
+      fail "missing tool 'cursor' and could not open the Cursor app. $(install_hint cursor)"
+  else
+    launch cursor cursor "$ATELIER_ROOT"
+  fi
+}
+
 open_atelier() {
   case "$1" in
   claude-desktop) open_desktop_app ;;
-  cursor) launch "$1" cursor "$ATELIER_ROOT" ;;
+  cursor) open_cursor ;;
   *)
     cd "$ATELIER_ROOT"
     launch "$1" "$1"
