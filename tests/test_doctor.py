@@ -21,7 +21,7 @@ class DoctorFixture(WorkspaceTestCase):
         super().setUp()
         self.install("scripts", "setup.sh", "config/repositories.template.json", "config/roles.json", "config/hooks", "hooks")
         self.write("AGENTS.md", "# Workspace\n")
-        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.write("CLAUDE.md", "@AGENTS.md\n@config/rules.local.md\n")
         self.write("rules/swift.md", RULE)
         (self.root / "skills").mkdir()
         self.assertEqual(self.run_script("../setup.sh").returncode, 0)
@@ -106,7 +106,12 @@ class DoctorTests(DoctorFixture):
         self.assert_reports("AGENTS.md")
 
     def test_reports_a_claude_file_with_its_own_rules(self):
-        self.write("CLAUDE.md", "@AGENTS.md\nmore rules\n")
+        self.write("CLAUDE.md", "@AGENTS.md\n@config/rules.local.md\nmore rules\n")
+
+        self.assert_reports("CLAUDE.md")
+
+    def test_reports_a_claude_file_that_does_not_import_the_local_rules(self):
+        self.write("CLAUDE.md", "@AGENTS.md\n")
 
         self.assert_reports("CLAUDE.md")
 

@@ -69,7 +69,10 @@ No role pushes without the user's permission. `babysit` is the one that does not
 
 ### Rules
 
-- Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are written in Atelier. The file and how both tools load it are decided when they are written. `doctor.sh` expects `paths` and `globs` in every file in `rules/`.
+- Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are in "Working rules" in `AGENTS.md`, which both tools load. They are defaults. Committing without asking is one of them.
+- A user changes or adds rules in `config/rules.local.md`, which git ignores. `CLAUDE.md` imports it, besides `AGENTS.md`, because asking Claude Code to read it was not enough. This changes "`CLAUDE.md` only imports `AGENTS.md`" from ADR 0002. The roles file does not do this: it only chooses who does a job. A file with fixed options was discarded, because it could only change what Atelier had foreseen.
+- When rules disagree, the first one wins: the chat, the project's `AGENTS.md`, `config/rules.local.md`, the user's global rules, Atelier's defaults. A project's file can make permission rules stricter, never looser. No rules file changes the hooks. The agent is asked to follow this order; nothing enforces it.
+- Rules about PR labels and branch cleanup, simulators, and releases go in the `finish-feature`, `device` and `release` skills. Atelier does not have them until each skill exists.
 - Personal preferences (for example reply language or tool choices) stay in the user's own global rules. They are not copied.
 - A user may already have some of the shared rules in their global rules. Then that rule is written twice.
 
@@ -96,6 +99,13 @@ Cursor CLI 2026.11.22:
 - Also lists an agent that is in a subfolder.
 
 These runs asked each tool which agents it has. No agent was run. The Cursor app is not tested.
+
+Local rules, with a file that asked to confirm every commit and to end answers about commits with a marker word. Each tool was asked what it does about committing. Nothing was committed.
+
+- Claude Code, with only the instruction in `AGENTS.md`: it did not read the file and answered with the default.
+- Claude Code, with the import in `CLAUDE.md` and all tools off: it followed the file. Without the file, it gave the default and showed no error.
+- Cursor CLI, with only the instruction in `AGENTS.md`: it followed the file.
+- Cursor CLI, without the file: it said it commits only when asked. It said this comes from its "Cursor user rules". So the default to commit without asking may not apply in Cursor.
 
 ## Consequences
 

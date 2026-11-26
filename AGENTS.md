@@ -1,10 +1,39 @@
 # Atelier
 
-Personal workspace for iOS, Android and KMP apps. Only the rules specific to the workspace live here.
+Personal workspace for iOS, Android and KMP apps.
 
-## Global rules
+## Working rules
 
-The general rules (language, commits, PRs, releases, simulators, quality, TDD and comments) live in `~/.claude/CLAUDE.md`. If they are not already in your context, read that file before working. Do not copy them here.
+These are Atelier's defaults. Before working, read these files if they exist and are not in your context:
+
+- `config/rules.local.md`: what this user changes or adds.
+- `~/.claude/CLAUDE.md`: the user's global rules.
+
+When rules disagree, the first one on this list wins:
+
+1. What the user asks in the chat.
+2. The project's `AGENTS.md`.
+3. `config/rules.local.md`.
+4. The user's global rules.
+5. These defaults.
+
+A project's `AGENTS.md` can make permission rules stricter, never looser. No rules file changes what the hooks do.
+
+### Git
+
+- Work on a branch. Use worktrees only if the user asks.
+- When a logical change is complete, commit it without asking: one logical change per commit. Stage files by path, never `git add -A`.
+- Never push, amend or rewrite commits without permission.
+- No attribution text in commits or PRs, such as `Co-Authored-By`.
+
+### Code
+
+- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR.
+- To fix a bug, write a failing test first.
+- Tests are deterministic: no real `sleep`. The test controls time and concurrency.
+- Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
+- No comments by default. Add one only to explain a reason that is not obvious.
+- When a feature is done, review it before the PR and fix the real findings. Use a code review agent if there is one.
 
 ## Agents
 
