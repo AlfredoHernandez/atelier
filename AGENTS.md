@@ -6,6 +6,10 @@ Workspace personal para apps iOS, Android y KMP. Aquí solo están las reglas pr
 
 Las reglas generales (idioma, commits, PRs, releases, simuladores, calidad, TDD y comentarios) viven en `~/.claude/CLAUDE.md`. Si no están ya en tu contexto, lee ese archivo antes de trabajar. No las copies aquí.
 
+## Agentes
+
+Los agentes viven en `~/.claude/agents/`. Si un flujo pide uno y tu herramienta no lo ofrece, lee `~/.claude/agents/<nombre>.md` y sigue sus instrucciones. No los copies aquí.
+
 ## Mapa
 
 - `repositories/<nombre>/`: proyectos. Cada uno es un repo de git separado. Atelier los ignora.
