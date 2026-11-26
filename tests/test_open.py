@@ -130,6 +130,14 @@ class OpenTests(OpenFixture):
         self.assertEqual(self.launched(), [self.expected_launch("claude-desktop")])
         self.assertNotIn(" ", self.desktop_link())
 
+    def test_on_macos_the_cursor_command_wins_over_the_app(self):
+        self.use_system("Darwin")
+
+        result = self.run_script("open.sh", "cursor")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.launched(), [self.expected_launch("cursor")])
+
     def test_without_the_cursor_command_it_opens_the_app_on_macos(self):
         self.use_system("Darwin")
         (self.fake_bin / "cursor").unlink()
