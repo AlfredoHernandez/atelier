@@ -25,7 +25,7 @@ The user wants these agents in every project too, without a second copy that wou
 - `./setup.sh --install-agents` installs without asking, and `./setup.sh --uninstall-agents` undoes it.
 - On yes, it creates one link per agent in `~/.claude/agents/`, pointing to the file in Atelier. It never replaces a file that is already there. The author has files with the same names, so they move those somewhere else, outside that folder, first.
 - Undo removes only links that point to Atelier, and broken links that the install had created.
-- The installed names are saved in `config/installed-agents.local.json`, which git ignores. Without it, a user's own file could not be told apart from a link replaced by a copy.
+- The installed names and the Atelier folder are saved in `config/installed-agents.local.json`, which git ignores. A broken link counts as the install's own only if it points into that saved folder. A name is forgotten once neither Atelier nor the home folder has it. Without it, a user's own file could not be told apart from a link replaced by a copy.
 - `doctor.sh` reports, for each saved name, a link that is missing, broken or pointing elsewhere, and a copy in its place.
 - Copies were discarded: each copy would need `setup.sh` again after every change, and an edit in the copy would not reach Atelier.
 - Limits: the links show the branch that is checked out, and they break if the Atelier folder moves. Atelier's rules are not loaded in other projects: there, an agent that does not state a limit relies on the user's global rules.

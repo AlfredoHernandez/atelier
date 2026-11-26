@@ -2,14 +2,16 @@
 
 HOME_AGENTS="$HOME/.claude/agents"
 INSTALL_RECORD="$ATELIER_ROOT/config/installed-agents.local.json"
+AGENT_NAME='[a-z0-9][a-z0-9-]*'
 
 has_install_record() {
   [ -e "$INSTALL_RECORD" ] || [ -L "$INSTALL_RECORD" ]
 }
 
 is_valid_install_record() {
-  [ ! -L "$INSTALL_RECORD" ] && jq -es 'length == 1 and (.[0].agents | type == "array"
-    and all(.[]; type == "string" and test("\\A[a-z0-9][a-z0-9-]*\\z")))' \
+  [ ! -L "$INSTALL_RECORD" ] && jq -es --arg name "\\A$AGENT_NAME\\z" 'length == 1
+    and (.[0].root | type == "string" and startswith("/"))
+    and (.[0].agents | type == "array" and all(.[]; type == "string" and test($name)))' \
     "$INSTALL_RECORD" >/dev/null 2>&1
 }
 
@@ -26,11 +28,23 @@ is_recorded() {
   recorded_agents | grep -qxF -- "$1"
 }
 
+recorded_root() {
+  [ ! -f "$INSTALL_RECORD" ] || jq -r '.root' "$INSTALL_RECORD"
+}
+
+is_agent_name() {
+  local LC_ALL=C
+  [[ $1 =~ ^$AGENT_NAME$ ]]
+}
+
+# Only these names are safe to split into words in a `for` loop.
 atelier_agents() {
-  local file
+  local file name
   for file in "$ATELIER_ROOT"/agents/*.md; do
-    [ -f "$file" ] || continue
-    basename "$file" .md
+    name="$(basename "$file" .md)"
+    if [ -f "$file" ] && is_agent_name "$name"; then
+      echo "$name"
+    fi
   done
 }
 
@@ -63,7 +77,7 @@ is_own_broken_link() {
   local link
   link="$(home_agent "$1")"
   [ -L "$link" ] && [ ! -e "$link" ] && is_recorded "$1" &&
-    [[ $(readlink "$link") == */agents/"$1".md ]]
+    [ "$(readlink "$link")" = "$(recorded_root)/agents/$1.md" ]
 }
 
 install_agent() {
@@ -75,17 +89,30 @@ install_agent() {
     warn "$(home_label "$1") already exists; not replacing it. To use Atelier's, move it out of that folder and run ./setup.sh --install-agents"
     return 1
   fi
-  mkdir -p "$HOME_AGENTS"
-  ln -s "$(agent_source "$1")" "$link"
+  # `set -e` does not apply here: the caller runs this function in an `if`.
+  if ! { mkdir -p "$HOME_AGENTS" && ln -s "$(agent_source "$1")" "$link"; }; then
+    warn "could not create $(home_label "$1")"
+    return 1
+  fi
   echo "Agent installed: $(home_label "$1")"
+}
+
+agents_to_remember() {
+  local name link
+  for name in $(recorded_agents); do
+    link="$(home_agent "$name")"
+    if [ -f "$(agent_source "$name")" ] || [ -e "$link" ] || [ -L "$link" ]; then
+      echo "$name"
+    fi
+  done
 }
 
 record_agents() {
   local temporary
   temporary="$(mktemp "$INSTALL_RECORD.XXXXXX")"
   chmod 644 "$temporary"
-  { recorded_agents; printf '%s\n' "$@"; } |
-    jq -R . | jq -s '{agents: (map(select(. != "")) | unique)}' >"$temporary"
+  { agents_to_remember; printf '%s\n' "$@"; } | jq -R . |
+    jq -s --arg root "$ATELIER_ROOT" '{root: $root, agents: (map(select(. != "")) | unique)}' >"$temporary"
   mv "$temporary" "$INSTALL_RECORD"
 }
 
@@ -123,7 +150,7 @@ offer_agents() {
 
 remove_agent_link() {
   rm "$1"
-  echo "Agent removed: ${1/#"$HOME"/\~}"
+  echo "Agent removed: $(home_label "$(basename "$1" .md)")"
 }
 
 uninstall_agents() {

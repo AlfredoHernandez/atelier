@@ -123,6 +123,49 @@ class InstallAgentsTests(InstallFixture):
 
         self.assertEqual(os.readlink(self.home_file("babysit")), "/nowhere/agents/babysit.md")
 
+    def test_says_so_and_records_nothing_when_a_link_cannot_be_created(self):
+        self.home_agents.parent.mkdir(parents=True)
+        self.home_agents.symlink_to(self.tmp / "unmounted/agents")
+
+        result = self.setup_with("--install-agents")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("Agent installed", result.stdout)
+        self.assertIn("could not create ~/.claude/agents/babysit.md", result.stderr)
+        self.assertFalse(self.record_path.exists())
+
+    def test_ignores_files_whose_name_is_not_an_agent_name(self):
+        for name in ["two words", "*", "My_Agent"]:
+            self.add_agent(name)
+        (self.tmp / "notes").write_text("a file in the folder setup runs from\n")
+
+        self.install_agents()
+
+        self.assertEqual(sorted(path.name for path in self.home_agents.iterdir()), ["babysit.md", "code-review.md"])
+        self.assertEqual(self.recorded(), AGENTS)
+        self.assertEqual(self.setup_with("--uninstall-agents").returncode, 0)
+
+    def test_forgets_an_agent_that_is_gone_from_atelier_and_from_the_home_folder(self):
+        self.install_agents()
+        (self.root / "agents/babysit.md").unlink()
+        self.home_file("babysit").unlink()
+
+        self.install_agents()
+
+        self.assertEqual(self.recorded(), ["code-review"])
+
+    def test_keeps_a_users_broken_link_that_replaced_an_installed_one(self):
+        for option in ["--install-agents", "--uninstall-agents"]:
+            with self.subTest(option=option):
+                self.install_agents()
+                self.home_file("babysit").unlink()
+                self.home_file("babysit").symlink_to("/old-dotfiles/agents/babysit.md")
+
+                self.assertEqual(self.setup_with(option).returncode, 0)
+
+                self.assertEqual(os.readlink(self.home_file("babysit")), "/old-dotfiles/agents/babysit.md")
+                self.home_file("babysit").unlink()
+
     def test_refuses_a_record_that_is_not_valid(self):
         self.record_path.parent.mkdir(parents=True, exist_ok=True)
         self.record_path.write_text("not json")
@@ -139,6 +182,21 @@ class UninstallAgentsTests(InstallFixture):
         result = self.setup_with("--uninstall-agents")
         self.assertEqual(result.returncode, 0, result.stderr)
         return result
+
+    def test_says_which_links_it_removed(self):
+        self.install_agents()
+
+        self.assertIn("Agent removed: ~/.claude/agents/babysit.md\n", self.uninstall().stdout)
+
+    def test_removes_its_broken_links_after_atelier_moved(self):
+        self.install_agents()
+        moved = self.tmp / "moved"
+        self.root.rename(moved)
+        self.root = moved
+
+        self.uninstall()
+
+        self.assertEqual(list(self.home_agents.iterdir()), [])
 
     def test_removes_its_links_and_the_record(self):
         self.install_agents()

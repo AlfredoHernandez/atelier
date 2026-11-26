@@ -1,3 +1,4 @@
+import json
 import unittest
 
 import test_doctor
@@ -14,7 +15,8 @@ class DoctorInstalledAgentsTests(test_doctor.DoctorFixture):
         self.link = self.home / ".claude/agents/babysit.md"
 
     def install_agents(self):
-        self.write("config/installed-agents.local.json", '{"agents": ["babysit"]}')
+        record = {"root": str(self.root), "agents": ["babysit"]}
+        self.write("config/installed-agents.local.json", json.dumps(record))
         self.link.parent.mkdir(parents=True)
         self.link.symlink_to(self.root / "agents/babysit.md")
 
@@ -56,7 +58,13 @@ class DoctorInstalledAgentsTests(test_doctor.DoctorFixture):
         self.assert_reports("babysit.md is a broken link")
 
     def test_reports_a_record_that_is_not_valid(self):
-        for content in ["not json", '{"agents": ["../escape"]}', '{"agents": "babysit"}']:
+        cases = [
+            "not json",
+            '{"root": "/a", "agents": ["../escape"]}',
+            '{"root": "/a", "agents": "babysit"}',
+            '{"agents": ["babysit"]}',
+        ]
+        for content in cases:
             with self.subTest(content=content):
                 self.write("config/installed-agents.local.json", content)
 
