@@ -61,7 +61,9 @@ The user wants these agents in every project too, without a second copy that wou
 - Read `config/roles.local.json`. If the file or the entry is missing, use the agent with the role's name. If the file is not valid JSON, has no `roles` object or lists an unknown role, stop and say so: a typo must not end in the default.
 - If an agent and a skill share the replacement's name, ask. If the replacement cannot be found, say so and ask: another agent is never used in silence.
 - The caller passes the called agent the rules that apply to its job, such as the limits of its role ("Contracts") and the commit format.
-- A replacement that is a skill runs in the caller's context. So does one of Atelier's agents when the tool does not offer it and the caller follows its file. A review done either way is not independent.
+- A replacement that is a skill runs in the caller's context. A review done that way is not independent.
+- When the tool does not offer one of Atelier's agents or cannot start it, the caller starts a general agent, with no model, that follows its file. Only if that fails does the caller follow the file in its own context, and a review done there is not independent. Added on 2026-11-26: in two Cursor trials an agent did not start because its model was not in the plan, and the caller did the work itself. This fallback has not been tried yet.
+- The caller's final report says who did the job of each role.
 - These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
 ### Contracts

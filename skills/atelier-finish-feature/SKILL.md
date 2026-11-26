@@ -91,7 +91,7 @@ Repeat `--label` for each label, and leave it out if none fits.
 
 ## 7. Report
 
-Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. If `CI` is `none`, say that the tests ran only on this machine.
+Say the PR URL, what ran and its result, who did the job of each role as "Roles" in Atelier's `AGENTS.md` asks, what the review found and what you fixed, and what is still pending. Give this report also when you stop to ask about the push. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR. If it has failing checks, review comments or conflicts, suggest the `babysit` role. Do not start it on your own.
 

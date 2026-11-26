@@ -59,7 +59,8 @@ Whoever calls a role finds who does it:
 - The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
-- Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, follow `agents/<name>.md` yourself and say so. A review done that way is not independent.
+- Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, start a general agent, again with no model, that reads all of `agents/<name>.md` and follows it. Only if that fails too, follow the file yourself. A review that you do yourself is not independent.
+- In your final report, say who did the job of each role: its agent, a general agent or you. Say that an agent failed only if you tried to start it.
 
 ## Map
 
