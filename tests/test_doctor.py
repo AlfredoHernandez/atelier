@@ -1,3 +1,4 @@
+import json
 import shutil
 import unittest
 
@@ -18,7 +19,7 @@ paths:
 class DoctorTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts", "setup.sh", "config/repositories.template.json")
+        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/hooks", "hooks")
         self.write("AGENTS.md", "# Workspace\n")
         self.write("CLAUDE.md", "@AGENTS.md\n")
         self.write("rules/swift.md", RULE)
@@ -59,6 +60,44 @@ class DoctorTests(WorkspaceTestCase):
         self.add_project()
 
         self.assertIn("AGENTS.md", self.assert_healthy().stderr)
+
+    def test_reports_missing_hook_settings(self):
+        for config in [".claude/settings.json", ".cursor/hooks.json"]:
+            with self.subTest(config=config):
+                path = self.root / config
+                original = path.read_text()
+                path.unlink()
+
+                self.assert_reports(config)
+
+                path.write_text(original)
+
+    def test_reports_hook_settings_without_the_atelier_hooks(self):
+        self.write(".claude/settings.json", '{"hooks": {}}')
+
+        self.assert_reports(".claude/settings.json")
+
+    def test_accepts_extra_hooks_and_settings(self):
+        path = self.root / ".claude/settings.json"
+        settings = json.loads(path.read_text())
+        settings["model"] = "x"
+        settings["hooks"]["PreToolUse"].insert(0, {"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]})
+        path.write_text(json.dumps(settings))
+
+        self.assert_healthy()
+
+    def test_reports_disabled_hooks(self):
+        path = self.root / ".claude/settings.json"
+        settings = json.loads(path.read_text())
+        settings["disableAllHooks"] = True
+        path.write_text(json.dumps(settings))
+
+        self.assert_reports("disableAllHooks")
+
+    def test_reports_a_hook_that_cannot_run(self):
+        (self.root / "hooks/atelier_hooks/policies.py").write_text("broken(")
+
+        self.assert_reports("hooks/run.py")
 
     def test_reports_a_long_agents_file(self):
         self.write("AGENTS.md", "line\n" * 100)

@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 import unittest
 
 from support import WorkspaceTestCase
@@ -10,11 +12,25 @@ LINKS = {
     ".cursor/rules/swift.mdc": "../../rules/swift.md",
 }
 
+HOOK_CONFIGS = [".claude/settings.json", ".cursor/hooks.json"]
+RISKY_COMMAND = {
+    ".claude/settings.json": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {"command": "git add -A"},
+    },
+    ".cursor/hooks.json": {
+        "hook_event_name": "beforeShellExecution",
+        "cursor_version": "1",
+        "command": "git add -A",
+    },
+}
+
 
 class SetupTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts", "setup.sh", "config/repositories.template.json")
+        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/hooks", "hooks")
         (self.root / "rules").mkdir()
         (self.root / "rules/swift.md").write_text("# Swift\n")
         (self.root / "skills").mkdir()
@@ -56,6 +72,70 @@ class SetupTests(WorkspaceTestCase):
         self.setup_workspace()
 
         self.assertFalse((self.tmp / "outside.json").exists())
+
+    def installed_commands(self, relative):
+        def walk(node):
+            if isinstance(node, dict):
+                if "command" in node:
+                    yield node["command"]
+                node = list(node.values())
+            if isinstance(node, list):
+                for child in node:
+                    yield from walk(child)
+
+        return set(walk(json.loads((self.root / relative).read_text())))
+
+    def test_installs_hooks_that_run_from_any_folder(self):
+        self.setup_workspace()
+
+        for config in HOOK_CONFIGS:
+            with self.subTest(config=config):
+                commands = self.installed_commands(config)
+                self.assertEqual(len(commands), 1)
+                result = subprocess.run(
+                    commands.pop(),
+                    shell=True,
+                    cwd=str(self.tmp),
+                    env=self.env,
+                    input=json.dumps(RISKY_COMMAND[config]),
+                    capture_output=True,
+                    text=True,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('"ask"', result.stdout)
+
+    def test_installed_hooks_do_nothing_if_the_workspace_moved(self):
+        self.setup_workspace()
+        command = self.installed_commands(".claude/settings.json").pop()
+        (self.root / "hooks").rename(self.root / "moved")
+
+        result = subprocess.run(command, shell=True, input="{}", capture_output=True, text=True)
+
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+    def test_keeps_existing_hook_settings_and_warns(self):
+        for config in HOOK_CONFIGS:
+            path = self.root / config
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('{"mine": true}')
+
+        result = self.setup_workspace()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for config in HOOK_CONFIGS:
+            self.assertEqual((self.root / config).read_text(), '{"mine": true}')
+            self.assertIn(config, result.stderr)
+
+    def test_refuses_a_folder_name_that_would_break_the_hook_command(self):
+        renamed = self.tmp / "it's"
+        self.root.rename(renamed)
+        self.root = renamed
+
+        result = self.setup_workspace()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / ".claude/settings.json").exists())
 
     def test_warns_and_keeps_files_that_are_in_the_way(self):
         (self.root / ".claude/skills").mkdir(parents=True)

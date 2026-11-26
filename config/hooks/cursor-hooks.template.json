@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "@HOOK_COMMAND@" }],
+    "preToolUse": [{ "command": "@HOOK_COMMAND@", "matcher": "Write|Delete" }],
+    "postToolUse": [{ "command": "@HOOK_COMMAND@", "matcher": "Read" }],
+    "preCompact": [{ "command": "@HOOK_COMMAND@" }]
+  }
+}

@@ -2,6 +2,10 @@
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
+# shellcheck source=scripts/hooks-config.sh
+. "$(dirname "$0")/hooks-config.sh"
+# shellcheck source=scripts/checks/hooks.sh
+. "$(dirname "$0")/checks/hooks.sh"
 # shellcheck source=scripts/checks/instructions.sh
 . "$(dirname "$0")/checks/instructions.sh"
 # shellcheck source=scripts/checks/skills.sh
@@ -24,6 +28,8 @@ check_links
 check_rules
 check_skills
 check_projects
+check_hook_configs
+check_hook_runner
 
 if [ "$errors" -gt 0 ]; then
   echo "Problemas encontrados: $errors" >&2
