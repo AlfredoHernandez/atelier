@@ -20,7 +20,7 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
         self.assertEqual(self.assert_healthy().stderr, "")
 
     def test_says_nothing_about_a_replacement_equal_to_the_default(self):
-        self.choose({"code-review": "atelier-code-review"})
+        self.choose({"code-review": "code-review"})
 
         self.assert_silent()
 
@@ -49,8 +49,8 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
                 self.assert_silent()
 
     def test_finds_an_agent_inside_atelier(self):
-        self.write("agents/atelier-swift-docs.md", "---\nname: atelier-swift-docs\ndescription: Docs\n---\n")
-        self.choose({"code-review": "atelier-swift-docs"})
+        self.write("agents/swift-docs.md", "---\nname: swift-docs\ndescription: Docs\n---\n")
+        self.choose({"code-review": "swift-docs"})
 
         self.assert_silent()
 
@@ -85,7 +85,7 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
         self.assert_warns("my-reviewer")
 
     def test_warns_about_an_unknown_role(self):
-        self.choose({"kotin-testing": "atelier-kotin-testing"})
+        self.choose({"kotin-testing": "kotin-testing"})
 
         self.assert_warns("kotin-testing")
 

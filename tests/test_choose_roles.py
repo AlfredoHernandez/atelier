@@ -58,7 +58,7 @@ class ChooseRolesTests(WorkspaceTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for role in ROLES:
             with self.subTest(role=role):
-                self.assertIn(role + " [atelier-" + role + "]", result.stdout)
+                self.assertIn(role + " [" + role + "]", result.stdout)
 
     def test_also_does_the_normal_setup(self):
         self.choose()
@@ -103,7 +103,7 @@ class ChooseRolesTests(WorkspaceTestCase):
     def test_goes_back_to_the_default_when_its_name_is_typed(self):
         self.write_roles('{"roles": {"code-review": "my-reviewer"}}')
 
-        self.choose(code_review="atelier-code-review")
+        self.choose(code_review="code-review")
 
         self.assertEqual(self.read_roles(), {"roles": {}})
 

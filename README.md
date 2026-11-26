@@ -17,7 +17,7 @@ Each project's commands come from its `AGENTS.md`.
 
 You need `git`, `jq` and `python3`.
 
-`AGENTS.md`, the platform rules and the plan also refer to agents in `~/.claude/agents/`. They are not in this repo yet, so you need your own (see [ADR 0004](docs/adr/0004-agent-roles.md)).
+`AGENTS.md`, the platform rules and the plan also refer to agents in `~/.claude/agents/`. Most of them are not in this repo yet, so you need your own (see [ADR 0004](docs/adr/0004-agent-roles.md)).
 
 ```bash
 ./setup.sh
@@ -52,7 +52,7 @@ A role is a job that needs an agent, such as `code-review`. By default each one 
 
 Press Enter to keep a role as it is, or type a name. Only your replacements are saved, in `config/roles.local.json`, which git ignores. `doctor.sh` warns when it cannot find one. It does not search plugins.
 
-This is not finished: Atelier's agents are not here yet, and the skills do not use roles. See [ADR 0004](docs/adr/0004-agent-roles.md).
+This is not finished: only one agent is here so far (`git-commit-messages`, in `agents/`), and the skills do not use roles. See [ADR 0004](docs/adr/0004-agent-roles.md).
 
 ## Hooks
 

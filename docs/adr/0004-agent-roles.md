@@ -13,7 +13,8 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 ### Source
 
 - The author's agents move into Atelier, in `agents/`, one at a time. Atelier's copy is the source of truth.
-- Each one is reviewed before it comes in: English, no personal, employer or client data, origin and license. Content that cannot be redistributed is not copied; Atelier explains how to install it.
+- Each file comes in exactly as the author has it: same file name, same content. Atelier does not edit it. A change is made only when the author asks for it.
+- Each one is checked before it comes in: no personal, employer or client data, and the author can publish it. Content that cannot be redistributed is not copied; Atelier explains how to install it.
 - Atelier changes nothing in the user's home folder, with one exception: the links below, only when the user accepts them. It never touches agent memory.
 
 ### Use in other projects
@@ -21,7 +22,7 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 The user wants these agents in every project too, without a second copy that would drift apart.
 
 - `./setup.sh` asks whether to install the agents for all projects. The default answer is no.
-- On yes, it creates one link per agent in `~/.claude/agents/`, pointing to the file in Atelier. It never replaces a file that is already there.
+- On yes, it creates one link per agent in `~/.claude/agents/`, pointing to the file in Atelier. It never replaces a file that is already there. The author has files with the same names, so they move those somewhere else, outside that folder, first.
 - The user can undo it. That removes only links that point to Atelier.
 - `doctor.sh` reports a broken link, and a copy where a link was installed.
 - Copies were discarded: each copy would need `setup.sh` again after every change, and an edit in the copy would not reach Atelier.
@@ -30,14 +31,15 @@ The user wants these agents in every project too, without a second copy that wou
 
 ### Names
 
-- Atelier's agents and skills are named `atelier-<name>`, including the existing skills.
-- Each agent keeps its name after the prefix, except `git-commit-messages`, which becomes `atelier-commit-message` to match its role.
-- Reason: a tool shows one definition per name. In Claude Code a project agent hides a user agent with the same name, and a personal skill hides a project skill. With the prefix, both stay available.
+- Agents keep their names, without a prefix. The role of an agent has the same name as the agent.
+- Atelier's skills are named `atelier-<name>`, including the existing ones, because in Claude Code a personal skill hides a project skill.
+- Cost of no prefix: a tool shows one definition per name, and a project agent wins over a user agent. Inside Atelier, a user's own agent with one of these names is hidden. To use it there, they give it another name and choose it for the role.
+- A prefix for agents, and editing them to add it, was discarded: the author wants to keep the same files.
 
 ### Roles
 
 - Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
-- The default for a role is `atelier-<role>`.
+- The default for a role is Atelier's agent with the same name.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
 ```json
@@ -52,8 +54,7 @@ The user wants these agents in every project too, without a second copy that wou
 ### Resolution
 
 - Whoever calls a role resolves it. An agent that cannot call another one names the role in its report, and its caller resolves it.
-- Read `config/roles.local.json`. If the file or the entry is missing, use `atelier-<role>`. If the file is not valid JSON, stop and say so.
-- Never call an agent just because it has the same name as a role. For example, the role `code-review` is `atelier-code-review`, not a home agent called `code-review`.
+- Read `config/roles.local.json`. If the file or the entry is missing, use the agent with the role's name. If the file is not valid JSON, stop and say so.
 - If an agent and a skill share the replacement's name, ask.
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
 - These instructions are written once, in `AGENTS.md`. Skills and agents only name the role.
@@ -62,12 +63,12 @@ The user wants these agents in every project too, without a second copy that wou
 
 A replacement must respect what its role is allowed to do. Atelier cannot enforce this on someone else's agent.
 
-The table is the target. Not every agent states these limits today; they are added when each one is brought in.
+The table is what a replacement must respect. Atelier's own agents are not edited to state these limits, so not every one states them.
 
 | Role | Returns or does | Limits |
 |---|---|---|
 | `code-review` | Findings ordered by severity | No file edits, nothing posted to GitHub |
-| `commit-message` | Messages and the files of each commit | Does not commit |
+| `git-commit-messages` | Messages and the files of each commit | Does not commit |
 | `pr-description` | Title, body and labels | Does not create the PR |
 | `release-notes` | Notes for a range of commits | No file edits |
 | `design-patterns` | A recommendation; applies it when asked | No commits |
@@ -131,9 +132,9 @@ Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI versi
 - The Cursor app version was not recorded. Its list is what its agent answered.
 - Again, only listing was tested.
 
-`atelier-commit-message` through the project links, run once in Claude Code and once in the Cursor CLI on a throwaway repository with two unrelated changes:
+An edited version of `git-commit-messages`, later replaced by the original file, through the project links, run once in Claude Code and once in the Cursor CLI on a throwaway repository with two unrelated changes:
 
-- Both proposed two commits, and the repository did not change.
+- Both proposed two commits, and the repository did not change. The original has the same model and tools. It has not been run through these links.
 - The Cursor CLI said the agent did not start with `model: haiku`, and that it ran with another model. This is what its agent reported.
 
 ## Consequences
@@ -141,8 +142,8 @@ Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI versi
 - The skills are renamed, so the way to call them changes.
 - Agents will be linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills. Both tools must be tested with those links before any agent depends on them.
 - A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
-- Agents that mention `~/.claude/CLAUDE.md` or the global rules must point to Atelier's rules and the project's `AGENTS.md`.
-- Some agents save memory in the home folder (`memory: user`). In Atelier each one either has no memory or uses `memory: local`, in a folder that git ignores. Old memory is not moved.
+- Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
+- Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.
 - A replacement from the home folder may not be offered by the Cursor CLI.
 - A `model` that only Claude Code knows may not start in Cursor. Check it for each agent.
 
@@ -151,6 +152,6 @@ Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI versi
 1. This ADR.
 2. Roles file, `setup.sh --choose` and `doctor.sh` checks. Test the links in both tools.
 3. Write the shared rules in Atelier.
-4. Review and bring the agents, one at a time. Then add the install in the home folder.
-5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new names.
+4. Check and bring the agents, unchanged. Then add the install in the home folder.
+5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new skill names.
 6. Create `commit`, `finish-feature` and `device`.
