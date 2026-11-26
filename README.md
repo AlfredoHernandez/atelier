@@ -17,7 +17,7 @@ Each project's commands come from its `AGENTS.md`.
 
 You need `git`, `jq` and `python3`.
 
-Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a session opened in Atelier. Installing them for your other projects is not built yet (see [ADR 0004](docs/adr/0004-agent-roles.md)).
+Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a session opened in Atelier. To use them in your other projects too, see [Agents in your other projects](#agents-in-your-other-projects).
 
 ```bash
 ./setup.sh
@@ -28,6 +28,25 @@ Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a ses
 ```
 
 The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
+
+## Agents in your other projects
+
+In a terminal, `./setup.sh` asks whether to install the agents for all your projects. The default is no. Without a terminal it does not ask or install. To install without the question, or to undo it:
+
+```bash
+./setup.sh --install-agents
+```
+
+```bash
+./setup.sh --uninstall-agents
+```
+
+- It creates one link per agent in `~/.claude/agents/`, so there is only one copy of each file. Claude Code and the Cursor app read that folder. The Cursor CLI does not.
+- It never replaces a file. If you already have an agent with the same name, move yours out of that folder first, not into a subfolder, and install again.
+- The links show the branch that is checked out in Atelier. If you move the Atelier folder, install again.
+- Undo removes only links that point to Atelier.
+- After an install, `doctor.sh` reports a link that is missing, broken or replaced by a copy.
+- The agents are the author's and are not edited for you: some mention a global rules file (`~/.claude/CLAUDE.md`), some save memory in your home folder, and `babysit` can push and merge when you ask for it. Read an agent before you install it.
 
 ## Your own rules
 

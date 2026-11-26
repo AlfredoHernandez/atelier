@@ -1,8 +1,8 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, partly built (steps 1 to 3 of "Order of work", and step 4 in progress). Tool behavior comes from the docs, except what "Verified" lists.
+Date: 2026-11-25. Status: accepted, partly built (steps 1 to 4 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
 
-Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that the agents are now in `agents/` and are linked.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that the agents are now in `agents/`, are linked and can be installed.
 
 ## Context
 
@@ -21,13 +21,15 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 
 The user wants these agents in every project too, without a second copy that would drift apart.
 
-- `./setup.sh` asks whether to install the agents for all projects. The default answer is no.
+- In a terminal, `./setup.sh` asks whether to install the agents for all projects. The default answer is no. Without a terminal it neither asks nor installs, because reading an answer could wait forever.
+- `./setup.sh --install-agents` installs without asking, and `./setup.sh --uninstall-agents` undoes it.
 - On yes, it creates one link per agent in `~/.claude/agents/`, pointing to the file in Atelier. It never replaces a file that is already there. The author has files with the same names, so they move those somewhere else, outside that folder, first.
-- The user can undo it. That removes only links that point to Atelier.
-- `doctor.sh` reports a broken link, and a copy where a link was installed.
+- Undo removes only links that point to Atelier, and broken links that the install had created.
+- The installed names and the Atelier folder are saved in `config/installed-agents.local.json`, which git ignores. A broken link counts as the install's own only if it points into that saved folder. A name is forgotten once neither Atelier nor the home folder has it. Without it, a user's own file could not be told apart from a link replaced by a copy.
+- `doctor.sh` reports, for each saved name, a link that is missing, broken or pointing elsewhere, and a copy in its place.
 - Copies were discarded: each copy would need `setup.sh` again after every change, and an edit in the copy would not reach Atelier.
 - Limits: the links show the branch that is checked out, and they break if the Atelier folder moves. Atelier's rules are not loaded in other projects: there, an agent that does not state a limit relies on the user's global rules.
-- Until this is built, an author who keeps a copy in the home folder edits Atelier's file, or the two drift apart.
+- An author who keeps their own file in the home folder is not linked for that agent, so the two can drift apart.
 - The Cursor CLI does not get the agents in other projects.
 
 ### Names
@@ -143,6 +145,8 @@ The 13 agents through the project links, listing only:
 - Claude Code 2.1.332, with user settings off (`--setting-sources project,local`): it listed the 13 in Atelier, and none of them in an empty folder.
 - Cursor CLI 2026.11.22: it listed the 13 in Atelier. It does not list home agents, so they come from the links.
 
+The install, with a throwaway home folder and the 13 agents: it linked 12 and left the one file that was already there, `doctor.sh` reported a link replaced by a copy, and undo removed only the links. No tool was run against that folder.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
@@ -159,6 +163,6 @@ The 13 agents through the project links, listing only:
 1. This ADR.
 2. Roles file, `setup.sh --choose` and `doctor.sh` checks. Test the links in both tools.
 3. Write the shared rules in Atelier.
-4. Check and bring the agents, unchanged (done). Then add the install in the home folder.
+4. Check and bring the agents, unchanged. Then add the install in the home folder.
 5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new skill names.
 6. Create `commit`, `finish-feature` and `device`.

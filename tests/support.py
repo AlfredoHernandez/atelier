@@ -44,6 +44,7 @@ class WorkspaceTestCase(unittest.TestCase):
             [str(self.root / "scripts" / name), *args],
             cwd=str(self.tmp),
             env=self.env,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
         )
