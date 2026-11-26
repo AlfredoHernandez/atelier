@@ -70,6 +70,13 @@ class DoctorTests(DoctorFixture):
 
         self.assertIn("swift-hook.sh --install", self.assert_healthy().stderr)
 
+    def test_does_not_warn_when_another_hook_calls_the_formatter(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n", "App.swift": "let a = 1\n"})
+        hook = next((self.root / "repositories").glob("*/.git/hooks/pre-commit"))
+        hook.write_text("#!/bin/sh\necho mine\n'" + str(self.root) + "/scripts/swift-format-staged.sh'\n")
+
+        self.assertNotIn("swift-hook.sh", self.assert_healthy().stderr)
+
     def test_does_not_warn_when_a_swift_project_has_the_hook(self):
         self.add_project(files={"AGENTS.md": "# Demo\n", "App.swift": "let a = 1\n"})
 
