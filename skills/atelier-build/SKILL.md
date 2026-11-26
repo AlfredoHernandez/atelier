@@ -27,7 +27,7 @@ The exit code decides whether it built. `Build` may not compile the tests: if th
 
 If it fails, look for the errors in the log. Start with the first one: the others may be its consequence.
 
-If the failure does not come from the code (a missing simulator, SDK, tool or signing), explain the cause and ask.
+If a simulator or emulator is missing, pick another one with the `atelier-device` skill. If the failure has another cause outside the code (SDK, tool or signing), explain it and ask.
 
 ## 3. Fix
 
