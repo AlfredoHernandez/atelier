@@ -1,0 +1,138 @@
+import unittest
+
+from support import WorkspaceTestCase
+
+
+class AddProjectTests(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.install("scripts")
+        self.write_registry([])
+
+    def add(self, *args):
+        return self.run_script("add-project.sh", *args)
+
+    def test_clones_and_registers_using_the_remote_name(self):
+        remote = self.make_remote("demo")
+
+        result = self.add(remote)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "repositories/demo/README.md").is_file())
+        self.assertEqual(
+            self.read_registry(),
+            [{"name": "demo", "remote": remote, "path": "repositories/demo", "default_branch": "main"}],
+        )
+
+    def test_accepts_a_custom_name(self):
+        result = self.add(self.make_remote("demo"), "--name", "other")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_registry()[0]["path"], "repositories/other")
+
+    def test_records_a_default_branch_that_is_not_main(self):
+        result = self.add(self.make_remote(branch="develop"))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_registry()[0]["default_branch"], "develop")
+
+    def test_keeps_existing_entries(self):
+        self.add(self.make_remote("first"))
+
+        self.add(self.make_remote("second"))
+
+        self.assertEqual([entry["name"] for entry in self.read_registry()], ["first", "second"])
+
+    def test_warns_when_the_project_has_no_agents_file(self):
+        result = self.add(self.make_remote())
+
+        self.assertIn("AGENTS.md", result.stderr)
+
+    def test_does_not_warn_when_the_project_has_an_agents_file(self):
+        result = self.add(self.make_remote(files={"AGENTS.md": "# Demo\n"}))
+
+        self.assertNotIn("AGENTS.md", result.stderr)
+
+    def test_does_not_overwrite_an_existing_folder(self):
+        existing = self.root / "repositories/demo"
+        existing.mkdir(parents=True)
+        (existing / "keep.txt").write_text("mine")
+
+        result = self.add(self.make_remote("demo"))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual([item.name for item in existing.iterdir()], ["keep.txt"])
+        self.assertEqual(self.read_registry(), [])
+
+    def test_does_not_replace_a_dangling_symlink(self):
+        (self.root / "repositories").mkdir()
+        (self.root / "repositories/demo").symlink_to(self.tmp / "outside")
+
+        result = self.add(self.make_remote("demo"))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.tmp / "outside").exists())
+
+    def test_rejects_a_registered_name(self):
+        self.write_registry([{"name": "demo", "remote": "x", "path": "repositories/demo", "default_branch": "main"}])
+
+        result = self.add(self.make_remote("demo"))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / "repositories/demo").exists())
+
+    def test_rejects_a_registered_remote(self):
+        remote = self.make_remote("demo")
+        self.add(remote)
+
+        result = self.add(remote, "--name", "copy")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / "repositories/copy").exists())
+
+    def test_rejects_names_that_could_leave_the_repositories_folder(self):
+        remote = self.make_remote()
+        for name in ["..", ".", "../escape", "a/b", "-flag", ".hidden", "a b", "ok\n../escape"]:
+            with self.subTest(name=name):
+                result = self.add(remote, "--name", name)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.read_registry(), [])
+
+    def test_requires_setup_to_have_created_the_registry(self):
+        self.registry_path.unlink()
+
+        result = self.add(self.make_remote())
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("setup.sh", result.stderr)
+        self.assertFalse((self.root / "repositories/demo").exists())
+
+    def test_does_not_clone_when_the_registry_is_invalid(self):
+        for content in ["not json", "{}", '{"repositories": {}}', ""]:
+            with self.subTest(content=content):
+                self.registry_path.write_text(content)
+
+                result = self.add(self.make_remote("demo" + str(len(content))))
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.registry_path.read_text(), content)
+                self.assertFalse((self.root / "repositories").exists())
+
+    def test_registers_nothing_when_the_clone_fails(self):
+        result = self.add(str(self.tmp / "missing.git"))
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.read_registry(), [])
+
+    def test_fails_with_usage_without_a_remote(self):
+        for args in [[], ["--name", "demo"], ["one", "two"], ["one", "--name"]]:
+            with self.subTest(args=args):
+                result = self.add(*args)
+
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("Uso:", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
