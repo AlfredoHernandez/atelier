@@ -5,10 +5,10 @@ from .decision import deny
 from .shell import git_calls
 
 # Solo como línea propia: un mensaje puede hablar de estos textos sin usarlos.
-LINE_START = r"(?:^|\\n|[\"']|--trailer[= ])[ \t]*"
+LINE_START = r"(?:^|\\n|--trailer[= ]|--message=|^-[A-Za-z]*m)[ \t]*"
 ATTRIBUTION = re.compile(
     LINE_START
-    + r"(?:co-authored-by[ \t]*:"
+    + r"(?:co-authored-by[ \t]*[:=]"
     + r"|(?:\U0001F916[ \t]*)?(?:generated|made)[ \t]+(?:with|by)[ \t]+\[?(?:claude|cursor|copilot|codex)\b)",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -49,10 +49,12 @@ def _commit_texts(command, cwd):
         return
     yield command
     for call in commits:
-        folder = os.path.join(cwd, *call.directories)
+        # Cada argumento en su línea: las comillas del shell no cuentan como inicio de línea.
+        yield "\n".join(call.arguments)
+        folder = os.path.join(cwd, *map(os.path.expanduser, call.directories))
         for path in _message_files(call.arguments):
             if path != "-":
-                yield _read(os.path.join(folder, path))
+                yield _read(os.path.join(folder, os.path.expanduser(path)))
 
 
 def check_attribution(command, cwd):

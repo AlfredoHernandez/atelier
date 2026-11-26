@@ -1,6 +1,8 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.attribution import check_attribution
@@ -35,6 +37,10 @@ class AttributionTests(unittest.TestCase):
             "git commit -m $'Fix\\n\\nCo-Authored-By: A'",
             'git commit -m Fix --trailer "Co-authored-by: A"',
             "git commit -m Fix --trailer=Co-authored-by:A",
+            'git commit -m Fix --trailer "Co-authored-by=A <a@example.invalid>"',
+            "git commit -m Fix --trailer=Co-authored-by=A",
+            'git commit -m Fix -m"Co-Authored-By: A"',
+            'git commit --message="Co-Authored-By: A"',
             "git -C repositories/demo commit -F - <<'EOF'\nFix\n\nCo-Authored-By: A\nEOF",
             'git add -- a && git commit -m "$(cat <<\'EOF\'\nFix\n\nCo-Authored-By: A\nEOF\n)"',
         )
@@ -59,6 +65,17 @@ class AttributionTests(unittest.TestCase):
             "git commit --file {}".format(self.folder / "message.txt"),
         )
 
+    def test_follows_cd_and_the_home_folder_to_the_message_file(self):
+        (self.folder / "project").mkdir()
+        (self.folder / "project/message.txt").write_text("Co-Authored-By: A\n")
+
+        self.assert_denies(
+            "cd project && git commit -F message.txt",
+            "cd {} && git commit -F message.txt".format(self.folder / "project"),
+        )
+        with mock.patch.dict(os.environ, {"HOME": str(self.folder / "project")}):
+            self.assert_denies("git commit -F ~/message.txt", "cd ~ && git commit -F message.txt")
+
     def test_allows_a_normal_message(self):
         (self.folder / "message.txt").write_text("Fix the parser\n")
 
@@ -72,6 +89,8 @@ class AttributionTests(unittest.TestCase):
     def test_allows_messages_that_talk_about_attribution(self):
         self.assert_allows(
             'git commit -m "Reject Co-Authored-By trailers"',
+            "git commit -m \"Explain 'Generated with Claude' check\"",
+            "git commit -m \"Block 'Co-Authored-By:' lines\"",
             "git commit -F - <<'EOF'\nAdd hook\n\nIt rejects Co-Authored-By: lines and Generated with Claude.\nEOF",
             'git commit -m "Generated with swagger-codegen"',
         )
