@@ -1,6 +1,6 @@
 # 0002. Compartir reglas entre Claude Code y Cursor
 
-Fecha: 2026-11-25. Estado: aceptada. Comprobada en Claude Code y en el CLI de Cursor.
+Fecha: 2026-11-25. Estado: aceptada. Comprobada en Claude Code y en el CLI de Cursor. La app de Cursor, solo en parte.
 
 ## Contexto
 
@@ -41,6 +41,10 @@ CLI de Cursor 2026.11.22:
 
 En Cursor, las reglas globales y los agentes dependen de que el agente siga `AGENTS.md`. No está garantizado.
 
+App de Cursor:
+
+- Carga `AGENTS.md`: en un chat nuevo respondió el comando de los tests sin mostrar lecturas ni búsquedas.
+
 ## Por comprobar
 
-- La app de Cursor (editor). Todas las pruebas de Cursor fueron con el CLI. Según la documentación, el editor sí lee `~/.claude/agents/`.
+- En la app de Cursor: reglas por plataforma, skills, reglas globales y agentes. Según la documentación, el editor sí lee `~/.claude/agents/`.
