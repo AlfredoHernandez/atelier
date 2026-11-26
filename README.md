@@ -2,7 +2,7 @@
 
 Personal workspace for building iOS, Android and KMP (Kotlin Multiplatform) apps with AI agents: Claude Code and Cursor.
 
-Status: phase 3 in progress. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, still has to run the whole flow.
+Status: phase 3 done. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in Claude Code and in Cursor, but not with every model: see "Phases" in `docs/plan.md`. Next is phase 4: Android and KMP.
 
 ## Skills
 

@@ -201,6 +201,13 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | 4 | Android and KMP support | The same on an Android project and on a KMP one |
 | 5 | v2 and optional skills | Each one was used on a real task |
 
+Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
+
+- The plain request ran from the new branch to the question about the PR in Claude Code and in the Cursor CLI with Grok 4.7, as the user reported the model.
+- With Composer 2.5, earlier Cursor runs did not follow the whole flow. It was not tried again with the latest rules.
+- A second change in the same session was only tried in Cursor. The PR text was not written again after it. The rule added for that has not been tried, and neither has the rule about skipping an agent's start.
+- It was not checked whether the question of the publishing hook shows up in an interactive Claude Code session, or whether the hook stops a push in Cursor's "Run Everything" mode.
+
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
 ### How to test Atelier
