@@ -1,43 +1,43 @@
 ---
 name: build
-description: Compila un proyecto del registro de Atelier con el comando de su AGENTS.md y corrige los errores de compilación. Úsala cuando el usuario pida compilar un proyecto o arreglar un build que falla.
+description: Builds a project in the Atelier registry with the command in its AGENTS.md and fixes compile errors. Use it when the user asks to build a project or to fix a failing build.
 ---
 
 # Build
 
-Compila el proyecto y corrige los errores hasta que compile.
+Build the project and fix errors until it builds.
 
-## 1. Preparar
+## 1. Prepare
 
-Sigue "Trabajar en un proyecto" del `AGENTS.md` de Atelier. Usa el comando `Build` de `## Project commands`.
+Follow "Working on a project" in Atelier's `AGENTS.md`. Use the `Build` command in `## Project commands`.
 
-Si falta o está en `none`, pregunta. No inventes un comando.
+If it is missing or `none`, ask. Do not invent a command.
 
-## 2. Compilar
+## 2. Build
 
-Ejecuta el comando desde la raíz del proyecto. Guarda la salida en un log en la carpeta temporal, fuera de Atelier, por ejemplo `${TMPDIR:-/tmp}/atelier-<proyecto>-build.log`:
+Run the command from the project root. Save the output to a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-build.log`:
 
 ```bash
-(cd <path> && set -o pipefail && <comando>) > <log> 2>&1; echo "exit $?"
+(cd <path> && set -o pipefail && <command>) > <log> 2>&1; echo "exit $?"
 ```
 
-Los paréntesis dejan tu terminal en la carpeta donde estaba. `pipefail` conserva el fallo cuando el comando tiene una tubería (`|`). No agregues tuberías después: el código de salida debe ser el del comando.
+The parentheses leave your terminal in the folder it was in. `pipefail` keeps the failure when the command has a pipe (`|`). Do not add pipes after it: the exit code must be the command's.
 
-El código de salida decide si compiló. `Build` puede no compilar los tests: si el error está en un archivo de tests, compruébalo con el comando de tests.
+The exit code decides whether it built. `Build` may not compile the tests: if the error is in a test file, check it with the test command.
 
-Si falla, busca los errores en el log. Empieza por el primero: los demás pueden ser su consecuencia.
+If it fails, look for the errors in the log. Start with the first one: the others may be its consequence.
 
-Si el fallo no viene del código (falta un simulador, un SDK, una herramienta o una firma), explica la causa y pregunta.
+If the failure does not come from the code (a missing simulator, SDK, tool or signing), explain the cause and ask.
 
-## 3. Corregir
+## 3. Fix
 
-- Corrige la causa con el cambio más pequeño.
-- No ocultes el error: no borres código ni tests, no desactives avisos o revisiones y no fuerces tipos solo para que compile.
-- Pregunta antes de cambiar dependencias, firma, ajustes del proyecto, versiones mínimas o plataformas.
-- Vuelve a compilar después de cada corrección.
+- Fix the cause with the smallest change.
+- Do not hide the error: do not delete code or tests, do not turn off warnings or checks, and do not force types just to make it build.
+- Ask before changing dependencies, signing, project settings, minimum versions or platforms.
+- Build again after each fix.
 
-Si el mismo error sigue después de 3 intentos, detente y explica qué probaste.
+If the same error remains after 3 attempts, stop and explain what you tried.
 
-## 4. Informar
+## 4. Report
 
-Di el comando que usaste, si compiló, qué corregiste y qué queda pendiente. Menciona los avisos nuevos que vengan de tus cambios.
+Say which command you used, whether it built, what you fixed and what is still pending. Mention new warnings that come from your changes.

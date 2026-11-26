@@ -1,66 +1,66 @@
 ---
 name: format
-description: Da formato solo a los archivos cambiados de un proyecto del registro de Atelier, con el comando de su AGENTS.md. Úsala cuando el usuario pida formatear el código.
+description: Formats only the changed files of a project in the Atelier registry, with the command in its AGENTS.md. Use it when the user asks to format the code.
 ---
 
 # Format
 
-Da formato a los archivos que cambiaste, y a ningún otro.
+Format the files you changed, and no others.
 
-## 1. Preparar
+## 1. Prepare
 
-Sigue "Trabajar en un proyecto" del `AGENTS.md` de Atelier. Usa el comando `Format` de `## Project commands`.
+Follow "Working on a project" in Atelier's `AGENTS.md`. Use the `Format` command in `## Project commands`.
 
-Si falta, pregunta. Si es `none`, dilo y termina. No uses otro formateador ni formatees todo el proyecto.
+If it is missing, ask. If it is `none`, say so and stop. Do not use another formatter or format the whole project.
 
-Si la carpeta del proyecto no tiene `.git`, detente: git actuaría sobre el repo de Atelier.
+If the project folder has no `.git`, stop: git would act on the Atelier repo.
 
-## 2. Guardar el estado
+## 2. Save the state
 
-Todos los comandos de git llevan `git -C <path>`.
+Every git command uses `git -C <path>`.
 
 ```bash
 git -C <path> status --short --untracked-files=all
 ```
 
-Esa lista son los archivos cambiados sin commit. Los cambios ya guardados en la rama también cuentan:
+That list is the files with uncommitted changes. Changes already committed on the branch count too:
 
 ```bash
 git -C <path> diff --name-only <default_branch>...HEAD
 ```
 
-`default_branch` está en el registro. Si las dos listas están vacías, no hay nada que formatear.
+`default_branch` is in the registry. If both lists are empty, there is nothing to format.
 
-Copia los archivos de las dos listas que existan, con sus carpetas, a una carpeta temporal nueva fuera de Atelier. Así podrás ver solo lo que cambió el formateador.
+Copy the files in both lists that exist, keeping their folders, to a new temporary folder outside Atelier. This way you can see only what the formatter changed.
 
-## 3. Formatear
+## 3. Format
 
-Antes de ejecutar nada, comprueba que el comando `Format` solo elige archivos de esas listas. Si elegiría otros o todo el proyecto, no lo ejecutes y avisa.
+Before running anything, check that the `Format` command picks only files from those lists. If it would pick others or the whole project, do not run it and say so.
 
-Un error común es comparar contra `<default_branch>`. Si esa rama avanzó, el comando también elige archivos que solo cambiaron allí. Hay que comparar desde `git merge-base <default_branch> HEAD`, el punto donde nació la rama.
+A common mistake is comparing against `<default_branch>`. If that branch moved ahead, the command also picks files that changed only there. The comparison must start at `git merge-base <default_branch> HEAD`, the point where the branch was created.
 
-Después, ejecútalo sin cambiarlo, desde la raíz del proyecto, con el log en la carpeta temporal, fuera de Atelier:
-
-```bash
-(cd <path> && set -o pipefail && <comando>) > <log> 2>&1; echo "exit $?"
-```
-
-Si el código de salida no es 0, detente y muestra el error del log. Que no cambie ningún archivo no demuestra que el formato esté bien.
-
-## 4. Comprobar
-
-Repite `git -C <path> status --short --untracked-files=all`.
-
-Si aparece un archivo que no estaba en ninguna de las dos listas, detente y muéstralo. No lo deshagas sin permiso.
-
-Compara cada archivo con su copia:
+Then run it without changing it, from the project root, with the log in the temporary folder, outside Atelier:
 
 ```bash
-git diff --no-index -- <copia> <archivo>
+(cd <path> && set -o pipefail && <command>) > <log> 2>&1; echo "exit $?"
 ```
 
-No uses `git diff` sin `--no-index` para esto: mezcla los cambios que ya había y no muestra los archivos nuevos. Si el formateador cambió código y no solo el formato, compila y corre los tests rápidos.
+If the exit code is not 0, stop and show the error from the log. Even if no file changed, that does not prove the formatting is correct.
 
-## 5. Informar
+## 4. Check
 
-Di qué archivos cambió el formato. Si el formateador usa una configuración de fuera del repo, dilo: en otra máquina el resultado puede ser distinto.
+Run `git -C <path> status --short --untracked-files=all` again.
+
+If a file shows up that was in neither list, stop and show it. Do not undo it without permission.
+
+Compare each file with its copy:
+
+```bash
+git diff --no-index -- <copy> <file>
+```
+
+Do not use `git diff` without `--no-index` for this: it mixes in the changes that were already there and does not show new files. If the formatter changed code and not just formatting, build and run the fast tests.
+
+## 5. Report
+
+Say which files the formatter changed. If the formatter uses a config from outside the repo, say so: on another machine the result may differ.

@@ -1,97 +1,97 @@
 ---
 name: start-task
-description: Prepara el trabajo en un proyecto del registro de Atelier antes de programar. Elige el proyecto, lee su AGENTS.md, actualiza la rama principal y crea la rama de la tarea. Úsala cuando el usuario quiera empezar una feature, un fix o un ticket.
+description: Prepares work on a project in the Atelier registry before coding. Picks the project, reads its AGENTS.md, updates the default branch and creates the task branch. Use it when the user wants to start a feature, a fix or a ticket.
 ---
 
 # Start task
 
-Deja el proyecto listo para empezar. Termina con la rama creada: no escribe código, no hace commits y no hace push.
+Get the project ready to start. It ends with the branch created: it writes no code, makes no commits and does not push.
 
-Necesitas saber qué tarea es: una descripción o un ticket. Si falta, pregunta.
+You need to know what the task is: a description or a ticket. If it is missing, ask.
 
-Si un paso falla o no puedes continuar, detente y explica por qué. No lo arregles descartando, guardando con `stash` o reescribiendo trabajo.
+If a step fails or you cannot continue, stop and explain why. Do not fix it by discarding, stashing or rewriting work.
 
-## 1. Elegir el proyecto
+## 1. Pick the project
 
-Lee `config/repositories.local.json` en la raíz de Atelier.
+Read `config/repositories.local.json` at the Atelier root.
 
-- Usa el proyecto que nombró el usuario.
-- Si no nombró ninguno y hay más de uno posible, pregunta cuál.
-- Si el proyecto no está en el registro, propón `./scripts/add-project.sh <remote>`.
-- Si su carpeta no existe o no tiene `.git`, avisa y detente. Sin `.git`, git actuaría sobre el repo de Atelier. No lo clones ni lo quites del registro sin permiso.
+- Use the project the user named.
+- If they named none and more than one is possible, ask which.
+- If the project is not in the registry, offer `./scripts/add-project.sh <remote>`.
+- If its folder does not exist or has no `.git`, say so and stop. Without `.git`, git would act on the Atelier repo. Do not clone it or remove it from the registry without permission.
 
-Del registro toma `path` (relativa a la raíz de Atelier) y `default_branch`.
+From the registry take `path` (relative to the Atelier root) and `default_branch`.
 
-## 2. Leer sus instrucciones
+## 2. Read its instructions
 
-Lee completo `<path>/AGENTS.md` con la herramienta de lectura de archivos, antes de cambiar nada.
+Read all of `<path>/AGENTS.md` with the file read tool, before changing anything.
 
-- Si no existe, propón crearlo y detente.
-- Si falta la sección `## Project commands` o un dato que la tarea necesita, pregunta. No inventes comandos.
+- If it does not exist, offer to create it and stop.
+- If the `## Project commands` section or a value the task needs is missing, ask. Do not invent commands.
 
-## 3. Revisar el estado
+## 3. Check the state
 
-Todos los comandos de git llevan `git -C <path>`.
+Every git command uses `git -C <path>`.
 
 ```bash
 git -C <path> status --short --branch
 ```
 
-- Si hay cambios sin commit o archivos nuevos, muéstralos y pregunta qué hacer.
-- Si dice `HEAD (no branch)`, detente y pregunta. Al cambiar de rama, sus commits podrían quedar fuera de toda rama.
-- Si la rama actual no es `default_branch`, dilo y busca sus commits propios con `git -C <path> log --oneline <default_branch>..HEAD`. Si hay alguno, pregunta antes de salir de ella.
+- If there are uncommitted changes or new files, show them and ask what to do.
+- If it says `HEAD (no branch)`, stop and ask. When you switch branches, its commits could be left outside every branch.
+- If the current branch is not `default_branch`, say so and look for its own commits with `git -C <path> log --oneline <default_branch>..HEAD`. If there is any, ask before leaving it.
 
-## 4. Obtener el ticket (opcional)
+## 4. Get the ticket (optional)
 
-Solo si `Tickets` es `linear` y el usuario dio un ticket: léelo con el conector de Linear. No cambies su estado.
+Only if `Tickets` is `linear` and the user gave a ticket: read it with the Linear connector. Do not change its status.
 
-Sin ticket, sin conector o con `Tickets: none`, usa la descripción del usuario y continúa.
+Without a ticket, without the connector or with `Tickets: none`, use the user's description and continue.
 
-## 5. Actualizar la rama principal
+## 5. Update the default branch
 
 ```bash
 git -C <path> switch <default_branch>
 git -C <path> pull --ff-only
 ```
 
-Si `pull --ff-only` falla, detente. No hagas merge, rebase ni reset por tu cuenta.
+If `pull --ff-only` fails, stop. Do not merge, rebase or reset on your own.
 
-Después, ejecuta otra vez `git -C <path> status --short --branch`. Si dice `ahead`, detente y pregunta: esos commits sin push entrarían en la nueva rama.
+Then run `git -C <path> status --short --branch` again. If it says `ahead`, stop and ask: those unpushed commits would end up in the new branch.
 
-## 6. Crear la rama
+## 6. Create the branch
 
-En los comandos, `<rama>` es el nombre completo: `<tipo>/<descripcion>`. La descripción va en inglés, en minúsculas y con guiones. Que sea corta.
+In the commands, `<branch>` is the full name: `<type>/<description>`. The description is in English, lowercase and with hyphens. Keep it short.
 
-- Tipo: `feature` para algo nuevo, `fix` para un error, `chore` para mantenimiento y `docs` para documentación.
-- Con ticket: `<tipo>/<ID>-<descripcion>`. El ID se escribe como en Linear.
+- Type: `feature` for something new, `fix` for a bug, `chore` for maintenance and `docs` for documentation.
+- With a ticket: `<type>/<ID>-<description>`. Write the ID as Linear does.
 
-Antes de crearla, comprueba que no exista ni en local ni en el remoto:
-
-```bash
-git -C <path> branch --all --list "<rama>" "origin/<rama>"
-```
-
-Si ya existe, pregunta si se continúa en ella o se usa otro nombre. Para continuar, usa `switch` sin `-c`. Si solo está en el remoto, git crea la rama local unida a la remota:
+Before creating it, check that it does not exist locally or on the remote:
 
 ```bash
-git -C <path> switch <rama>
+git -C <path> branch --all --list "<branch>" "origin/<branch>"
 ```
 
-Si la rama local sigue una rama remota, actualízala con `git -C <path> pull --ff-only`.
-
-Si no existe, créala:
+If it already exists, ask whether to continue on it or use another name. To continue, use `switch` without `-c`. If it only exists on the remote, git creates the local branch tracking it:
 
 ```bash
-git -C <path> switch -c <rama>
+git -C <path> switch <branch>
 ```
 
-## 7. Informar
+If the local branch tracks a remote branch, update it with `git -C <path> pull --ff-only`.
 
-Di en pocas líneas:
+If it does not exist, create it:
 
-- El proyecto y su carpeta.
-- La rama, si es nueva o ya existía, y su último commit.
-- La plataforma y los comandos que usarás. Marca los que estén en `none` o falten.
-- Cualquier aviso de los pasos anteriores.
+```bash
+git -C <path> switch -c <branch>
+```
 
-Si el usuario ya pidió la implementación, continúa con ella. Si no, espera.
+## 7. Report
+
+In a few lines, say:
+
+- The project and its folder.
+- The branch, whether it is new or already existed, and its last commit.
+- The platform and the commands you will use. Point out the ones that are `none` or missing.
+- Any warning from the previous steps.
+
+If the user already asked for the implementation, continue with it. Otherwise, wait.
