@@ -8,7 +8,7 @@ create_local_folders() {
 }
 
 create_registry() {
-  if [ -e "$REGISTRY" ]; then
+  if [ -e "$REGISTRY" ] || [ -L "$REGISTRY" ]; then
     echo "El registro ya existe; no se cambia"
     return
   fi

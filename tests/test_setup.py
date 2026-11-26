@@ -49,6 +49,14 @@ class SetupTests(WorkspaceTestCase):
 
         self.assertEqual(self.read_registry(), [{"name": "mine"}])
 
+    def test_does_not_write_through_a_dangling_registry_symlink(self):
+        self.registry_path.parent.mkdir(parents=True, exist_ok=True)
+        self.registry_path.symlink_to(self.tmp / "outside.json")
+
+        self.setup_workspace()
+
+        self.assertFalse((self.tmp / "outside.json").exists())
+
     def test_warns_and_keeps_files_that_are_in_the_way(self):
         (self.root / ".claude/skills").mkdir(parents=True)
         (self.root / ".cursor/rules").mkdir(parents=True)
