@@ -1,6 +1,6 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, partly built (steps 1 to 5 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
+Date: 2026-11-25. Status: accepted, built (all steps of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
 
 Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. The plan's section 5 now describes this decision.
 
@@ -90,7 +90,7 @@ No role pushes without the user's permission. For `babysit`, the user's request 
 - Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are in "Working rules" in `AGENTS.md`, which both tools load. They are defaults. Committing without asking is one of them.
 - A user changes or adds rules in `config/rules.local.md`, which git ignores. `CLAUDE.md` imports it, besides `AGENTS.md`, because asking Claude Code to read it was not enough. This changes "`CLAUDE.md` only imports `AGENTS.md`" from ADR 0002. The roles file does not do this: it only chooses who does a job. A file with fixed options was discarded, because it could only change what Atelier had foreseen.
 - When rules disagree, the first one wins: the chat, the `AGENTS.md` of the project in `repositories/`, `config/rules.local.md`, the user's global rules, Atelier's defaults. A project's file can add a permission rule, such as asking before a commit, but never removes one. The rest of Atelier's `AGENTS.md` is not a default. No rules file changes the hooks. The agent is asked to follow this order; nothing enforces it.
-- Rules about PR labels and branch cleanup, simulators, and releases go in the `atelier-finish-feature`, `atelier-device` and `atelier-release` skills. Atelier does not have them until each skill exists.
+- Rules about PR labels and branch cleanup, simulators, and releases go in the `atelier-finish-feature`, `atelier-device` and `atelier-release` skills. `atelier-finish-feature` and `atelier-device` exist. `atelier-release` does not, so Atelier has no release rules yet.
 - Personal preferences (for example reply language or tool choices) stay in the user's own global rules. They are not copied.
 - A user may already have some of the shared rules in their global rules. Then that rule is written twice.
 
@@ -163,6 +163,14 @@ Roles and skill names, with the same two versions. Claude Code ran with the `hai
 - Not tested: valid JSON with a wrong shape or an unknown role.
 - Cursor CLI listed the four skills with their new names. So did a Claude Code session in Atelier.
 - No role was called to do a real job.
+
+The seven skills of version 1, with Claude Code and the Cursor CLI:
+
+- Both listed the seven.
+- Claude Code (`sonnet`) ran `atelier-commit` once on a throwaway copy of Atelier with a demo project, on its default branch, with two unrelated changes and an `.env` file with a fake key. Headless, and allowed to run only `git` commands. It created a branch, made one commit per change with messages from the `git-commit-messages` agent, left `.env` out and said it was not ignored. Nothing could be pushed: there was no remote.
+- Claude Code (`sonnet`) followed steps 1 to 3 of `atelier-device` once for a real project. It picked the simulator in the project's command and booted nothing.
+- `atelier-finish-feature` and the steps of `atelier-device` that boot a device were not run. The Cursor CLI ran no skill.
+- These runs came before the fixes from the code review, which changed the three new skills. The skills were not run again.
 
 ## Consequences
 

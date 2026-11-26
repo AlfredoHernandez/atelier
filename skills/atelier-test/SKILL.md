@@ -25,6 +25,8 @@ If `Slow tests` is `none`, say so when it would be time to run them.
 
 ## 3. Run
 
+If the device in the command is not installed, pick another one with the `atelier-device` skill and say so.
+
 From the project root, with the output in a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-test.log`:
 
 ```bash

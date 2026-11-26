@@ -128,7 +128,7 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
 | `atelier-format` | Formats only the changed files | swiftformat, ktlint |
 | `atelier-finish-feature` | Tests, review, push with your permission and PR | `code-review` and `pr-description` roles, `gh` |
-| `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `android` CLI |
+| `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `emulator` |
 
 ### Version 2 (once v1 works)
 
