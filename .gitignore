@@ -3,6 +3,7 @@ memories/
 
 config/*.local.json
 config/*.local.json.*
+config/*.local.md
 .claude/settings.json
 .claude/settings.local.json
 .cursor/hooks.json

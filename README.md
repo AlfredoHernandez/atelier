@@ -17,7 +17,7 @@ Each project's commands come from its `AGENTS.md`.
 
 You need `git`, `jq` and `python3`.
 
-`AGENTS.md`, the platform rules and the plan also refer to global rules in `~/.claude/CLAUDE.md` and agents in `~/.claude/agents/`. They live outside this repo (see [ADR 0002](docs/adr/0002-sharing-rules.md)), so you need your own.
+`AGENTS.md`, the platform rules and the plan also refer to agents in `~/.claude/agents/`. They are not in this repo yet, so you need your own (see [ADR 0004](docs/adr/0004-agent-roles.md)).
 
 ```bash
 ./setup.sh
@@ -28,6 +28,19 @@ You need `git`, `jq` and `python3`.
 ```
 
 The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
+
+## Your own rules
+
+Atelier's default rules are in [AGENTS.md](AGENTS.md). To change or add rules, write them in `config/rules.local.md`, which git ignores. Write only what is different. For example:
+
+```markdown
+- Ask me before every commit. Show me the message and the files.
+- Start commit messages with the ticket ID.
+```
+
+Claude Code loads this file by itself, because `CLAUDE.md` imports it. Start a new session after you change it. In Cursor, `AGENTS.md` asks the agent to read it. `AGENTS.md` also says which rule wins when two disagree. These are instructions: the agent may not follow them. The file does not change what the hooks do.
+
+Cursor may ask before a commit even though Atelier's default is to commit without asking.
 
 ## Roles
 

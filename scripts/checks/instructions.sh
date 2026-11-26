@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 
 MAX_AGENTS_LINES=100
+CLAUDE_IMPORTS=$'@AGENTS.md\n@config/rules.local.md'
 
 check_instructions() {
   if [ ! -f "$ATELIER_ROOT/AGENTS.md" ]; then
@@ -8,8 +9,8 @@ check_instructions() {
   elif [ "$(wc -l <"$ATELIER_ROOT/AGENTS.md")" -ge "$MAX_AGENTS_LINES" ]; then
     report "AGENTS.md must have fewer than $MAX_AGENTS_LINES lines"
   fi
-  if [ "$(cat "$ATELIER_ROOT/CLAUDE.md" 2>/dev/null)" != "@AGENTS.md" ]; then
-    report "CLAUDE.md must contain only @AGENTS.md"
+  if [ "$(cat "$ATELIER_ROOT/CLAUDE.md" 2>/dev/null)" != "$CLAUDE_IMPORTS" ]; then
+    report "CLAUDE.md must contain only these lines: ${CLAUDE_IMPORTS//$'\n'/ and }"
   fi
 }
 

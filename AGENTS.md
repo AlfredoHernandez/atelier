@@ -1,10 +1,40 @@
 # Atelier
 
-Personal workspace for iOS, Android and KMP apps. Only the rules specific to the workspace live here.
+Personal workspace for iOS, Android and KMP apps.
 
-## Global rules
+## Working rules
 
-The general rules (language, commits, PRs, releases, simulators, quality, TDD and comments) live in `~/.claude/CLAUDE.md`. If they are not already in your context, read that file before working. Do not copy them here.
+These are Atelier's defaults. Before working, read these files if they exist and are not in your context:
+
+- `config/rules.local.md`: what this user changes or adds.
+- `~/.claude/CLAUDE.md`: the user's global rules.
+
+When rules disagree, the first one on this list wins:
+
+1. What the user asks in the chat.
+2. `repositories/<name>/AGENTS.md`, for the project you work on. None when you change Atelier itself.
+3. `config/rules.local.md`.
+4. The user's global rules (`~/.claude/CLAUDE.md`, or the tool's user rules).
+5. The defaults in this section.
+
+Permission rules say when to ask before acting: commit, push, amend, rewrite history, delete or post to GitHub. A project's `AGENTS.md` can add one, but never removes one that comes from 3, 4 or 5. The other sections of this file are workspace rules, not defaults: only the user in the chat changes them. No rules file changes what the hooks do.
+
+### Git
+
+- Work on a task branch, never on the default branch. If you are on it, create a branch before the first commit. Use worktrees only if the user asks.
+- When a logical change is complete, commit it without asking: one logical change per commit. Stage files by path, never `git add -A`. This is for the main agent: an agent called by another one commits only if its role allows it.
+- Never push, amend or rewrite commits without permission. A permission covers only what the user approved, not the next time.
+- `babysit` is the exception: it runs only when the user asks for it, and that request lets it commit, push and merge in that run. Never start it on your own. When an open PR has failing checks, review comments or conflicts, suggest it.
+- No attribution text in commits or PRs, such as `Co-Authored-By`.
+
+### Code
+
+- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR.
+- To fix a bug, write a failing test first.
+- Tests are deterministic: no real `sleep`. The test controls time and concurrency.
+- Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
+- No comments by default. Add one only to explain a reason that is not obvious.
+- When a feature is done, review it before the PR and fix the real findings. Use the agent or skill that `config/roles.local.json` names for `code-review`; if it names none, use a code review agent if there is one.
 
 ## Agents
 
@@ -42,7 +72,7 @@ Agents live in `~/.claude/agents/`. If a workflow asks for one and your tool doe
 
 ## Changing Atelier
 
-- Write everything in English: docs, code, comments and messages.
+- Write everything in English: docs, code, comments, commit and PR messages, and what scripts print.
 - A new skill is added only after the task was done by hand 2 or 3 times.
 - No names, URLs, IDs or data from employers or clients.
 - Skills and rules are written from scratch. Third-party ones are installed from their original source, after checking the license.
