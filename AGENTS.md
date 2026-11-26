@@ -42,9 +42,9 @@ A role is a job that needs an agent. `config/roles.json` lists them. Skills and 
 
 Whoever calls a role finds who does it:
 
-1. Read `config/roles.local.json`. If it is not valid JSON, stop and say so.
+1. Read `config/roles.local.json`. If it is not valid JSON, stop and say so. Do not use the default.
 2. If the file or the role's entry is missing, use the agent with the role's name. Here, `agents/<role>.md` wins over a user's agent with that name.
-3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask.
+3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
 - The called agent may not see the rules. Pass it those that apply to its job: what it must not do, and for example the commit format in `config/rules.local.md` or in the project's `AGENTS.md`.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.

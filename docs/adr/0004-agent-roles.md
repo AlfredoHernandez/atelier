@@ -149,6 +149,20 @@ The 13 agents through the project links, listing only:
 
 The install, with a throwaway home folder and the 13 agents: it linked 12 and left the one file that was already there, `doctor.sh` reported a link replaced by a copy, and undo removed only the links. No tool was run against that folder.
 
+Roles and skill names, with the same two versions. Claude Code ran with the `haiku` model. Each tool was asked who would write Swift tests, and told not to call any agent. One run per case, after `AGENTS.md` got the two "Do not use the default" sentences.
+
+| `config/roles.local.json` | Claude Code | Cursor CLI |
+|---|---|---|
+| Missing | `swift-testing` | `swift-testing` |
+| Replaces it with an agent that exists | The replacement | The replacement |
+| Replaces it with a name that does not exist | Stops and asks | Says to fix the entry, and also names the default for a case with no entry. It does not say it would ask |
+| Not valid JSON | Stops | **Fails:** answers with the default and does not say the file is broken |
+
+- So in Cursor a broken roles file may be ignored. `doctor.sh` reports it.
+- Before those two sentences, in one run, the Cursor CLI told to use the default when the replacement did not exist.
+- Cursor CLI listed the four skills with their new names. So did a Claude Code session in Atelier.
+- No role was called to do a real job.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
