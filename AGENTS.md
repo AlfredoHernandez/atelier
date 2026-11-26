@@ -42,7 +42,7 @@ A request to add, change or fix code in a project runs this flow, even if it nam
 
 1. Branch: use the `atelier-start-task` skill. If you are already on the branch of this task and its PR is not merged or closed, stay on it.
 2. Code: write the tests first, as in "Code" and the platform rule. Run them with `atelier-test`.
-3. Commit each logical change with `atelier-commit`. Do not ask first, unless a rule that wins says so.
+3. Commit each logical change with `atelier-commit`. A request for a code change is also the user's explicit request to commit it: do not ask first. Not if the user, in the chat, a project or their own rules, says not to commit or to ask first. A push and a PR still need permission.
 4. When the request is done, run `atelier-finish-feature`, with its review. Do not end without it: it ends by asking to push and open the PR, or to push new commits to an open one.
 
 ## Roles
