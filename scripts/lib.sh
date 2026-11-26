@@ -22,11 +22,11 @@ is_valid_name() {
 }
 
 frontmatter() {
-  awk 'NR == 1 { if ($0 != "---") exit; next } /^---$/ { exit } { print }' "$1"
+  awk '{ sub(/\r$/, "") } NR == 1 { if ($0 != "---") exit; next } /^---$/ { exit } { print }' "$1"
 }
 
 frontmatter_value() {
-  frontmatter "$1" | sed -n "s/^$2:[[:space:]]*//p" | tr -d "\"'"
+  frontmatter "$1" | sed -n "s/^$2:[[:space:]]*//p" | tr -d "\"'" | sed 's/[[:space:]]*$//'
 }
 
 is_valid_registry() {

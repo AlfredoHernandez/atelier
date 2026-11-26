@@ -80,6 +80,12 @@ class ChooseRolesTests(WorkspaceTestCase):
             self.read_roles(), {"roles": {"code-review": "my-reviewer", "babysit": "my-plugin:babysit"}}
         )
 
+    def test_saves_a_normal_file_and_leaves_no_temporary_one(self):
+        self.choose(code_review="my-reviewer")
+
+        self.assertEqual(self.roles_path.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(list(self.roles_path.parent.glob("roles.local.json.*")), [])
+
     def test_warns_about_a_replacement_it_cannot_find(self):
         result = self.choose(swift_docs="nobody")
 

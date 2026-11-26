@@ -6,7 +6,8 @@ REPLACEMENT_PATTERN='^[A-Za-z0-9][A-Za-z0-9._-]*(:[A-Za-z0-9][A-Za-z0-9._-]*)?$'
 
 is_valid_role_catalog() {
   jq -es 'length == 1 and (.[0].roles | type == "array" and length > 0
-    and all(.[]; type == "string"))' "$ROLES_CATALOG" >/dev/null 2>&1
+    and all(.[]; type == "string" and test("\\A[a-z0-9][a-z0-9-]*\\z"))
+    and (unique | length) == length)' "$ROLES_CATALOG" >/dev/null 2>&1
 }
 
 is_valid_roles_file() {
@@ -38,7 +39,7 @@ agent_exists() {
   for folder in "$ATELIER_ROOT/agents" "$HOME/.claude/agents" "$HOME/.cursor/agents"; do
     [ -d "$folder" ] || continue
     while IFS= read -r file; do
-      [ "$(head -n 1 "$file")" = "---" ] || continue
+      [ "$(head -n 1 "$file" | tr -d '\r')" = "---" ] || continue
       [ "$(name_or "$file" "$(basename "$file" .md)")" = "$1" ] && return 0
     done < <(find -L "$folder" -type f -name '*.md' 2>/dev/null)
   done

@@ -40,6 +40,14 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
 
         self.assert_silent()
 
+    def test_finds_an_agent_whose_name_line_has_extra_spaces_or_windows_line_ends(self):
+        for content in ["---\nname: my-reviewer  \n---\n", "---\r\nname: my-reviewer\r\n---\r\n"]:
+            with self.subTest(content=content):
+                self.define(".claude/agents/other-file.md", content)
+                self.choose({"code-review": "my-reviewer"})
+
+                self.assert_silent()
+
     def test_finds_an_agent_inside_atelier(self):
         self.write("agents/mine.md", "---\nname: my-reviewer\n---\n")
         self.choose({"code-review": "my-reviewer"})
@@ -102,6 +110,13 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
         (self.root / "config/roles.local.json").symlink_to(self.tmp / "missing.json")
 
         self.assert_reports("roles.local.json")
+
+    def test_reports_a_role_catalog_with_bad_or_repeated_names(self):
+        for roles in [["two words"], ["*"], ["code-review", "code-review"]]:
+            with self.subTest(roles=roles):
+                self.write("config/roles.json", json.dumps({"roles": roles}))
+
+                self.assert_reports("config/roles.json")
 
     def test_reports_a_missing_role_catalog(self):
         (self.root / "config/roles.json").unlink()

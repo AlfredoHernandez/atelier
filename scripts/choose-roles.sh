@@ -38,7 +38,8 @@ with_choice() {
 
 save_roles() {
   local temporary
-  temporary="$(mktemp)"
+  temporary="$(mktemp "$ROLES_FILE.XXXXXX")"
+  chmod 644 "$temporary"
   printf '%s\n' "$1" >"$temporary"
   mv "$temporary" "$ROLES_FILE"
   echo "Roles saved: config/roles.local.json"
