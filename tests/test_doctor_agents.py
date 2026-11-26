@@ -40,6 +40,15 @@ class DoctorAgentsTests(test_doctor.DoctorFixture):
 
         self.assert_reports("agents/unknown.md: the file name must be a role from config/roles.json")
 
+    def test_does_not_blame_the_agents_for_a_broken_role_catalog(self):
+        self.define(AGENT)
+        self.write("config/roles.json", "not json")
+
+        result = self.doctor()
+
+        self.assertIn("config/roles.json", result.stderr)
+        self.assertNotIn("agents/", result.stderr)
+
     def test_reports_anything_else_in_the_agents_folder(self):
         for path in ["notes.txt", "mobile/git-commit-messages.md"]:
             with self.subTest(path=path):

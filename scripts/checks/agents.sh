@@ -4,7 +4,7 @@ check_agent() {
   local file="$1" label name
   label="agents/$(basename "$file")"
   name="$(basename "$file" .md)"
-  is_known_role "$name" ||
+  ! is_valid_role_catalog || is_known_role "$name" ||
     report "$label: the file name must be a role from config/roles.json"
   [ "$(frontmatter_value "$file" name)" = "$name" ] ||
     report "$label: 'name' must match the file name"
