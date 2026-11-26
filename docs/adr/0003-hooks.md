@@ -1,6 +1,6 @@
 # 0003. Hooks
 
-Fecha: 2026-11-25. Estado: aceptada. Falta ver en Cursor que "ask" pida permiso.
+Fecha: 2026-11-25. Estado: aceptada.
 
 ## Contexto
 
@@ -57,9 +57,11 @@ Prueba con un repo temporal en `repositories/`. El resultado se revisó con git 
 - En el CLI de Cursor, un comando que no está en tus permisos se rechaza en `-p` con el mismo mensaje vacío que `ask`. En una prueba aparte, `ls` se ejecutó con los hooks activos.
 - Con un hook de prueba, el CLI de Cursor respetó `deny` al editar un archivo.
 
+En la app de Cursor, con un comando encadenado que incluía `git add -A --dry-run`: la app lo detuvo antes de ejecutarlo, mostró "Hook requested approval" con el motivo de Atelier y ofreció Skip o Run. El menú de ese cuadro decía "Run Everything (Unsandboxed)".
+
 ## Por comprobar
 
-- En la app de Cursor: los tres hooks, y que `ask` muestre una pregunta.
+- En la app de Cursor: los hooks de atribución y de `AGENTS.md`.
 - En Claude Code interactivo: que `ask` muestre la pregunta. Según la documentación, también en modo auto. No dice qué pasa en modo `bypassPermissions`.
 - El reinicio tras compactar el contexto, en las dos herramientas. Solo tiene tests.
 - Si los subagentes de Cursor comparten la sesión.
