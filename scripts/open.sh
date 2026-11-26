@@ -21,18 +21,32 @@ usage="usage: atelier [${OPENERS// /|}]"
 install_hint() {
   case "$1" in
   claude) echo "Install Claude Code" ;;
+  claude-desktop) echo "Install Claude Code 2.1.285 or later" ;;
   cursor) echo "Install the Cursor app, then run \"Shell Command: Install 'cursor' command\" from its command palette" ;;
   cursor-agent) echo "Install the Cursor CLI" ;;
   esac
 }
 
+require_opener() {
+  command -v "$2" >/dev/null 2>&1 || fail "missing tool '$2'. $(install_hint "$1")"
+}
+
+launch() {
+  local opener="$1"
+  shift
+  require_opener "$opener" "$1"
+  exec "$@"
+}
+
 open_atelier() {
-  command -v "$1" >/dev/null 2>&1 || fail "missing tool '$1'. $(install_hint "$1")"
   if [ "$1" = cursor ]; then
-    exec cursor "$ATELIER_ROOT"
+    launch "$1" cursor "$ATELIER_ROOT"
   fi
   cd "$ATELIER_ROOT"
-  exec "$1"
+  if [ "$1" = claude-desktop ]; then
+    launch "$1" claude --desktop
+  fi
+  launch "$1" "$1"
 }
 
 if [ "$#" -eq 0 ]; then

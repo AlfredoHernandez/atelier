@@ -19,7 +19,7 @@ class FavoriteFixture(InstallFixture):
 
 class FavoriteTests(FavoriteFixture):
     def test_saves_the_given_name_and_can_change_it(self):
-        for name in ["cursor", "cursor-agent", "claude"]:
+        for name in ["cursor", "cursor-agent", "claude-desktop", "claude"]:
             with self.subTest(name=name):
                 result = self.setup_with("--favorite", name)
 

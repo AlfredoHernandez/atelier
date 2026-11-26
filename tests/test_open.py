@@ -6,6 +6,8 @@ import unittest
 from support import WorkspaceTestCase
 
 TOOLS = ["claude", "cursor", "cursor-agent"]
+OPENERS = ["claude", "claude-desktop", "cursor", "cursor-agent"]
+BINARIES = dict(zip(OPENERS, ["claude", "claude", "cursor", "cursor-agent"]))
 
 
 class OpenFixture(WorkspaceTestCase):
@@ -29,10 +31,11 @@ class OpenFixture(WorkspaceTestCase):
     def launched(self):
         return self.launches.read_text().splitlines() if self.launches.exists() else []
 
-    def expected_launch(self, tool):
-        arguments = str(self.root) if tool == "cursor" else ""
-        folder = str(self.tmp) if tool == "cursor" else str(self.root)
-        return "|".join([tool, folder, arguments])
+    def expected_launch(self, opener):
+        if opener == "cursor":
+            return "|".join(["cursor", str(self.tmp), str(self.root)])
+        arguments = "--desktop" if opener == "claude-desktop" else ""
+        return "|".join([BINARIES[opener], str(self.root), arguments])
 
     def write_favorite(self, content):
         path = self.root / "config/open.local.json"
@@ -42,7 +45,7 @@ class OpenFixture(WorkspaceTestCase):
 
 class OpenTests(OpenFixture):
     def test_opens_each_tool_in_the_atelier_root(self):
-        for tool in TOOLS:
+        for tool in OPENERS:
             with self.subTest(tool=tool):
                 self.launches.unlink(missing_ok=True)
 
@@ -52,7 +55,7 @@ class OpenTests(OpenFixture):
                 self.assertEqual(self.launched(), [self.expected_launch(tool)])
 
     def test_without_a_name_it_opens_the_favorite(self):
-        for tool in TOOLS:
+        for tool in OPENERS:
             with self.subTest(tool=tool):
                 self.launches.unlink(missing_ok=True)
                 self.write_favorite('{"favorite": "' + tool + '"}')
@@ -89,19 +92,20 @@ class OpenTests(OpenFixture):
                 self.assertEqual(self.launched(), [])
 
     def test_a_missing_tool_gives_a_clear_message(self):
-        for tool in TOOLS:
-            with self.subTest(tool=tool):
-                (self.fake_bin / tool).unlink()
+        for opener in OPENERS:
+            with self.subTest(opener=opener):
+                binary = BINARIES[opener]
+                (self.fake_bin / binary).unlink(missing_ok=True)
 
-                result = self.run_script("open.sh", tool)
+                result = self.run_script("open.sh", opener)
 
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("missing tool '" + tool + "'", result.stderr)
+                self.assertIn("missing tool '" + binary + "'", result.stderr)
                 self.assertIn("Install", result.stderr)
                 self.assertEqual(self.launched(), [])
 
     def test_rejects_unknown_names_and_extra_arguments(self):
-        for arguments in [["vim"], [""], ["claude", "--force"], ["--trust"], ["claude cursor"]]:
+        for arguments in [["vim"], [""], ["claude", "--force"], ["--desktop"], ["--trust"], ["claude cursor"]]:
             with self.subTest(arguments=arguments):
                 result = self.run_script("open.sh", *arguments)
 

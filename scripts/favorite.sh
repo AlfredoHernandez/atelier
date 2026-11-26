@@ -1,11 +1,11 @@
 # shellcheck shell=bash
 
 FAVORITE_FILE="$ATELIER_ROOT/config/open.local.json"
-OPENERS="claude cursor cursor-agent"
+OPENERS="claude claude-desktop cursor cursor-agent"
 
 is_opener() {
   case "$1" in
-  claude | cursor | cursor-agent) ;;
+  claude | claude-desktop | cursor | cursor-agent) ;;
   *) return 1 ;;
   esac
 }

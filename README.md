@@ -43,12 +43,13 @@ The project is cloned into `repositories/`. Anything not committed and pushed do
 Atelier's rules and hooks load in sessions opened at its root. This script opens one there:
 
 ```bash
-./scripts/open.sh [claude|cursor|cursor-agent]
+./scripts/open.sh [claude|claude-desktop|cursor|cursor-agent]
 ```
 
 | Name | Opens | Needs |
 |---|---|---|
 | `claude` | Claude Code in the terminal | The `claude` command |
+| `claude-desktop` | The Claude desktop app | Claude Code 2.1.285 or later, signed in with a Claude subscription. It runs [`claude --desktop`](https://code.claude.com/docs/en/cli-reference) |
 | `cursor` | The Cursor app | The `cursor` command. In the app, run "Shell Command: Install 'cursor' command" |
 | `cursor-agent` | Cursor in the terminal | The `cursor-agent` command |
 
