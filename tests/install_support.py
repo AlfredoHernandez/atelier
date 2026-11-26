@@ -8,6 +8,8 @@ AGENTS = ["babysit", "code-review"]
 
 
 class InstallFixture(WorkspaceTestCase):
+    chooses_favorite = True
+
     def setUp(self):
         super().setUp()
         self.install(
@@ -16,6 +18,14 @@ class InstallFixture(WorkspaceTestCase):
         (self.root / "skills").mkdir()
         for name in AGENTS:
             self.add_agent(name)
+        if self.chooses_favorite:
+            # Keeps setup from asking a second question in terminal tests.
+            self.write_favorite("claude")
+
+    def write_favorite(self, name):
+        path = self.root / "config/open.local.json"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps({"favorite": name}))
 
     def add_agent(self, name):
         path = self.root / "agents" / (name + ".md")

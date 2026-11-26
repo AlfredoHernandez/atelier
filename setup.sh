@@ -6,6 +6,10 @@ set -euo pipefail
 . "$(dirname "$0")/scripts/hooks-config.sh"
 # shellcheck source=scripts/install-agents.sh
 . "$(dirname "$0")/scripts/install-agents.sh"
+# shellcheck source=scripts/favorite.sh
+. "$(dirname "$0")/scripts/favorite.sh"
+# shellcheck source=scripts/install-command.sh
+. "$(dirname "$0")/scripts/install-command.sh"
 
 create_local_folders() {
   mkdir -p "$ATELIER_ROOT/repositories" "$ATELIER_ROOT/memories/knowledge"
@@ -46,10 +50,27 @@ install_hooks() {
   echo "Hooks installed: $1"
 }
 
-case "$*" in
-"" | --choose | --install-agents | --uninstall-agents) ;;
-*) fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents]" ;;
+usage() {
+  fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents | --favorite [${OPENERS// /|}] | --install-command | --uninstall-command]"
+}
+
+case "${1-}" in
+--favorite)
+  [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && is_opener "$2"; } || usage
+  [ "$#" -eq 2 ] || require_terminal_to_choose
+  ;;
+*)
+  case "$*" in
+  "" | --choose | --install-agents | --uninstall-agents | --install-command | --uninstall-command) ;;
+  *) usage ;;
+  esac
+  ;;
 esac
+
+if [ "$*" = "--uninstall-command" ]; then
+  uninstall_command
+  exit 0
+fi
 
 require_tool jq
 require_usable_install_record
@@ -74,8 +95,22 @@ if [ "$*" = "--choose" ]; then
 fi
 if [ "$*" = "--install-agents" ]; then
   install_agents
-else
+elif [ -z "$*" ] || [ "$*" = "--choose" ]; then
   offer_agents
+fi
+if [ "${1-}" = "--favorite" ]; then
+  if [ "$#" -eq 2 ]; then
+    save_favorite "$2"
+  else
+    ask_favorite
+  fi
+elif [ -z "$*" ]; then
+  offer_favorite
+fi
+if [ "$*" = "--install-command" ]; then
+  install_command
+else
+  offer_command
 fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"
