@@ -1,0 +1,51 @@
+# shellcheck shell=bash
+
+MAX_AGENTS_LINES=100
+
+check_instructions() {
+  if [ ! -f "$ATELIER_ROOT/AGENTS.md" ]; then
+    report "falta AGENTS.md"
+  elif [ "$(wc -l <"$ATELIER_ROOT/AGENTS.md")" -ge "$MAX_AGENTS_LINES" ]; then
+    report "AGENTS.md debe tener menos de $MAX_AGENTS_LINES líneas"
+  fi
+  if [ "$(cat "$ATELIER_ROOT/CLAUDE.md" 2>/dev/null)" != "@AGENTS.md" ]; then
+    report "CLAUDE.md solo debe contener @AGENTS.md"
+  fi
+}
+
+check_links() {
+  local link target
+  while read -r link target; do
+    link_points_to "$ATELIER_ROOT/$link" "$target" ||
+      report "falta el enlace $link -> $target (o es otra cosa)"
+  done < <(expected_links)
+  for link in "$ATELIER_ROOT"/.claude/rules/* "$ATELIER_ROOT"/.cursor/rules/*; do
+    if [ -L "$link" ] && [ ! -e "$link" ]; then
+      report "enlace roto: ${link#"$ATELIER_ROOT"/}"
+    fi
+  done
+}
+
+frontmatter() {
+  awk 'NR == 1 { if ($0 != "---") exit; next } /^---$/ { exit } { print }' "$1"
+}
+
+frontmatter_value() {
+  frontmatter "$1" | sed -n "s/^$2:[[:space:]]*//p" | tr -d "\"'"
+}
+
+paths_as_list() {
+  frontmatter "$1" |
+    awk '/^paths:/ { inside = 1; next } inside && /^[[:space:]]*- / { sub(/^[[:space:]]*- /, ""); print; next } { inside = 0 }' |
+    tr -d "\"'" | paste -sd, -
+}
+
+# Claude Code lee `paths` y Cursor lee `globs`: deben decir lo mismo.
+check_rules() {
+  local rule
+  for rule in "$ATELIER_ROOT"/rules/*.md; do
+    [ -f "$rule" ] || continue
+    [ "$(frontmatter_value "$rule" globs)" = "$(paths_as_list "$rule")" ] ||
+      report "${rule#"$ATELIER_ROOT"/}: 'globs' y 'paths' no coinciden"
+  done
+}

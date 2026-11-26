@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source=scripts/lib.sh
+. "$(dirname "$0")/lib.sh"
+# shellcheck source=scripts/checks/instructions.sh
+. "$(dirname "$0")/checks/instructions.sh"
+# shellcheck source=scripts/checks/skills.sh
+. "$(dirname "$0")/checks/skills.sh"
+# shellcheck source=scripts/checks/projects.sh
+. "$(dirname "$0")/checks/projects.sh"
+
+errors=0
+
+report() {
+  printf 'error: %s\n' "$*" >&2
+  errors=$((errors + 1))
+}
+
+require_tool git
+require_tool jq
+require_tool python3
+check_instructions
+check_links
+check_rules
+check_skills
+check_projects
+
+if [ "$errors" -gt 0 ]; then
+  echo "Problemas encontrados: $errors" >&2
+  exit 1
+fi
+echo "Todo bien"
