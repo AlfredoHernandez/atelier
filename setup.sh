@@ -6,6 +6,8 @@ set -euo pipefail
 . "$(dirname "$0")/scripts/hooks-config.sh"
 # shellcheck source=scripts/install-agents.sh
 . "$(dirname "$0")/scripts/install-agents.sh"
+# shellcheck source=scripts/favorite.sh
+. "$(dirname "$0")/scripts/favorite.sh"
 
 create_local_folders() {
   mkdir -p "$ATELIER_ROOT/repositories" "$ATELIER_ROOT/memories/knowledge"
@@ -46,9 +48,20 @@ install_hooks() {
   echo "Hooks installed: $1"
 }
 
-case "$*" in
-"" | --choose | --install-agents | --uninstall-agents) ;;
-*) fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents]" ;;
+usage() {
+  fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents | --favorite [${OPENERS// /|}]]"
+}
+
+case "${1-}" in
+--favorite)
+  [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && is_opener "$2"; } || usage
+  ;;
+*)
+  case "$*" in
+  "" | --choose | --install-agents | --uninstall-agents) ;;
+  *) usage ;;
+  esac
+  ;;
 esac
 
 require_tool jq
@@ -74,8 +87,17 @@ if [ "$*" = "--choose" ]; then
 fi
 if [ "$*" = "--install-agents" ]; then
   install_agents
-else
+elif [ -z "$*" ] || [ "$*" = "--choose" ]; then
   offer_agents
+fi
+if [ "${1-}" = "--favorite" ]; then
+  if [ "$#" -eq 2 ]; then
+    save_favorite "$2"
+  else
+    choose_favorite
+  fi
+elif [ -z "$*" ]; then
+  offer_favorite
 fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"
