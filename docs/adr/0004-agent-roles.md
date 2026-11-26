@@ -164,6 +164,13 @@ Roles and skill names, with the same two versions. Claude Code ran with the `hai
 - Cursor CLI listed the four skills with their new names. So did a Claude Code session in Atelier.
 - No role was called to do a real job.
 
+The seven skills of version 1, with Claude Code and the Cursor CLI:
+
+- Both listed the seven.
+- Claude Code (`sonnet`) ran `atelier-commit` once on a throwaway copy of Atelier with a demo project, on its default branch, with two unrelated changes and an `.env` file with a fake key. Headless, and allowed to run only `git` commands. It created a branch, made one commit per change with messages from the `git-commit-messages` agent, left `.env` out and said it was not ignored. Nothing could be pushed: there was no remote.
+- Claude Code (`sonnet`) followed steps 1 to 3 of `atelier-device` once for a real project. It picked the simulator in the project's command and booted nothing.
+- `atelier-finish-feature` and the steps of `atelier-device` that boot a device were not run. The Cursor CLI ran no skill.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
