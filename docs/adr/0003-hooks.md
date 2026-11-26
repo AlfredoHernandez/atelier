@@ -63,9 +63,11 @@ Tested with a temporary repo in `repositories/`. The result was checked with git
 
 In the Cursor app, with a chained command that included `git add -A --dry-run`: the app stopped it before running it, showed "Hook requested approval" with the Atelier reason and offered Skip or Run. The menu in that box said "Run Everything (Unsandboxed)".
 
+In an interactive Claude Code 2.1.332 session in auto permission mode, the session log shows that the publishing hook answered `ask` for a `git push` and for a `gh pr create`. Both commands then ran. The log does not show whether a question appeared on screen.
+
 ## To be verified
 
-- The publishing hook in both tools. It only has tests.
+- The publishing hook in Cursor. It only has tests there.
 - In the Cursor app: the attribution and `AGENTS.md` hooks.
 - In interactive Claude Code: that `ask` shows the question. According to the documentation, also in auto mode. It does not say what happens in `bypassPermissions` mode.
 - The reset after compacting the context, in both tools. It only has tests.

@@ -174,7 +174,7 @@ The seven skills of version 1, with Claude Code and the Cursor CLI:
 - `atelier-finish-feature` and the steps of `atelier-device` that boot a device were not run. The Cursor CLI ran no skill.
 - These runs came before the fixes from the code review, which changed the three new skills. The skills were not run again.
 
-Code change trials in Cursor on 2026-11-26, on a real project. They are the reason for the general agent and for the report rule, which have not been tried yet.
+Code change trials in Cursor on 2026-11-26, on a real project. They are the reason for the general agent and for the report rule, which came after them.
 
 - The caller picked the model `fast` for `code-review`. The agent did not start: the model was not in the plan. The caller reviewed the code itself.
 - With Grok 4.7, as the user reported it, the caller started `git-commit-messages` with no model. It did not start: a model was not in the plan. The error did not name it; the agent's file asks for `haiku`. The caller wrote the message itself and did not say so.
@@ -185,6 +185,12 @@ One later trial in the Cursor CLI, with the general agent in the rules and Grok 
 - `swift-testing` did not start, and a general agent with no model did. General agents also wrote the commit messages and the PR text, and did both reviews in their own context. The main agent had not tried `git-commit-messages` or `pr-description` first.
 - It tried `code-review` only after the first review by a general agent. It did not start. The report named that failure as the reason for using the general agent.
 - Both requests ran from the commit to the question about the push, and nothing was pushed. After the second one, it did not write or show the PR text again, so the earlier text still had the old button title. The rules about this and about skipping an attempt came after this trial and have not been tried.
+
+One code change trial in the Claude Code CLI on 2026-11-26, with the same real project: version 2.1.332, Opus 5.5, an interactive session in auto permission mode. The request named no skill.
+
+- It ran from the new branch to the question about the push. `swift-testing`, `git-commit-messages`, `code-review` and `pr-description` ran as agents.
+- Some commit messages did not come from `git-commit-messages`, and the run said so.
+- At the question, it gave only a summary of the PR text. After the user agreed, it pushed and opened the PR.
 
 ## Consequences
 
