@@ -89,7 +89,13 @@ Sources: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [C
 
 Claude Code 2.1.332: it lists an agent that is in `agents/` when `.claude/agents` is a symlink to that folder. Without the link, it does not.
 
-Not tested in Cursor yet.
+Cursor CLI 2026.11.22:
+
+- Lists an agent from `agents/` through a `.cursor/agents` symlink.
+- Lists it with only a `.claude/agents` symlink too. Without any link, it does not.
+- Also lists an agent that is in a subfolder.
+
+These runs asked each tool which agents it has. No agent was run. The Cursor app is not tested.
 
 ## Consequences
 
