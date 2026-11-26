@@ -73,7 +73,7 @@ A role is a job that needs an agent, such as `code-review`. By default each one 
 
 Press Enter to keep a role as it is, or type a name. Only your replacements are saved, in `config/roles.local.json`, which git ignores. `doctor.sh` warns when it cannot find one. It does not search plugins.
 
-This is not finished: the skills and the platform rules do not use roles yet. See [ADR 0004](docs/adr/0004-agent-roles.md).
+Skills and platform rules ask for a role, and "Roles" in [AGENTS.md](AGENTS.md) tells the agent how to find who does it. Atelier's agents are not edited, so they still name each other; `AGENTS.md` asks to treat those names as roles too. These are instructions: the agent may not follow them. Outside Atelier, its rules are not loaded, so your replacements do not apply. See [ADR 0004](docs/adr/0004-agent-roles.md).
 
 ## Hooks
 

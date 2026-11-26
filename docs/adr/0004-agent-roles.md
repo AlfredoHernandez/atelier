@@ -1,8 +1,8 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, partly built (steps 1 to 4 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
+Date: 2026-11-25. Status: accepted, partly built (steps 1 to 5 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
 
-Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that the agents are now in `agents/`, are linked and can be installed.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. The plan's section 5 now describes this decision.
 
 ## Context
 
@@ -41,7 +41,8 @@ The user wants these agents in every project too, without a second copy that wou
 
 ### Roles
 
-- Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
+- Skills and rules ask for a **role**, such as `code-review`, not for a specific agent.
+- Atelier's agents are not edited, so one that hands work to another still names that agent. `AGENTS.md` asks to treat the name as a role.
 - The default for a role is Atelier's agent with the same name. Inside Atelier, its file wins over a user's agent with that name. A test requires one agent for each role, and no agent without a role.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
@@ -58,9 +59,10 @@ The user wants these agents in every project too, without a second copy that wou
 
 - Whoever calls a role resolves it. An agent that cannot call another one names the role in its report, and its caller resolves it.
 - Read `config/roles.local.json`. If the file or the entry is missing, use the agent with the role's name. If the file is not valid JSON, stop and say so.
-- If an agent and a skill share the replacement's name, ask.
+- If an agent and a skill share the replacement's name, ask. If the replacement cannot be found, say so and ask: another agent is never used in silence.
+- The caller passes the called agent the rules that apply to its job, such as what it must not do and the commit format.
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
-- These instructions are written once, in `AGENTS.md`. Skills and agents only name the role.
+- These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
 ### Contracts
 
@@ -151,7 +153,7 @@ The install, with a throwaway home folder and the 13 agents: it linked 12 and le
 
 - The skills are renamed, so the way to call them changes.
 - Agents are linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills.
-- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. When step 5 writes how to call a role, the caller passes those rules.
+- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. That is why `AGENTS.md` asks the caller to pass those rules.
 - A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
 - Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.

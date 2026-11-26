@@ -61,20 +61,14 @@ The platform and the commands do **not** go here. They go in each project's `AGE
 - Before editing a project, the agent reads its `AGENTS.md`. Do not count on it loading by itself from the Atelier root.
 - A project's own skills, hooks and settings may not load in a session opened at the root. **To be verified** in Claude Code and in Cursor.
 
-## 5. Do not duplicate what you already have
+## 5. Agents and roles
 
-[ADR 0004](adr/0004-agent-roles.md) changes what this section and section 9 say about agents and global rules: agents and the shared rules will move into Atelier.
+Changed by [ADR 0004](adr/0004-agent-roles.md), which also changes what section 9 says about global rules. The first plan left the agents in the user folder.
 
-On this machine, Claude Code already offers these agents: `code-review`, `git-commit-messages`, `pr-description`, `release-notes`, `design-patterns`, `babysit`, `swift-testing`, `swift-tdd-architect`, `swift-test-doubles-architect`, `swift-docs`, `kotlin-testing`, `kotlin-tdd-architect` and `kotlin-test-doubles-architect`.
-
-You also have global rules in `~/.claude/CLAUDE.md` (commits, PRs, releases, simulators, quality and TDD).
-
-Therefore:
-- New skills **call** those agents. They do not repeat their content.
-- In v1, the agents and global rules **stay where they are**. Claude Code uses them inside and outside Atelier.
-- Atelier's `AGENTS.md` only adds what is specific to the workspace. It does not copy the global rules.
-- **To be verified:** which agents and global rules Cursor sees. If some are missing, decide in phase 1 how to share them without copying them.
-- Some skills visible today come from plugins or other repos. Check that the ones in section 7 do not repeat names.
+- Atelier ships its own agents in `agents/`. Installing them for all projects is optional.
+- Skills and rules ask for a **role**, not for a specific agent, so each user can choose their own agent or skill. New skills do not repeat the content of an agent.
+- The rules that every user needs are in "Working rules" in `AGENTS.md`. Users change them in `config/rules.local.md`. Personal preferences stay in the user's own global rules.
+- Some skills visible on a machine come from plugins or other repos. Atelier's skills use the `atelier-` prefix so that names do not repeat.
 
 ## 6. Proposed structure
 
@@ -82,12 +76,15 @@ Therefore:
 atelier/
   README.md
   AGENTS.md            workspace rules (single source)
-  CLAUDE.md            adapter: only imports AGENTS.md
+  CLAUDE.md            adapter: imports AGENTS.md and the personal rules
   setup.sh             local setup and hook installation; safe to run again
-  skills/<name>/SKILL.md
+  skills/atelier-<name>/SKILL.md
   .claude/skills  ->   ../skills
   .cursor/skills  ->   ../skills
-  rules/               platform rules: swift, kotlin, comments
+  agents/              one agent per role
+  .claude/agents  ->   ../agents
+  .cursor/agents  ->   ../agents
+  rules/               platform rules: swift, kotlin
   hooks/
   config/
     workspace.template.json
