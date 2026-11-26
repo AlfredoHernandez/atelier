@@ -35,6 +35,8 @@ Si mueves la carpeta de Atelier, los hooks se apagan sin avisar. `doctor.sh` lo 
 
 Un hook filtra errores comunes. No es una barrera de seguridad.
 
+- `git add .` y `git commit -a` no se revisan. El plan solo pide `add -A`.
+- Solo se reconocen algunos prefijos antes de git, como `sudo`, `env`, `xargs` y `timeout`.
 - Editar con un comando (`sed -i`, redirecciones, `mv`) no pasa por el hook de `AGENTS.md`.
 - No se revisan alias de git, git dentro de un script, `eval`, mensajes creados por otro comando (`-m "$(cat archivo)"`), `merge -m` ni las descripciones de PR.
 - Leer una sola línea de `AGENTS.md` cuenta como leerlo. El hook no comprueba que se sigan las reglas.
@@ -50,6 +52,7 @@ Prueba con un repo temporal en `repositories/`. El resultado se revisó con git 
 | Sin atribución | Bloqueado | Bloqueado |
 | Leer `AGENTS.md` | Bloqueado antes de leer, permitido después | Igual |
 
+- En Claude Code (`-p`), un subagente tuvo que leer `AGENTS.md` por sí mismo: la lectura del agente principal no le sirvió. Después de leerlo, pudo editar.
 - En modo `-p` nadie puede contestar, así que `ask` bloquea.
 - En el CLI de Cursor, un comando que no está en tus permisos se rechaza en `-p` con el mismo mensaje vacío que `ask`. En una prueba aparte, `ls` se ejecutó con los hooks activos.
 - Con un hook de prueba, el CLI de Cursor respetó `deny` al editar un archivo.
