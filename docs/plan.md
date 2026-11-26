@@ -63,6 +63,8 @@ The platform and the commands do **not** go here. They go in each project's `AGE
 
 ## 5. Do not duplicate what you already have
 
+[ADR 0004](adr/0004-agent-roles.md) changes what this section and section 9 say about agents and global rules: agents and the shared rules will move into Atelier.
+
 On this machine, Claude Code already offers these agents: `code-review`, `git-commit-messages`, `pr-description`, `release-notes`, `design-patterns`, `babysit`, `swift-testing`, `swift-tdd-architect`, `swift-test-doubles-architect`, `swift-docs`, `kotlin-testing`, `kotlin-tdd-architect` and `kotlin-test-doubles-architect`.
 
 You also have global rules in `~/.claude/CLAUDE.md` (commits, PRs, releases, simulators, quality and TDD).
