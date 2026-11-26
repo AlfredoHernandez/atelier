@@ -2,7 +2,11 @@
 
 Workspace personal para desarrollar apps iOS, Android y KMP (Kotlin Multiplatform) con agentes de IA: Claude Code y Cursor.
 
-Estado: fase 2. Hay reglas, scripts y hooks. Todavía no hay skills.
+Estado: fase 3 en construcción. Hay reglas, scripts, hooks y la primera skill.
+
+## Skills
+
+- `start-task`: elige un proyecto del registro, lee su `AGENTS.md`, actualiza la rama principal y crea la rama de la tarea.
 
 ## Empezar
 
