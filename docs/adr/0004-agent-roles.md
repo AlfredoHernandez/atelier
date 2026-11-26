@@ -62,8 +62,8 @@ The user wants these agents in every project too, without a second copy that wou
 - If an agent and a skill share the replacement's name, ask. If the replacement cannot be found, say so and ask: another agent is never used in silence.
 - The caller passes the called agent the rules that apply to its job, such as the limits of its role ("Contracts") and the commit format.
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
-- When the tool does not offer one of Atelier's agents or cannot start it, the caller starts a general agent, with no model, that follows its file. Only if that fails does the caller follow the file in its own context, and a review done there is not independent. Added on 2026-11-26: in two Cursor trials an agent did not start because its model was not in the plan, and the caller did the work itself. This fallback has not been tried yet.
-- The caller's final report says who did the job of each role.
+- When the tool does not offer one of Atelier's agents or cannot start it, the main agent starts a general agent, with no model, that follows its file. It gets the role's limits and the tools in that file. Only if that fails does the caller follow the file in its own context, and a review done there is not independent. Why: see the last trials in "Verified".
+- The caller's final report says who did the job of each role. It calls an agent failed only if it tried to start it, and quotes the error.
 - These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
 ### Contracts
@@ -173,6 +173,12 @@ The seven skills of version 1, with Claude Code and the Cursor CLI:
 - Claude Code (`sonnet`) followed steps 1 to 3 of `atelier-device` once for a real project. It picked the simulator in the project's command and booted nothing.
 - `atelier-finish-feature` and the steps of `atelier-device` that boot a device were not run. The Cursor CLI ran no skill.
 - These runs came before the fixes from the code review, which changed the three new skills. The skills were not run again.
+
+Code change trials in Cursor on 2026-11-26, on a real project. They are the reason for the general agent and for the report rule, which have not been tried yet.
+
+- The caller picked the model `fast` for `code-review`. The agent did not start: the model was not in the plan. The caller reviewed the code itself.
+- With Grok 4.7, as the user reported it, the caller started `git-commit-messages` with no model. It did not start: a model was not in the plan. The error did not name it; the agent's file asks for `haiku`. The caller wrote the message itself and did not say so.
+- In the same run, the report said that `code-review` could not start. The transcript shows no attempt to start it.
 
 ## Consequences
 

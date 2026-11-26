@@ -68,7 +68,7 @@ Atelier's default rules are in [AGENTS.md](AGENTS.md). To change or add rules, w
 
 Claude Code loads this file by itself, because `CLAUDE.md` imports it. Start a new session after you change it. In Cursor, `AGENTS.md` asks the agent to read it. `AGENTS.md` also says which rule wins when two disagree. These are instructions: the agent may not follow them. The file does not change what the hooks do.
 
-Cursor may ask before a commit even though Atelier's default is to commit without asking.
+Cursor's own default is to commit only when asked. `AGENTS.md` says that a request for a code change asks for its commits, but Cursor may still ask. If it does, you can add a rule that says to commit without asking to your Cursor User Rules.
 
 ## Roles
 
