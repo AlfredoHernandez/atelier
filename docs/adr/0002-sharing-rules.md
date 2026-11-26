@@ -2,6 +2,8 @@
 
 Date: 2026-11-25. Status: accepted. Verified in Claude Code and in the Cursor CLI. The Cursor app, only in part.
 
+The decision about agents is replaced by [ADR 0004](0004-agent-roles.md), once it is built.
+
 ## Context
 
 Each tool reads rules in its own format. We do not want two editable copies. The global rules live in `~/.claude/CLAUDE.md`.
