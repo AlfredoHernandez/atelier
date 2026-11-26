@@ -1,0 +1,105 @@
+---
+name: atelier-finish-feature
+description: Takes a finished task from its branch to a pull request, for a project in the Atelier registry or for Atelier itself. Formats, tests, reviews, and then pushes and opens the PR with the user's permission. Use it when the user says a feature or a fix is done, or asks to open its PR.
+---
+
+# Finish feature
+
+Take the task branch to a pull request. This skill never merges the PR and never force pushes.
+
+If a step fails or you cannot continue, stop and explain why. Do not skip a step in silence.
+
+## 1. Prepare
+
+Find the repo: a project in the registry, or Atelier itself.
+
+For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo. `default_branch` is in the registry.
+
+For Atelier, the test commands are in "Changing Atelier" in its `AGENTS.md`, and there is no format step.
+
+Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
+
+Follow "Working rules" in Atelier's `AGENTS.md`, with the rules that win over them.
+
+## 2. Check the branch
+
+```bash
+git -C <path> status --short --branch --untracked-files=all
+git -C <path> fetch origin
+git -C <path> log --oneline origin/<default_branch>..HEAD
+git -C <path> log --oneline HEAD..origin/<default_branch>
+```
+
+- If you are on the default branch or on no branch, stop and ask.
+- If the branch has no commits of its own and there are no changes, say so and stop.
+- If the default branch has new commits, say so. Do not merge or rebase without permission.
+- Commit the changes of the task with the `atelier-commit` skill. If there are other changes, say so and leave them out.
+
+## 3. Format and test
+
+1. Format with the `atelier-format` skill.
+2. Test with the `atelier-test` skill: all the fast tests, and now the slow ones too.
+
+Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR.
+
+## 4. Review
+
+Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, and its limits: it edits no files and posts nothing to GitHub.
+
+- Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
+- If a finding needs a choice by the user, such as a change in design or in what the app does, ask.
+- Commit the fixes with `atelier-commit`, and run the tests again.
+- If the fixes are large, ask for another review of them. If not, say that the fixes were not reviewed again.
+
+## 5. Write the PR
+
+Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, and its limit: it does not create the PR.
+
+Check the text:
+
+- Every claim comes from the diff or from something that ran. Say what did not run, what failed and what was not reviewed.
+- If the project has a PR template, follow it.
+- Use only labels that exist in the repo: `gh label list`. Do not create labels.
+- No attribution text.
+
+## 6. Push and open the PR
+
+You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels and the base branch, and ask. A request to finish the feature alone is not permission. Rules that ask for more, such as showing the text first, still apply.
+
+First look for an open PR of this branch:
+
+```bash
+(cd <path> && gh pr list --head <branch> --state open --json url)
+```
+
+Then push, never with force:
+
+```bash
+git -C <path> push -u origin <branch>
+```
+
+If the push is rejected, stop and say so.
+
+If there is already a PR, report its URL. Ask before you change its title or body. If there is none, create it, with the body in a file in the temporary folder, outside Atelier:
+
+```bash
+(cd <path> && gh pr create --base <default_branch> --head <branch> --assignee @me --title "<title>" --body-file <file> --label <label>)
+```
+
+Repeat `--label` for each label, and leave it out if none fits.
+
+## 7. Report
+
+Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. If `CI` is `none`, say that the tests ran only on this machine.
+
+Do not merge the PR. If it has failing checks, review comments or conflicts, suggest the `babysit` role. Do not start it on your own.
+
+## After the merge
+
+Only when the user says the PR was merged:
+
+1. Check it: `(cd <path> && gh pr view <number> --json state,headRefOid)`. The state must be `MERGED`.
+2. Check that the local branch has no commits that the PR did not have: `git -C <path> rev-parse <branch>` must be `headRefOid`. If they differ, stop and show the commits.
+3. If there are uncommitted changes, show them and ask.
+4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
+5. Deleting the branch needs permission, unless the user or their rules already gave it. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
