@@ -16,6 +16,12 @@ SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 
 
+class ProgramCall(NamedTuple):
+    directories: List[str]
+    program: str
+    arguments: List[str]
+
+
 class GitCall(NamedTuple):
     directories: List[str]
     subcommand: str
@@ -50,24 +56,32 @@ def split_commands(command):
     return [words for words in commands if words]
 
 
-def git_calls(command):
+def program_calls(command):
     """Raises ValueError when the quoting cannot be parsed."""
     code = strip_heredocs(command).replace("\\\n", "")
     directories = []
     for words in split_commands(code):
         if words[0] == "cd" and len(words) == 2:
             directories.append(words[1])
-        for call in _git_calls_in(words):
+        for call in _program_calls_in(words):
             yield call._replace(directories=directories + call.directories)
     for match in SUBSTITUTION.finditer(_without_single_quotes(code)):
-        yield from git_calls(match.group(1) or match.group(2) or "")
+        yield from program_calls(match.group(1) or match.group(2) or "")
+
+
+def git_calls(command):
+    """Raises ValueError when the quoting cannot be parsed."""
+    for call in program_calls(command):
+        parsed = _parse_git(call.arguments) if call.program == "git" else None
+        if parsed:
+            yield parsed._replace(directories=call.directories + parsed.directories)
 
 
 def _without_single_quotes(code):
     return re.sub(r"'[^']*'", "''", re.sub(r"\\[`$]", "", code))
 
 
-def _git_calls_in(words):
+def _program_calls_in(words):
     words = _skip_prefixes(words)
     if not words:
         return
@@ -75,12 +89,9 @@ def _git_calls_in(words):
     if program in SHELLS:
         for index, word in enumerate(words[1:-1], start=1):
             if re.match(r"^-[a-z]*c$", word):
-                yield from git_calls(words[index + 1])
+                yield from program_calls(words[index + 1])
                 return
-    if program == "git":
-        call = _parse_git(words[1:])
-        if call:
-            yield call
+    yield ProgramCall([], program, words[1:])
 
 
 def _skip_prefixes(words):
