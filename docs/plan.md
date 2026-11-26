@@ -76,7 +76,7 @@ Changed by [ADR 0004](adr/0004-agent-roles.md), which also changes what section 
 atelier/
   README.md
   AGENTS.md            workspace rules (single source)
-  CLAUDE.md            adapter: imports AGENTS.md and the personal rules
+  CLAUDE.md            adapter: imports AGENTS.md and the local rules
   setup.sh             local setup and hook installation; safe to run again
   skills/atelier-<name>/SKILL.md
   .claude/skills  ->   ../skills
@@ -165,7 +165,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 ## 9. Memory
 
 - **Knowledge:** in Atelier's `memories/knowledge/<project>/`. Git ignores it, so it needs a separate backup. If a note helps anyone who opens the project, it goes in the project's `docs/`.
-- **Your preferences:** the general ones stay in your global configuration. The workspace ones go in Atelier's `AGENTS.md`.
+- **Your preferences:** the general ones stay in your global configuration. The workspace ones go in `config/rules.local.md`.
 - **Per-ticket notes and journal:** not in v1. They are added if you miss them.
 - Session startup must be short. Target: Atelier's `AGENTS.md` under 100 lines.
 
