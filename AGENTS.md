@@ -15,6 +15,7 @@ Los agentes viven en `~/.claude/agents/`. Si un flujo pide uno y tu herramienta 
 - `repositories/<nombre>/`: proyectos. Cada uno es un repo de git separado. Atelier los ignora.
 - `config/repositories.local.json`: registro de proyectos (`name`, `remote`, `path`, `default_branch`).
 - `rules/`: reglas por plataforma.
+- `hooks/`: bloquean errores comunes. Si uno bloquea algo, no busques otra forma de hacerlo: sigue su mensaje o pregunta.
 - `skills/`: skills propias.
 - `memories/knowledge/<proyecto>/`: notas de cada proyecto. Git las ignora.
 - `docs/plan.md`: plan de diseño. `docs/adr/`: decisiones.
