@@ -61,6 +61,22 @@ class GitSafetyTests(unittest.TestCase):
             'echo "$(git clean -f)"',
         )
 
+    def test_joins_lines_continued_with_a_backslash(self):
+        self.assert_asks(
+            "git push \\\n  --force-with-lease origin x",
+            "git reset \\\n  --hard origin/main",
+            "git clean \\\n  -fdx",
+        )
+
+    def test_finds_git_behind_prefixes_that_take_arguments(self):
+        self.assert_asks("timeout 60 git push -f", "timeout -s KILL 5m git clean -f", "sudo -u me git push -f")
+
+    def test_ignores_escaped_substitutions(self):
+        self.assert_allows(
+            'git commit -m "Document \\`git add -A\\` hook"',
+            'git commit -m "Explain \\$(git reset --hard)"',
+        )
+
     def test_allows_safe_git_commands(self):
         self.assert_allows(
             "git push",

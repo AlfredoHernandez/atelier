@@ -5,7 +5,9 @@ from typing import List, NamedTuple
 
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh"}
-PREFIXES = {"sudo", "env", "command", "time", "nohup", "exec", "xargs"}
+PREFIXES = {"sudo", "env", "command", "time", "timeout", "nohup", "exec", "xargs"}
+PREFIX_OPTIONS_WITH_VALUE = {"sudo": {"-u", "-g"}, "timeout": {"-s", "-k", "--signal", "--kill-after"}}
+PREFIX_ARGUMENTS = {"timeout": 1}
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 
@@ -50,15 +52,19 @@ def split_commands(command):
 
 def git_calls(command):
     """Raises ValueError when the quoting cannot be parsed."""
-    code = strip_heredocs(command)
+    code = strip_heredocs(command).replace("\\\n", "")
+    directories = []
     for words in split_commands(code):
-        yield from _git_calls_in(words)
+        if words[0] == "cd" and len(words) == 2:
+            directories.append(words[1])
+        for call in _git_calls_in(words):
+            yield call._replace(directories=directories + call.directories)
     for match in SUBSTITUTION.finditer(_without_single_quotes(code)):
         yield from git_calls(match.group(1) or match.group(2) or "")
 
 
 def _without_single_quotes(code):
-    return re.sub(r"'[^']*'", "''", code)
+    return re.sub(r"'[^']*'", "''", re.sub(r"\\[`$]", "", code))
 
 
 def _git_calls_in(words):
@@ -78,13 +84,18 @@ def _git_calls_in(words):
 
 
 def _skip_prefixes(words):
-    index, after_prefix = 0, False
+    index, prefix, pending_arguments = 0, None, 0
     while index < len(words):
         word = words[index]
         name = os.path.basename(word)
         if name in PREFIXES:
-            after_prefix = True
-        elif not (ASSIGNMENT.match(word) or word in KEYWORDS or (after_prefix and word.startswith("-"))):
+            prefix, pending_arguments = name, PREFIX_ARGUMENTS.get(name, 0)
+        elif prefix and word.startswith("-"):
+            if word in PREFIX_OPTIONS_WITH_VALUE.get(prefix, ()):
+                index += 1
+        elif pending_arguments:
+            pending_arguments -= 1
+        elif not (ASSIGNMENT.match(word) or word in KEYWORDS):
             break
         index += 1
     return words[index:]
