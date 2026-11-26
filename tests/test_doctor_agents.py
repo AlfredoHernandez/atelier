@@ -27,7 +27,7 @@ class DoctorAgentsTests(test_doctor.DoctorFixture):
 
         self.assertEqual(self.assert_healthy().stderr, "")
 
-    def test_this_repository_has_an_agent_for_every_role(self):
+    def test_agents_and_roles_match_one_to_one(self):
         roles = json.loads((REPO_ROOT / "config/roles.json").read_text())["roles"]
 
         agents = [path.stem for path in (REPO_ROOT / "agents").glob("*.md")]
