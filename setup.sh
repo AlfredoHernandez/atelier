@@ -44,6 +44,11 @@ install_hooks() {
   echo "Hooks installed: $1"
 }
 
+case "$*" in
+"" | --choose) ;;
+*) fail "usage: ./setup.sh [--choose]" ;;
+esac
+
 require_tool git
 require_tool jq
 require_tool python3
@@ -56,5 +61,8 @@ done < <(expected_links)
 while read -r file template; do
   install_hooks "$file" "$template"
 done < <(hook_configs)
+if [ "$*" = "--choose" ]; then
+  "$ATELIER_ROOT/scripts/choose-roles.sh"
+fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"

@@ -29,6 +29,18 @@ You need `git`, `jq` and `python3`.
 
 The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
 
+## Roles
+
+A role is a job that needs an agent, such as `code-review`. By default each one will use Atelier's own agent. To use your own agent or skill instead:
+
+```bash
+./setup.sh --choose
+```
+
+Press Enter to keep a role as it is, or type a name. Only your replacements are saved, in `config/roles.local.json`, which git ignores. `doctor.sh` warns when it cannot find one. It does not search plugins.
+
+This is not finished: Atelier's agents are not here yet, and the skills do not use roles. See [ADR 0004](docs/adr/0004-agent-roles.md).
+
 ## Hooks
 
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
