@@ -130,6 +130,8 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-finish-feature` | Tests, review, push with your permission and PR | `code-review` and `pr-description` roles, `gh` |
 | `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `emulator` |
 
+"Changing a project's code" in `AGENTS.md` chains them for any request that changes code, so you do not have to name them.
+
 ### Version 2 (once v1 works)
 
 | Skill | What it does |
@@ -152,6 +154,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | Hook | What it does | Phase |
 |---|---|---|
 | Safe git | Blocks `push --force`, `reset --hard`, `clean -f` and `git add -A` without permission | 2 |
+| Publishing | Asks for permission before any `git push` and before `gh pr create` | 3 |
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
 | Format | After editing, formats only that file | Later, and only if needed |
@@ -194,7 +197,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | 0 | Create the repo | New repo with README, `.gitignore` and the first ADR (option B) |
 | 1 | `AGENTS.md`, adapters, `setup.sh`, registry, `add-project.sh`, `doctor.sh` | Claude Code and Cursor load the rules, and a test project is cloned and registered |
 | 2 | Three hooks with tests | The tests pass and each hook blocks a real case in both tools |
-| 3 | v1 skills on iOS | A real feature goes from `atelier-start-task` to the PR |
+| 3 | v1 skills on iOS | A plain request for a code change, with no skill names, runs from the new branch to the question about the PR, in Claude Code and in Cursor |
 | 4 | Android and KMP support | The same on an Android project and on a KMP one |
 | 5 | v2 and optional skills | Each one was used on a real task |
 

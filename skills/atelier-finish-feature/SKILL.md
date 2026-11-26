@@ -32,6 +32,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 
 - If you are on the default branch or on no branch, stop and ask.
 - If the branch has no commits of its own and there are no changes, say so and stop.
+- If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
 - If the default branch has new commits, say so. Do not merge or rebase without permission.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
@@ -55,6 +56,8 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, and its limit: it does not create the PR.
 
+Do this again after any new commit, also when the user asks for another change: the old text may now be wrong. In step 6, show the new text, never the old one.
+
 Check the text:
 
 - Every claim comes from the diff or from something that ran. Say what did not run, what failed and what was not reviewed.
@@ -64,13 +67,15 @@ Check the text:
 
 ## 6. Push and open the PR
 
-You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels, the base branch and the commits that would be published (`git -C <path> log --oneline origin/<default_branch>..HEAD`), and ask. A request to finish the feature alone is not permission. Rules that ask for more, such as showing the text first, still apply.
-
 First look for an open PR of this branch:
 
 ```bash
-(cd <path> && gh pr list --head <branch> --state open --json url)
+(cd <path> && gh pr list --head <branch> --state open --json number,url,title,body)
 ```
+
+You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels, the base branch and the commits that would be published (`git -C <path> log --oneline origin/<default_branch>..HEAD`), and ask. A request to finish the feature alone is not permission. End your turn with that question, even if the user did not mention a PR. The hooks may ask again when the command runs. Rules that ask for more, such as showing the text first, still apply.
+
+If there is already a PR, report its URL: the push adds the commits to it. Show its current title and body, and the new text as a proposal. In the same question, ask whether to push the commits and whether to change the title or body. A permission to push does not cover that change.
 
 Then push, never with force:
 
@@ -80,7 +85,15 @@ git -C <path> push -u origin <branch>
 
 If the push is rejected, stop and say so.
 
-If there is already a PR, report its URL. Ask before you change its title or body. If there is none, create it. Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title, backticks or `$` would run as commands.
+Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title or body, backticks or `$` would run as commands.
+
+If there is already a PR and the user agreed to change its text:
+
+```bash
+(cd <path> && gh pr edit <number> --title "$(cat <title-file>)" --body-file <body-file>)
+```
+
+If there is no PR, create it:
 
 ```bash
 (cd <path> && gh pr create --base <default_branch> --head <branch> --assignee @me --title "$(cat <title-file>)" --body-file <body-file> --label '<label>')
@@ -90,7 +103,7 @@ Repeat `--label` for each label, and leave it out if none fits.
 
 ## 7. Report
 
-Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. If `CI` is `none`, say that the tests ran only on this machine.
+Say the PR URL, what ran and its result, who did the job of each role as "Roles" in Atelier's `AGENTS.md` asks, what the review found and what you fixed, and what is still pending. When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR. If it has failing checks, review comments or conflicts, suggest the `babysit` role. Do not start it on your own.
 

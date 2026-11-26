@@ -1,40 +1,28 @@
 import re
 
 from .decision import ask
+from .flags import has_flag
 from .shell import git_calls
 
 
-def _options(arguments):
-    return arguments[: arguments.index("--")] if "--" in arguments else arguments
-
-
-def _has_flag(arguments, short, *long_names):
-    for argument in _options(arguments):
-        if argument.split("=", 1)[0] in long_names:
-            return True
-        if short and re.match(r"^-[A-Za-z]+$", argument) and short in argument:
-            return True
-    return False
-
-
 def _forced_push(arguments):
-    return _has_flag(arguments, "f", "--force", "--force-with-lease") or any(
+    return has_flag(arguments, "f", "--force", "--force-with-lease") or any(
         argument.startswith("+") for argument in arguments
     )
 
 
 def _hard_reset(arguments):
-    return _has_flag(arguments, None, "--hard")
+    return has_flag(arguments, None, "--hard")
 
 
 def _forced_clean(arguments):
-    if _has_flag(arguments, "n", "--dry-run"):
+    if has_flag(arguments, "n", "--dry-run"):
         return False
-    return _has_flag(arguments, "f", "--force")
+    return has_flag(arguments, "f", "--force")
 
 
 def _add_everything(arguments):
-    return _has_flag(arguments, "A", "--all", "--no-ignore-removal")
+    return has_flag(arguments, "A", "--all", "--no-ignore-removal")
 
 
 RISKS = {

@@ -2,7 +2,7 @@
 
 Personal workspace for building iOS, Android and KMP (Kotlin Multiplatform) apps with AI agents: Claude Code and Cursor.
 
-Status: phase 3 in progress. It has rules, scripts, hooks and the skills of version 1. They still have to take one real feature from the start to its PR.
+Status: phase 3 in progress. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, still has to run the whole flow.
 
 ## Skills
 
@@ -17,6 +17,10 @@ Status: phase 3 in progress. It has rules, scripts, hooks and the skills of vers
 The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
 
 Each project's commands come from its `AGENTS.md`.
+
+## How a code change works
+
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it asks you before it pushes and opens the PR. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
 
 ## Getting started
 
@@ -64,7 +68,7 @@ Atelier's default rules are in [AGENTS.md](AGENTS.md). To change or add rules, w
 
 Claude Code loads this file by itself, because `CLAUDE.md` imports it. Start a new session after you change it. In Cursor, `AGENTS.md` asks the agent to read it. `AGENTS.md` also says which rule wins when two disagree. These are instructions: the agent may not follow them. The file does not change what the hooks do.
 
-Cursor may ask before a commit even though Atelier's default is to commit without asking.
+Cursor's own default is to commit only when asked. `AGENTS.md` says that a request for a code change asks for its commits, but Cursor may still ask. If it does, you can add a rule that says to commit without asking to your Cursor User Rules.
 
 ## Roles
 
@@ -82,7 +86,8 @@ Skills and platform rules ask for a role when they need an agent. "Roles" in [AG
 
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
-- Asks for permission before `git push --force`, `reset --hard`, `clean -f` and `add -A`.
+- Asks for permission before `git reset --hard`, `clean -f`, `add -A` and a forced push.
+- Asks for permission before any `git push` and before `gh pr create`. It asks during a `babysit` run too, so an unattended run cannot push. It does not see every way to publish.
 - Rejects commits with attribution text.
 - Does not let a project's code be edited before its `AGENTS.md` is read.
 
