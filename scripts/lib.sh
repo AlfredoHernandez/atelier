@@ -24,7 +24,7 @@ is_valid_name() {
 is_valid_registry() {
   jq -es 'length == 1 and (.[0] | (.repositories | type) == "array"
     and all(.repositories[];
-      [.name, .remote, .path, .default_branch] | all(type == "string")))' \
+      [.name, .remote, .path, .default_branch] | all(type == "string" and . != "")))' \
     "$1" >/dev/null 2>&1
 }
 

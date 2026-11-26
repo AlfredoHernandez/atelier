@@ -119,7 +119,8 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertFalse((self.root / "repositories/demo").exists())
 
     def test_does_not_clone_when_the_registry_is_invalid(self):
-        for content in ["not json", "{}", '{"repositories": {}}', ""]:
+        empty_field = '{"repositories": [{"name": "a", "remote": "", "path": "p", "default_branch": "main"}]}'
+        for content in ["not json", "{}", '{"repositories": {}}', "", empty_field]:
             with self.subTest(content=content):
                 self.registry_path.write_text(content)
 
