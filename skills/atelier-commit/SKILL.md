@@ -72,6 +72,8 @@ git -C <path> diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -- <
 git -C <path> apply --cached --recount <patch>
 ```
 
+A project with Atelier's Swift hook formats during the commit. It cannot format a file that is partly staged, so format it before you split it, as `rules/swift.md` says.
+
 You can delete a whole block, from its `@@` line to the next one. Inside a block, delete a `+` line that does not belong. Do not delete such a `-` line: replace its `-` with a space.
 
 Check what is staged before each commit. It must be exactly this change:

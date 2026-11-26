@@ -94,6 +94,7 @@ atelier/
   scripts/doctor.sh    checks that everything is fine
   scripts/add-project.sh   clones a project and registers it
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
+  scripts/swift-hook.sh    installs the Swift format hook in a project (ADR 0006)
   memories/knowledge/  ignored by git
   repositories/        your projects, ignored by git
   tests/               tests for hooks and scripts

@@ -120,6 +120,26 @@ Press Enter to keep a role as it is, or type a name. Only your replacements are 
 
 Skills and platform rules ask for a role when they need an agent. "Roles" in [AGENTS.md](AGENTS.md) tells the agent how to find who does it. Atelier's agents are not edited, so they still name each other; `AGENTS.md` asks to treat those names as roles too. These are instructions: the agent may not follow them. Outside Atelier, its rules are not loaded, so your replacements do not apply. See [ADR 0004](docs/adr/0004-agent-roles.md).
 
+## Swift format on commit
+
+In a project with Swift files, a git pre-commit hook (a script that git runs before each commit) formats the Swift files of that commit with [SwiftFormat](https://github.com/nicklockwood/SwiftFormat). It covers your commits and the agent's. Install it with `brew install swiftformat`.
+
+`add-project.sh` installs the hook. For a project that you added before, or to remove it:
+
+```bash
+./scripts/swift-hook.sh --install <project>
+```
+
+```bash
+./scripts/swift-hook.sh --uninstall <project>
+```
+
+- Settings: [config/swift/](config/swift/). A project's own `.swiftformat` or `.swift-version` wins.
+- Your own options, such as a file header with your name, go in `config/swift.local.swiftformat`, which git ignores. For example: `--header "//\n//  Copyright © {year} Your Name. All rights reserved.\n//"`.
+- It never replaces another pre-commit hook.
+- A partly staged file is not changed: the commit goes on only if that part is already formatted. To format before a commit, run `../../scripts/swift-format.sh <file.swift>...` from the project root.
+- Some rules change code, not only layout. See the limits in [ADR 0006](docs/adr/0006-swift-format-on-commit.md).
+
 ## Hooks
 
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
