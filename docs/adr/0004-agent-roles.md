@@ -1,6 +1,6 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, not built yet. Tool behavior comes from the docs and is not verified yet.
+Date: 2026-11-25. Status: accepted, not built yet. Tool behavior comes from the docs, except what "Verified" lists.
 
 Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works.
 
@@ -84,6 +84,12 @@ No role pushes without the user's permission. `babysit` is the one that does not
 | `tools`, `memory`, `effort` in an agent | Supported | Not documented |
 
 Sources: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [Claude Code skills](https://code.claude.com/docs/en/skills), [Cursor subagents](https://cursor.com/docs/subagents), [Cursor skills](https://cursor.com/docs/skills).
+
+## Verified
+
+Claude Code 2.1.332: it lists an agent that is in `agents/` when `.claude/agents` is a symlink to that folder. Without the link, it does not.
+
+Not tested in Cursor yet.
 
 ## Consequences
 
