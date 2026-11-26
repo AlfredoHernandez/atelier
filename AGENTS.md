@@ -24,6 +24,7 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 - Work on a task branch, never on the default branch. If you are on it, create a branch before the first commit. Use worktrees only if the user asks.
 - When a logical change is complete, commit it without asking: one logical change per commit. Stage files by path, never `git add -A`. This is for the main agent: an agent called by another one commits only if its role allows it.
 - Never push, amend or rewrite commits without permission. A permission covers only what the user approved, not the next time.
+- `babysit` is the exception: it runs only when the user asks for it, and that request lets it commit, push and merge in that run. Never start it on your own. When an open PR has failing checks, review comments or conflicts, suggest it.
 - No attribution text in commits or PRs, such as `Co-Authored-By`.
 
 ### Code

@@ -63,9 +63,9 @@ The table is the target. Not every agent states these limits today; they are add
 | `swift-test-doubles-architect`, `kotlin-test-doubles-architect` | Designs test doubles; says so before changing production code | No commits |
 | `swift-docs` | Documentation comments | Does not change code logic |
 | `swift-tdd-architect`, `kotlin-tdd-architect` | Builds a feature test first | May commit, never pushes |
-| `babysit` | Moves open PRs forward | Open question below |
+| `babysit` | Fixes, pushes and merges open PRs | Runs only when the user asks. Pushes only to PR branches, never with force |
 
-No role pushes without the user's permission. `babysit` is the one that does not fit yet.
+No role pushes without the user's permission. For `babysit`, the user's request is that permission: it commits, pushes and merges without asking again, only in that run. No agent starts it on its own. Atelier suggests it when an open PR has failing checks, review comments or conflicts.
 
 ### Rules
 
@@ -118,7 +118,6 @@ Local rules, with a file that asked to confirm every commit and to end answers a
 
 ## Open questions
 
-- `babysit` pushes and merges when it is invoked. Decide, before bringing it in, whether invoking it is enough permission or it must ask.
 - A user who also wants these agents outside Atelier would keep a second copy in the home folder, and the two would drift apart. Decide, before bringing the agents in, how to avoid it (for example, a link the user creates by hand).
 
 ## Order of work
