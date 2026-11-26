@@ -34,11 +34,25 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 - Tests are deterministic: no real `sleep`. The test controls time and concurrency.
 - Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
 - No comments by default. Add one only to explain a reason that is not obvious.
-- When a feature is done, review it before the PR and fix the real findings. Use the agent or skill that `config/roles.local.json` names for `code-review`; if it names none, use a code review agent if there is one.
+- When a feature is done, review it with the `code-review` role before the PR and fix the real findings.
+
+## Roles
+
+A role is a job that needs an agent. `config/roles.json` lists them. Skills and rules ask for a role, such as "the `code-review` role". When an Atelier agent names another agent, treat that name as a role too.
+
+Whoever calls a role finds who does it:
+
+1. Read `config/roles.local.json`. If it is not valid JSON, stop and say so.
+2. If the file or the role's entry is missing, use the agent with the role's name. Here, `agents/<role>.md` wins over a user's agent with that name.
+3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask.
+
+- The called agent may not see the rules. Pass it those that apply to its job: what it must not do, and for example the commit format in `config/rules.local.md` or in the project's `AGENTS.md`.
+- A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
+- If you cannot call an agent, name the role in your report, so that your caller resolves it.
 
 ## Agents
 
-Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. If a workflow asks for an agent and your tool does not offer it, read `agents/<name>.md` and follow its instructions.
+Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. If your tool does not offer one, read `agents/<name>.md` and follow its instructions.
 
 ## Map
 
