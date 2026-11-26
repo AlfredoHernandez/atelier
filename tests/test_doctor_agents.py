@@ -1,6 +1,8 @@
+import json
 import unittest
 
 import test_doctor
+from support import REPO_ROOT
 
 AGENT = """---
 name: git-commit-messages
@@ -24,6 +26,13 @@ class DoctorAgentsTests(test_doctor.DoctorFixture):
         self.install("agents")
 
         self.assertEqual(self.assert_healthy().stderr, "")
+
+    def test_this_repository_has_an_agent_for_every_role(self):
+        roles = json.loads((REPO_ROOT / "config/roles.json").read_text())["roles"]
+
+        agents = [path.stem for path in (REPO_ROOT / "agents").glob("*.md")]
+
+        self.assertEqual(sorted(agents), sorted(roles))
 
     def test_reports_a_name_that_differs_from_the_file_name(self):
         self.define(AGENT.replace("name: git-commit-messages", "name: other"))
