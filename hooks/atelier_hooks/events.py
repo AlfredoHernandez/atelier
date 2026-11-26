@@ -1,0 +1,89 @@
+"""Traduce los datos de cada herramienta a un evento común y la decisión de vuelta."""
+
+import json
+import os
+from typing import NamedTuple
+
+
+class Event(NamedTuple):
+    kind: str
+    session: str = ""
+    agent: str = ""
+    cwd: str = ""
+    command: str = ""
+    path: str = ""
+
+
+def _file_event(kind, tool_input, cwd, **context):
+    for key in ("file_path", "notebook_path", "path"):
+        if tool_input.get(key):
+            return Event(kind, cwd=cwd, path=os.path.join(cwd, tool_input[key]), **context)
+    return None
+
+
+class ClaudeAdapter:
+    EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+    def parse(self, payload):
+        name, tool = payload.get("hook_event_name"), payload.get("tool_name")
+        tool_input, cwd = payload.get("tool_input") or {}, payload.get("cwd") or ""
+        context = {"session": payload.get("session_id", ""), "agent": payload.get("agent_id", "")}
+        if name == "PreToolUse" and tool == "Bash":
+            return Event("shell", cwd=cwd, command=tool_input.get("command", ""), **context)
+        if name == "PreToolUse" and tool in self.EDIT_TOOLS:
+            return _file_event("edit", tool_input, cwd, **context)
+        if name == "PostToolUse" and tool == "Read":
+            return _file_event("read", tool_input, cwd, **context)
+        if name == "SessionStart" and payload.get("source") in ("compact", "clear"):
+            return Event("reset", **context)
+        return None
+
+    def render(self, decision):
+        if decision is None:
+            return ""
+        return json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": decision.action,
+                    "permissionDecisionReason": decision.reason,
+                }
+            }
+        )
+
+
+class CursorAdapter:
+    EDIT_TOOLS = {"Write", "Delete"}
+
+    def parse(self, payload):
+        name, tool = payload.get("hook_event_name"), payload.get("tool_name")
+        tool_input = payload.get("tool_input") or {}
+        roots = payload.get("workspace_roots") or [""]
+        cwd = payload.get("cwd") or roots[0]
+        context = {"session": payload.get("session_id") or payload.get("conversation_id", "")}
+        # Los comandos llegan también como preToolUse, donde Cursor no aplica "ask".
+        if name == "beforeShellExecution":
+            return Event("shell", cwd=cwd, command=payload.get("command", ""), **context)
+        if name == "preToolUse" and tool in self.EDIT_TOOLS:
+            return _file_event("edit", tool_input, cwd, **context)
+        if name == "postToolUse" and tool == "Read":
+            return _file_event("read", tool_input, cwd, **context)
+        if name == "preCompact":
+            return Event("reset", **context)
+        return None
+
+    def render(self, decision):
+        if decision is None:
+            return "{}"
+        # El CLI muestra al agente `user_message`, así que el motivo va en los dos.
+        return json.dumps(
+            {
+                "permission": decision.action,
+                "user_message": decision.reason,
+                "agent_message": decision.reason,
+            }
+        )
+
+
+def adapter_for(payload):
+    return CursorAdapter() if "cursor_version" in payload else ClaudeAdapter()

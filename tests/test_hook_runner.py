@@ -1,0 +1,155 @@
+import json
+import subprocess
+import sys
+import unittest
+
+from support import WorkspaceTestCase
+
+
+class RunnerTestCase(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.install("hooks")
+        self.demo = self.root / "repositories/demo"
+        self.demo.mkdir(parents=True)
+        (self.demo / "AGENTS.md").write_text("# demo")
+        self.code = str(self.demo / "App.swift")
+
+    def run_hook(self, payload):
+        raw = payload if isinstance(payload, str) else json.dumps(payload)
+        return subprocess.run(
+            [sys.executable, str(self.root / "hooks/run.py")],
+            cwd=str(self.tmp),
+            env=self.env,
+            input=raw,
+            capture_output=True,
+            text=True,
+        )
+
+    def output(self, payload):
+        result = self.run_hook(payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout) if result.stdout.strip() else None
+
+
+class ClaudeRunnerTests(RunnerTestCase):
+    def payload(self, event, tool=None, tool_input=None, **extra):
+        data = dict(hook_event_name=event, session_id="s1", cwd=str(self.root))
+        data.update(extra)
+        if tool:
+            data.update(tool_name=tool, tool_input=tool_input)
+        return data
+
+    def pre(self, tool, tool_input, **extra):
+        return self.output(self.payload("PreToolUse", tool, tool_input, **extra))
+
+    def read_agents(self, **extra):
+        path = str(self.demo / "AGENTS.md")
+        self.assertIsNone(self.output(self.payload("PostToolUse", "Read", {"file_path": path}, **extra)))
+
+    def decision(self, output):
+        specific = output["hookSpecificOutput"]
+        self.assertEqual(specific["hookEventName"], "PreToolUse")
+        self.assertTrue(specific["permissionDecisionReason"])
+        return specific["permissionDecision"]
+
+    def test_stays_silent_for_a_safe_command(self):
+        self.assertIsNone(self.pre("Bash", {"command": "ls"}))
+
+    def test_asks_for_risky_git(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "ask")
+
+    def test_deny_wins_over_ask(self):
+        command = 'git add -A && git commit -m "Made by Claude"'
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "deny")
+
+    def test_every_edit_tool_needs_the_agents_file(self):
+        for tool, key in [
+            ("Edit", "file_path"),
+            ("Write", "file_path"),
+            ("MultiEdit", "file_path"),
+            ("NotebookEdit", "notebook_path"),
+        ]:
+            with self.subTest(tool=tool):
+                self.assertEqual(self.decision(self.pre(tool, {key: self.code})), "deny")
+
+    def test_reading_the_agents_file_unlocks_edits(self):
+        self.read_agents()
+
+        self.assertIsNone(self.pre("Edit", {"file_path": self.code}))
+        self.assertIsNotNone(self.pre("Edit", {"file_path": self.code}, agent_id="sub1"))
+
+    def test_compaction_and_clear_lock_edits_again(self):
+        for source, locked in [("compact", True), ("clear", True), ("resume", False)]:
+            with self.subTest(source=source):
+                self.read_agents()
+
+                self.output(self.payload("SessionStart", source=source))
+
+                self.assertEqual(self.pre("Edit", {"file_path": self.code}) is not None, locked)
+
+    def test_resolves_relative_paths_from_the_working_folder(self):
+        output = self.pre("Edit", {"file_path": "App.swift"}, cwd=str(self.demo))
+
+        self.assertEqual(self.decision(output), "deny")
+
+    def test_a_broken_payload_fails_without_blocking(self):
+        for payload in ["not json", "[]"]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self.run_hook(payload).returncode, 1)
+
+
+class CursorRunnerTests(RunnerTestCase):
+    def payload(self, event, **extra):
+        return dict(
+            hook_event_name=event,
+            session_id="s1",
+            conversation_id="s1",
+            cursor_version="2026.11.22",
+            workspace_roots=[str(self.root)],
+            **extra
+        )
+
+    def tool(self, event, name, tool_input):
+        return self.output(self.payload(event, tool_name=name, tool_input=tool_input))
+
+    def shell(self, command, cwd=""):
+        return self.output(self.payload("beforeShellExecution", command=command, cwd=cwd))
+
+    def test_answers_an_empty_object_when_there_is_nothing_to_say(self):
+        self.assertEqual(self.shell("ls"), {})
+        self.assertEqual(self.output(self.payload("sessionStart")), {})
+
+    def test_asks_for_risky_git(self):
+        output = self.shell("git reset --hard")
+
+        self.assertEqual(output["permission"], "ask")
+        self.assertEqual(output["user_message"], output["agent_message"])
+
+    def test_leaves_shell_decisions_to_the_shell_event(self):
+        self.assertEqual(self.tool("preToolUse", "Shell", {"command": "git reset --hard", "cwd": ""}), {})
+
+    def test_reads_message_files_from_the_workspace_when_cwd_is_empty(self):
+        (self.root / "message.txt").write_text("Co-Authored-By: A\n")
+
+        self.assertEqual(self.shell("git commit -F message.txt")["permission"], "deny")
+
+    def test_writing_and_deleting_need_the_agents_file(self):
+        for name, key in [("Write", "file_path"), ("Delete", "file_path"), ("Delete", "path")]:
+            with self.subTest(name=name, key=key):
+                output = self.tool("preToolUse", name, {key: self.code})
+
+                self.assertEqual(output["permission"], "deny")
+
+    def test_reading_the_agents_file_unlocks_edits_until_compaction(self):
+        self.tool("postToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")})
+        self.assertEqual(self.tool("preToolUse", "Write", {"file_path": self.code}), {})
+
+        self.output(self.payload("preCompact"))
+
+        self.assertEqual(self.tool("preToolUse", "Write", {"file_path": self.code})["permission"], "deny")
+
+
+if __name__ == "__main__":
+    unittest.main()
