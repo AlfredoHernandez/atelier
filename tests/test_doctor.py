@@ -62,6 +62,19 @@ class DoctorTests(DoctorFixture):
 
         self.assertIn("AGENTS.md", self.assert_healthy().stderr)
 
+    def test_warns_when_a_swift_project_does_not_format_on_commit(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n", "App.swift": "let a = 1\n"})
+        hooks = list((self.root / "repositories").glob("*/.git/hooks/pre-commit"))
+        self.assertEqual(len(hooks), 1)
+        hooks[0].unlink()
+
+        self.assertIn("swift-hook.sh --install", self.assert_healthy().stderr)
+
+    def test_does_not_warn_when_a_swift_project_has_the_hook(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n", "App.swift": "let a = 1\n"})
+
+        self.assertNotIn("swift-hook.sh", self.assert_healthy().stderr)
+
     def test_reports_missing_hook_settings(self):
         for config in [".claude/settings.json", ".cursor/hooks.json"]:
             with self.subTest(config=config):
