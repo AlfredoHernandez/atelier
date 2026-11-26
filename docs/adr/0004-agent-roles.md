@@ -40,7 +40,7 @@ The user wants these agents in every project too, without a second copy that wou
 ### Roles
 
 - Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
-- The default for a role is Atelier's agent with the same name. Inside Atelier, its file wins over a user's agent with that name. A test requires an agent for every role.
+- The default for a role is Atelier's agent with the same name. Inside Atelier, its file wins over a user's agent with that name. A test requires one agent for each role, and no agent without a role.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
 ```json
@@ -77,9 +77,9 @@ The table is what a replacement must respect. Atelier's own agents are not edite
 | `swift-test-doubles-architect`, `kotlin-test-doubles-architect` | Designs test doubles; says so before changing production code | No commits |
 | `swift-docs` | Documentation comments | Does not change code logic |
 | `swift-tdd-architect`, `kotlin-tdd-architect` | Builds a feature test first | May commit, never pushes |
-| `babysit` | Fixes, pushes and merges open PRs | Runs only when the user asks. Pushes only to PR branches, never with force |
+| `babysit` | Fixes, pushes and merges open PRs. Reruns failed CI, resolves the threads it fixed and deletes merged local branches | Runs only when the user asks. Pushes only to PR branches, never with force |
 
-No role pushes without the user's permission. For `babysit`, the user's request is that permission: it commits, pushes and merges without asking again, only in that run. No agent starts it on its own. Atelier suggests it when an open PR has failing checks, review comments or conflicts.
+No role pushes without the user's permission. For `babysit`, the user's request is that permission: it does what its row says without asking again, only in that run. A `/loop` or scheduled task that the user sets up is a request for each of its runs, until they stop it. No agent starts it on its own. Atelier suggests it when an open PR has failing checks, review comments or conflicts.
 
 ### Rules
 
