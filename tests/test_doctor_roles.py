@@ -49,8 +49,8 @@ class DoctorRolesTests(test_doctor.DoctorFixture):
                 self.assert_silent()
 
     def test_finds_an_agent_inside_atelier(self):
-        self.write("agents/mine.md", "---\nname: my-reviewer\n---\n")
-        self.choose({"code-review": "my-reviewer"})
+        self.write("agents/atelier-swift-docs.md", "---\nname: atelier-swift-docs\ndescription: Docs\n---\n")
+        self.choose({"code-review": "atelier-swift-docs"})
 
         self.assert_silent()
 

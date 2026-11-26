@@ -12,6 +12,8 @@ set -euo pipefail
 . "$(dirname "$0")/checks/instructions.sh"
 # shellcheck source=scripts/checks/skills.sh
 . "$(dirname "$0")/checks/skills.sh"
+# shellcheck source=scripts/checks/agents.sh
+. "$(dirname "$0")/checks/agents.sh"
 # shellcheck source=scripts/checks/projects.sh
 . "$(dirname "$0")/checks/projects.sh"
 # shellcheck source=scripts/checks/roles.sh
@@ -33,6 +35,7 @@ check_rules
 check_skills
 check_projects
 check_roles
+check_agents
 check_hook_configs
 check_hook_runner
 
