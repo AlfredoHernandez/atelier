@@ -1,51 +1,51 @@
 ---
 name: test
-description: Corre los tests de un proyecto del registro de Atelier con los comandos de su AGENTS.md. Primero los rápidos; los lentos solo antes del PR. Úsala cuando el usuario pida correr tests o comprobar que algo sigue funcionando.
+description: Runs the tests of a project in the Atelier registry with the commands in its AGENTS.md. Fast ones first; slow ones only before the PR. Use it when the user asks to run tests or to check that something still works.
 ---
 
 # Test
 
-Corre los tests y di con exactitud qué pasó.
+Run the tests and say exactly what happened.
 
-## 1. Preparar
+## 1. Prepare
 
-Sigue "Trabajar en un proyecto" del `AGENTS.md` de Atelier. Usa `Fast tests` y `Slow tests` de `## Project commands`.
+Follow "Working on a project" in Atelier's `AGENTS.md`. Use `Fast tests` and `Slow tests` in `## Project commands`.
 
-Si el comando que necesitas falta, o `Fast tests` está en `none`, pregunta. No inventes un comando.
+If the command you need is missing, or `Fast tests` is `none`, ask. Do not invent a command.
 
-Para escribir o cambiar tests, sigue la regla de la plataforma.
+To write or change tests, follow the platform rule.
 
-## 2. Elegir qué correr
+## 2. Choose what to run
 
-1. Si hay tests nuevos o cambiados, corre primero solo esos. Parte del comando `Fast tests` y limita qué tests ejecuta.
-2. Después, corre todos los tests rápidos.
-3. Corre `Slow tests` solo antes del PR, cuando la feature esté lista, o si el usuario los pide.
+1. If there are new or changed tests, run only those first. Start from the `Fast tests` command and limit which tests it runs.
+2. Then run all the fast tests.
+3. Run `Slow tests` only before the PR, when the feature is ready, or if the user asks.
 
-Si `Slow tests` es `none`, dilo cuando tocaría correrlos.
+If `Slow tests` is `none`, say so when it would be time to run them.
 
-## 3. Ejecutar
+## 3. Run
 
-Desde la raíz del proyecto, con la salida en un log en la carpeta temporal, fuera de Atelier, por ejemplo `${TMPDIR:-/tmp}/atelier-<proyecto>-test.log`:
+From the project root, with the output in a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-test.log`:
 
 ```bash
-(cd <path> && set -o pipefail && <comando>) > <log> 2>&1; echo "exit $?"
+(cd <path> && set -o pipefail && <command>) > <log> 2>&1; echo "exit $?"
 ```
 
-Los paréntesis dejan tu terminal en la carpeta donde estaba. `pipefail` conserva el fallo cuando el comando tiene una tubería (`|`). No agregues tuberías después: el código de salida debe ser el del comando.
+The parentheses leave your terminal in the folder it was in. `pipefail` keeps the failure when the command has a pipe (`|`). Do not add pipes after it: the exit code must be the command's.
 
-Un código de salida 0 no basta. Busca en el log cuántos tests se ejecutaron: con un filtro equivocado, un comando puede terminar bien sin correr ninguno. Si no se ejecutó ninguno, no lo des por bueno.
+Exit code 0 is not enough. Look in the log for how many tests ran: with a wrong filter, a command can succeed without running any. If none ran, do not accept it.
 
-Puede haber un resumen por cada framework de tests. Revisa todos: en `xcodebuild`, "Executed 0 tests" es el de XCTest y no cuenta los de Swift Testing, que aparecen en "Test run with N tests".
+There may be one summary per test framework. Check them all: in `xcodebuild`, "Executed 0 tests" is the XCTest one and does not count Swift Testing tests, which appear in "Test run with N tests".
 
-## 4. Si algo falla
+## 4. If something fails
 
-- Distingue entre un error de compilación y un test que falla. Para el primero, corrige como dice el paso 3 de la skill `build`, pero comprueba con el mismo comando de tests: `Build` puede no compilar los tests.
-- Lee el mensaje y el test antes de cambiar código.
-- No cambies, desactives ni borres un test solo para que pase. Si crees que el test está mal, explica por qué y pregunta.
-- Si un test a veces pasa y a veces falla, dilo. No lo repitas hasta que salga bien.
+- Tell a compile error apart from a failing test. For the first, fix it as step 3 of the `build` skill says, but check it with the same test command: `Build` may not compile the tests.
+- Read the message and the test before changing code.
+- Do not change, disable or delete a test just to make it pass. If you think the test is wrong, explain why and ask.
+- If a test sometimes passes and sometimes fails, say so. Do not keep rerunning it until it passes.
 
-Corrige el código solo si el usuario pidió que los tests pasen o si el fallo viene de tu cambio. Si no, informa.
+Fix the code only if the user asked for the tests to pass or if the failure comes from your change. Otherwise, report it.
 
-## 5. Informar
+## 5. Report
 
-Di qué comandos corriste, cuántos tests se ejecutaron, cuántos fallaron y por qué, y qué no corriste.
+Say which commands you ran, how many tests ran, how many failed and why, and what you did not run.

@@ -4,7 +4,7 @@ import re
 from .decision import deny
 from .shell import git_calls
 
-# Solo como línea propia: un mensaje puede hablar de estos textos sin usarlos.
+# Only as a line of its own: a message may talk about these texts without using them.
 LINE_START = r"(?:^|\\n|--trailer[= ]|--message=|^-[A-Za-z]*m)[ \t]*"
 ATTRIBUTION = re.compile(
     LINE_START
@@ -49,7 +49,7 @@ def _commit_texts(command, cwd):
         return
     yield command
     for call in commits:
-        # Cada argumento en su línea: las comillas del shell no cuentan como inicio de línea.
+        # One argument per line: shell quotes do not count as the start of a line.
         yield "\n".join(call.arguments)
         folder = os.path.join(cwd, *map(os.path.expanduser, call.directories))
         for path in _message_files(call.arguments):
@@ -60,7 +60,7 @@ def _commit_texts(command, cwd):
 def check_attribution(command, cwd):
     if any(ATTRIBUTION.search(text) for text in _commit_texts(command, cwd)):
         return deny(
-            "Atelier: el commit no puede llevar 'Co-Authored-By' ni textos de atribución "
-            "como 'Generated with'. Quita esa línea y repite el commit."
+            "Atelier: commits cannot include 'Co-Authored-By' or attribution text "
+            "such as 'Generated with'. Remove that line and commit again."
         )
     return None

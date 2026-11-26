@@ -1,5 +1,5 @@
 ---
-description: Reglas para código Swift e iOS
+description: Rules for Swift and iOS code
 globs: "**/*.swift"
 alwaysApply: false
 paths:
@@ -8,6 +8,6 @@ paths:
 
 # Swift
 
-- Compila y prueba con los comandos del `AGENTS.md` del proyecto.
-- Para tests, usa el agente `swift-testing` si está disponible.
-- Formatea solo los archivos que cambiaste.
+- Build and test with the commands in the project's `AGENTS.md`.
+- For tests, use the `swift-testing` agent if it is available.
+- Format only the files you changed.

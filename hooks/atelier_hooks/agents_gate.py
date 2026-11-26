@@ -12,7 +12,7 @@ def _digest(text):
 
 
 class AgentsGate:
-    """Cada sesión, y cada subagente, tiene su propio contexto y debe leer por sí mismo."""
+    """Each session, and each subagent, has its own context and must read for itself."""
 
     def __init__(self, root):
         self._root = os.path.realpath(root)
@@ -33,12 +33,12 @@ class AgentsGate:
         name = "{}/{}/AGENTS.md".format(PROJECTS, project)
         if not os.path.isfile(self._agents_file(project)):
             return deny(
-                "Atelier: el proyecto no tiene AGENTS.md. Antes de editar código, "
-                "propón al usuario crear {} y léelo.".format(name)
+                "Atelier: the project has no AGENTS.md. Before editing code, "
+                "suggest that the user create {}, then read it.".format(name)
             )
         if os.path.exists(self._marker(project, session, agent)):
             return None
-        return deny("Atelier: lee primero {} con la herramienta de lectura y repite la edición.".format(name))
+        return deny("Atelier: first read {} with the file read tool, then retry the edit.".format(name))
 
     def reset(self, session):
         shutil.rmtree(self._session_folder(session), ignore_errors=True)
@@ -51,7 +51,7 @@ class AgentsGate:
 
     def _project_of(self, path):
         parts = os.path.relpath(os.path.realpath(path), self._root).split(os.sep)
-        # macOS no distingue mayúsculas en las rutas.
+        # macOS paths are case-insensitive.
         if len(parts) < 3 or parts[0].lower() != PROJECTS:
             return None
         return parts[1]

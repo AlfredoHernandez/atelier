@@ -1,5 +1,5 @@
 ---
-description: Reglas para código Kotlin, Android y KMP
+description: Rules for Kotlin, Android and KMP code
 globs: "**/*.kt,**/*.kts"
 alwaysApply: false
 paths:
@@ -9,6 +9,6 @@ paths:
 
 # Kotlin
 
-- Compila y prueba con los comandos del `AGENTS.md` del proyecto.
-- Para tests, usa el agente `kotlin-testing` si está disponible.
-- Formatea solo los archivos que cambiaste.
+- Build and test with the commands in the project's `AGENTS.md`.
+- For tests, use the `kotlin-testing` agent if it is available.
+- Format only the files you changed.

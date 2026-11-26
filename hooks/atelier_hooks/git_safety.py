@@ -51,7 +51,7 @@ UNPARSEABLE_RISK = re.compile(
 
 
 def _permission(name):
-    return ask("Atelier: '{}' puede perder trabajo. Necesita el permiso del usuario.".format(name))
+    return ask("Atelier: '{}' can lose work. It needs the user's permission.".format(name))
 
 
 def check_git_safety(command):
@@ -62,5 +62,5 @@ def check_git_safety(command):
                 return _permission(name)
     except ValueError:
         if UNPARSEABLE_RISK.search(command):
-            return _permission("un comando de git que no se pudo analizar")
+            return _permission("a git command that could not be parsed")
     return None

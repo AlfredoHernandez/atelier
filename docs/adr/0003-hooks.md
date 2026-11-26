@@ -1,67 +1,67 @@
 # 0003. Hooks
 
-Fecha: 2026-11-25. Estado: aceptada.
+Date: 2026-11-25. Status: accepted.
 
-## Contexto
+## Context
 
-Las reglas en texto se pueden olvidar. Claude Code y Cursor tienen formatos de hooks distintos.
+Written rules can be forgotten. Claude Code and Cursor have different hook formats.
 
-## Decisión
+## Decision
 
-Una sola entrada, `hooks/run.py`. Reconoce la herramienta por los datos que recibe: Cursor envía `cursor_version`.
+A single entry point, `hooks/run.py`. It recognizes the tool by the data it receives: Cursor sends `cursor_version`.
 
-| Hook | Respuesta |
+| Hook | Response |
 |---|---|
-| Git seguro: `push --force` (también `--force-with-lease` y `+rama`), `reset --hard`, `clean -f`, `add -A` | `ask`: pide tu permiso |
-| Sin atribución: `Co-Authored-By` o "Generated with / Made by" de una IA, como línea propia de un commit | `deny` |
-| Leer `AGENTS.md`: editar en `repositories/<nombre>/` sin haberlo leído | `deny` |
+| Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f`, `add -A` | `ask`: asks for your permission |
+| No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
+| Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 
-- Los archivos `.md` no cuentan como código. Así se puede crear un `AGENTS.md`.
-- Si el proyecto no tiene `AGENTS.md`, no se puede editar su código.
-- Cada sesión y cada subagente debe leerlo. Después de compactar o limpiar el contexto, otra vez.
-- Las lecturas se guardan en `.state/`, que git ignora.
-- `setup.sh` crea `.claude/settings.json` y `.cursor/hooks.json` desde `config/hooks/`. Git los ignora porque llevan la ruta de tu máquina. Si ya existen, no los cambia.
-- Cursor también ejecuta los hooks de `.claude/settings.json`, así que algunos corren dos veces. No cambia el resultado.
-- En Cursor, los comandos solo se deciden en `beforeShellExecution`.
-- La respuesta neutra en Cursor es `{}`. No usar `allow`: podría aprobar comandos sin preguntarte.
+- `.md` files do not count as code. This way an `AGENTS.md` can be created.
+- If the project has no `AGENTS.md`, its code cannot be edited.
+- Each session and each subagent must read it. After compacting or clearing the context, again.
+- Reads are stored in `.state/`, which git ignores.
+- `setup.sh` creates `.claude/settings.json` and `.cursor/hooks.json` from `config/hooks/`. Git ignores them because they contain a path on your machine. If they already exist, it does not change them.
+- Cursor also runs the hooks in `.claude/settings.json`, so some run twice. It does not change the result.
+- In Cursor, commands are decided only in `beforeShellExecution`.
+- The neutral response in Cursor is `{}`. Do not use `allow`: it could approve commands without asking you.
 
-## Si algo falla
+## If something fails
 
-Los hooks **fallan abiertos**: si `run.py` tiene un error o falta Python, la acción continúa. Un error en un hook no debe bloquear todas las herramientas. `doctor.sh` comprueba que `run.py` responda.
+The hooks **fail open**: if `run.py` has an error or Python is missing, the action continues. An error in a hook must not block every tool. `doctor.sh` checks that `run.py` responds.
 
-Si mueves la carpeta de Atelier, los hooks se apagan sin avisar. `doctor.sh` lo detecta. Borra esos dos archivos (guarda antes tus cambios) y ejecuta `setup.sh`.
+If you move the Atelier folder, the hooks turn off without warning. `doctor.sh` detects it. Delete those two files (save your changes first) and run `setup.sh`.
 
-## Límites
+## Limits
 
-Un hook filtra errores comunes. No es una barrera de seguridad.
+A hook filters common mistakes. It is not a security barrier.
 
-- `git add .` y `git commit -a` no se revisan. El plan solo pide `add -A`.
-- Solo se reconocen algunos prefijos antes de git, como `sudo`, `env`, `xargs` y `timeout`.
-- Editar con un comando (`sed -i`, redirecciones, `mv`) no pasa por el hook de `AGENTS.md`.
-- No se revisan alias de git, git dentro de un script, `eval`, mensajes creados por otro comando (`-m "$(cat archivo)"`), `merge -m` ni las descripciones de PR.
-- Leer una sola línea de `AGENTS.md` cuenta como leerlo. El hook no comprueba que se sigan las reglas.
-- Los hooks solo se cargan en sesiones abiertas en la raíz de Atelier.
+- `git add .` and `git commit -a` are not checked. The plan only asks for `add -A`.
+- Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
+- Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook.
+- Not checked: git aliases, git inside a script, `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
+- Reading a single line of `AGENTS.md` counts as reading it. The hook does not check that the rules are followed.
+- The hooks only load in sessions opened at the Atelier root.
 
-## Comprobado
+## Verified
 
-Prueba con un repo temporal en `repositories/`. El resultado se revisó con git y en los archivos.
+Tested with a temporary repo in `repositories/`. The result was checked with git and in the files. The hook messages were in Spanish at the time of these tests.
 
-| Caso | Claude Code 2.1.332 (`-p`) | CLI de Cursor 2026.11.22 (`-p`) |
+| Case | Claude Code 2.1.332 (`-p`) | Cursor CLI 2026.11.22 (`-p`) |
 |---|---|---|
-| Git seguro | Bloqueado, con el motivo | Bloqueado, pero no se sabe si por el hook |
-| Sin atribución | Bloqueado | Bloqueado |
-| Leer `AGENTS.md` | Bloqueado antes de leer, permitido después | Igual |
+| Safe git | Blocked, with the reason | Blocked, but it is unknown whether by the hook |
+| No attribution | Blocked | Blocked |
+| Read `AGENTS.md` | Blocked before reading, allowed after | Same |
 
-- En Claude Code (`-p`), un subagente tuvo que leer `AGENTS.md` por sí mismo: la lectura del agente principal no le sirvió. Después de leerlo, pudo editar.
-- En modo `-p` nadie puede contestar, así que `ask` bloquea.
-- En el CLI de Cursor, un comando que no está en tus permisos se rechaza en `-p` con el mismo mensaje vacío que `ask`. En una prueba aparte, `ls` se ejecutó con los hooks activos.
-- Con un hook de prueba, el CLI de Cursor respetó `deny` al editar un archivo.
+- In Claude Code (`-p`), a subagent had to read `AGENTS.md` itself: the main agent's read did not count for it. After reading it, it could edit.
+- In `-p` mode nobody can answer, so `ask` blocks.
+- In the Cursor CLI, a command that is not in your permissions is rejected in `-p` with the same empty message as `ask`. In a separate test, `ls` ran with the hooks active.
+- With a test hook, the Cursor CLI respected `deny` when editing a file.
 
-En la app de Cursor, con un comando encadenado que incluía `git add -A --dry-run`: la app lo detuvo antes de ejecutarlo, mostró "Hook requested approval" con el motivo de Atelier y ofreció Skip o Run. El menú de ese cuadro decía "Run Everything (Unsandboxed)".
+In the Cursor app, with a chained command that included `git add -A --dry-run`: the app stopped it before running it, showed "Hook requested approval" with the Atelier reason and offered Skip or Run. The menu in that box said "Run Everything (Unsandboxed)".
 
-## Por comprobar
+## To be verified
 
-- En la app de Cursor: los hooks de atribución y de `AGENTS.md`.
-- En Claude Code interactivo: que `ask` muestre la pregunta. Según la documentación, también en modo auto. No dice qué pasa en modo `bypassPermissions`.
-- El reinicio tras compactar el contexto, en las dos herramientas. Solo tiene tests.
-- Si los subagentes de Cursor comparten la sesión.
+- In the Cursor app: the attribution and `AGENTS.md` hooks.
+- In interactive Claude Code: that `ask` shows the question. According to the documentation, also in auto mode. It does not say what happens in `bypassPermissions` mode.
+- The reset after compacting the context, in both tools. It only has tests.
+- Whether Cursor subagents share the session.

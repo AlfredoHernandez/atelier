@@ -1,230 +1,231 @@
-# Plan de diseño: Atelier
+# Design plan: Atelier
 
-Fecha: 2026-11-25. Estado: decisiones aprobadas; en construcción.
-Nombre del repo: `atelier`.
+Date: 2026-11-25. Status: decisions approved; under construction.
+Repo name: `atelier`.
 
-## 1. Objetivo
+## 1. Goal
 
-Un repo pequeño que enseña al agente tu forma de trabajar en proyectos personales: iOS, Android y KMP.
+A small repo that teaches the agent your way of working on personal projects: iOS, Android and KMP.
 
-Funciona con Claude Code y Cursor.
+It works with Claude Code and Cursor.
 
-**No es objetivo:** backend, web ni flujos pensados para equipos grandes.
+**Not a goal:** backend, web or workflows meant for large teams.
 
-## 2. Principios
+## 2. Principles
 
-1. **Pequeño.** Una skill nueva entra solo si hiciste esa tarea a mano 2 o 3 veces.
-2. **Una sola fuente de verdad.** Cada regla se escribe una vez.
-3. **Hooks para lo crítico.** Un hook es un script que se ejecuta solo. Las reglas en texto se pueden olvidar.
-4. **Todo lo externo es opcional.** Sin Linear, Figma o Firebase, el flujo sigue funcionando.
-5. **Escrito desde cero.** Ver la sección 3.
+1. **Small.** A new skill is added only if you did that task by hand 2 or 3 times.
+2. **A single source of truth.** Each rule is written once.
+3. **Hooks for what is critical.** A hook is a script that runs on its own. Written rules can be forgotten.
+4. **Everything external is optional.** Without Linear, Figma or Firebase, the workflow still works.
+5. **Written from scratch.** See section 3.
 
-## 3. Reglas de origen
+## 3. Origin rules
 
-- Todo se escribe desde cero, a partir de necesidades propias.
-- Las skills de terceros se instalan desde su fuente original, después de revisar su licencia.
-- El repo no incluye nombres, URLs, IDs ni datos de ningún empleador o cliente.
+- Everything is written from scratch, based on your own needs.
+- Third-party skills are installed from their original source, after checking their license.
+- The repo includes no names, URLs, IDs or data from any employer or client.
 
-## 4. Decisión tomada: workspace central (opción B)
+## 4. Decision made: central workspace (option B)
 
-Abres el agente en la raíz de Atelier. Tus proyectos viven dentro de `repositories/`, que git ignora. Cada proyecto sigue siendo un repo de git separado.
+You open the agent at the Atelier root. Your projects live inside `repositories/`, which git ignores. Each project is still a separate git repo.
 
-La otra opción (instalar las skills en tu carpeta de usuario) se descartó el 2026-11-25.
+The other option (installing the skills in your user folder) was discarded on 2026-11-25.
 
-**Ventajas:** todo está aislado. Las skills solo aparecen dentro de Atelier. Hay un solo lugar para reglas, memoria y configuración.
+**Advantages:** everything is isolated. Skills only show up inside Atelier. There is a single place for rules, memory and configuration.
 
-**Costos:** hace falta un registro de proyectos, reglas de rutas y un hook más.
+**Costs:** it needs a project registry, path rules and one more hook.
 
-### Cómo entra un proyecto
+### How a project comes in
 
-- Un proyecto nuevo o publicado en GitHub se **clona** en `repositories/<nombre>/`.
-- Tu carpeta actual del proyecto **no se mueve ni se borra** de forma automática.
-- Antes de clonar, revisa la carpeta actual: lo que no tiene commit y push no llega al clon. Los archivos ignorados por git (por ejemplo claves o configuración local) tampoco.
-- Después de migrar, trabaja en una sola copia para no confundirte.
-- No usar symlinks hacia carpetas externas en la v1. Pueden confundir a las herramientas y a los hooks.
+- A new project, or one published on GitHub, is **cloned** into `repositories/<name>/`.
+- Your current project folder is **not moved or deleted** automatically.
+- Before cloning, check the current folder: anything not committed and pushed does not reach the clone. Files ignored by git (for example keys or local configuration) do not either.
+- After migrating, work in a single copy so you do not get confused.
+- Do not use symlinks to external folders in v1. They can confuse the tools and the hooks.
 
-### Registro de proyectos
+### Project registry
 
-`config/repositories.local.json` (ignorado por git) tiene una entrada por proyecto:
+`config/repositories.local.json` (ignored by git) has one entry per project:
 
-- `name`: nombre corto.
-- `remote`: dirección en GitHub.
-- `path`: carpeta dentro de `repositories/`.
-- `default_branch`: rama principal.
+- `name`: short name.
+- `remote`: address on GitHub.
+- `path`: folder inside `repositories/`.
+- `default_branch`: main branch.
 
-La plataforma y los comandos **no** van aquí. Van en el `AGENTS.md` de cada proyecto.
+The platform and the commands do **not** go here. They go in each project's `AGENTS.md`.
 
-### Reglas para no mezclar repos
+### Rules to avoid mixing repos
 
-- Antes de cualquier comando de git, confirmar en qué repo está. Usar `git -C <ruta>`.
-- Un cambio de Atelier y un cambio de un proyecto nunca van en el mismo commit.
-- Antes de editar un proyecto, el agente lee su `AGENTS.md`. No contar con que se cargue solo desde la raíz de Atelier.
-- Las skills, hooks y ajustes propios de un proyecto pueden no cargarse en una sesión abierta en la raíz. **Por comprobar** en Claude Code y en Cursor.
+- Before any git command, confirm which repo you are in. Use `git -C <path>`.
+- A change to Atelier and a change to a project never go in the same commit.
+- Before editing a project, the agent reads its `AGENTS.md`. Do not count on it loading by itself from the Atelier root.
+- A project's own skills, hooks and settings may not load in a session opened at the root. **To be verified** in Claude Code and in Cursor.
 
-## 5. No duplicar lo que ya tienes
+## 5. Do not duplicate what you already have
 
-En esta máquina, Claude Code ya ofrece estos agentes: `code-review`, `git-commit-messages`, `pr-description`, `release-notes`, `design-patterns`, `babysit`, `swift-testing`, `swift-tdd-architect`, `swift-test-doubles-architect`, `swift-docs`, `kotlin-testing`, `kotlin-tdd-architect` y `kotlin-test-doubles-architect`.
+On this machine, Claude Code already offers these agents: `code-review`, `git-commit-messages`, `pr-description`, `release-notes`, `design-patterns`, `babysit`, `swift-testing`, `swift-tdd-architect`, `swift-test-doubles-architect`, `swift-docs`, `kotlin-testing`, `kotlin-tdd-architect` and `kotlin-test-doubles-architect`.
 
-También tienes reglas globales en `~/.claude/CLAUDE.md` (commits, PRs, releases, simuladores, calidad y TDD).
+You also have global rules in `~/.claude/CLAUDE.md` (commits, PRs, releases, simulators, quality and TDD).
 
-Por eso:
-- Las skills nuevas **llaman** a esos agentes. No repiten su contenido.
-- En la v1, los agentes y las reglas globales **se quedan donde están**. Claude Code los usa dentro de Atelier y fuera de él.
-- El `AGENTS.md` de Atelier solo agrega lo propio del workspace. No copia las reglas globales.
-- **Por comprobar:** qué agentes y reglas globales ve Cursor. Si le faltan, decidir en la fase 1 cómo compartirlos sin copiarlos.
-- Algunas skills visibles hoy vienen de plugins u otros repos. Revisar que las de la sección 7 no repitan nombres.
+Therefore:
+- New skills **call** those agents. They do not repeat their content.
+- In v1, the agents and global rules **stay where they are**. Claude Code uses them inside and outside Atelier.
+- Atelier's `AGENTS.md` only adds what is specific to the workspace. It does not copy the global rules.
+- **To be verified:** which agents and global rules Cursor sees. If some are missing, decide in phase 1 how to share them without copying them.
+- Some skills visible today come from plugins or other repos. Check that the ones in section 7 do not repeat names.
 
-## 6. Estructura propuesta
+## 6. Proposed structure
 
 ```text
 atelier/
   README.md
-  AGENTS.md            reglas del workspace (fuente única)
-  CLAUDE.md            adaptador: solo importa AGENTS.md
-  setup.sh             configuración local e instalación de hooks; se puede repetir
-  skills/<nombre>/SKILL.md
+  AGENTS.md            workspace rules (single source)
+  CLAUDE.md            adapter: only imports AGENTS.md
+  setup.sh             local setup and hook installation; safe to run again
+  skills/<name>/SKILL.md
   .claude/skills  ->   ../skills
   .cursor/skills  ->   ../skills
-  rules/               reglas por plataforma: swift, kotlin, comentarios
+  rules/               platform rules: swift, kotlin, comments
   hooks/
   config/
     workspace.template.json
     repositories.template.json
-    *.local.json       ignorados por git
-  templates/           AGENTS.md para un proyecto (ios, android, kmp)
-  scripts/doctor.sh    revisa que todo esté bien
-  scripts/add-project.sh   clona un proyecto y lo registra
-  memories/knowledge/  ignorado por git
-  repositories/        tus proyectos, ignorado por git
-  tests/               tests de hooks y scripts
-  docs/adr/            decisiones (ADR: nota corta con una decisión y su motivo)
+    *.local.json       ignored by git
+  templates/           AGENTS.md for a project (ios, android, kmp)
+  scripts/doctor.sh    checks that everything is fine
+  scripts/add-project.sh   clones a project and registers it
+  memories/knowledge/  ignored by git
+  repositories/        your projects, ignored by git
+  tests/               tests for hooks and scripts
+  docs/adr/            decisions (ADR: short note with a decision and its reason)
 ```
 
-Cada herramienta lee las reglas por plataforma en su propio formato. En la fase 1 hay que decidir cómo conectar `rules/` con las dos, sin tener dos copias editables.
+Each tool reads platform rules in its own format. Phase 1 has to decide how to connect `rules/` to both, without keeping two editable copies.
 
-### El `AGENTS.md` de cada proyecto
+### Each project's `AGENTS.md`
 
-Cada proyecto declara sus datos. Así las skills son genéricas.
+Each project declares its own values. This keeps the skills generic.
 
 ```markdown
 ## Project commands
 - Platform: ios | android | kmp
-- Build: <comando>
-- Fast tests: <comando>
-- Slow tests: <comando>
-- Format: <comando, solo archivos cambiados>
+- Build: <command>
+- Fast tests: <command>
+- Slow tests: <command>
+- Format: <command, changed files only>
 - Tickets: linear | none
 - CI: github-actions | xcode-cloud | none
 ```
 
 ## 7. Skills
 
-### Versión 1 (el flujo básico)
+### Version 1 (the basic workflow)
 
-| Skill | Qué hace | Usa |
+| Skill | What it does | Uses |
 |---|---|---|
-| `start-task` | Elige el proyecto del registro, lee su `AGENTS.md` y crea la rama. Con ticket de Linear o solo con una descripción | git, Linear opcional |
-| `commit` | Commits atómicos (un cambio lógico por commit) | agente `git-commit-messages` |
-| `build` | Compila y corrige errores | `xcodebuild` o Gradle |
-| `test` | Tests rápidos primero. Los lentos solo antes del PR | `xcodebuild` o Gradle |
-| `format` | Formatea solo los archivos cambiados | swiftformat, ktlint |
-| `finish-feature` | Tests, revisión, push con tu permiso y PR | `code-review`, `pr-description`, `gh` |
-| `device` | Elige un simulador o emulador ya instalado | `simctl`, `adb`, `android` CLI |
+| `start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description | git, Linear optional |
+| `commit` | Atomic commits (one logical change per commit) | `git-commit-messages` agent |
+| `build` | Builds and fixes errors | `xcodebuild` or Gradle |
+| `test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
+| `format` | Formats only the changed files | swiftformat, ktlint |
+| `finish-feature` | Tests, review, push with your permission and PR | `code-review`, `pr-description`, `gh` |
+| `device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `android` CLI |
 
-### Versión 2 (cuando la v1 funcione)
+### Version 2 (once v1 works)
 
-| Skill | Qué hace |
+| Skill | What it does |
 |---|---|
-| `release` | Rama `release/X.Y.Z`, CHANGELOG, y tag desde el commit subido a la tienda |
-| `ci-check` | Lee fallos de GitHub Actions y Xcode Cloud. Falta definir cómo leer Xcode Cloud |
-| `record-demo` | Capturas y video con simulador o emulador y ffmpeg |
-| `verify-feature` | Recorre una feature y escribe un reporte de aprobado o fallo |
-| `figma-screen` | Pantalla en SwiftUI o Compose desde Figma. Opcional |
-| `firebase` | Remote config y Crashlytics |
+| `release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store |
+| `ci-check` | Reads failures from GitHub Actions and Xcode Cloud. How to read Xcode Cloud is still to be defined |
+| `record-demo` | Screenshots and video with a simulator or emulator and ffmpeg |
+| `verify-feature` | Walks through a feature and writes a pass or fail report |
+| `figma-screen` | SwiftUI or Compose screen from Figma. Optional |
+| `firebase` | Remote config and Crashlytics |
 
-Para limpiar ramas o revisar PRs, usa primero tus reglas y el agente `babysit`. No crees una skill todavía.
+To clean up branches or review PRs, use your rules and the `babysit` agent first. Do not create a skill yet.
 
-Agregar un proyecto es un script (`add-project.sh`), no una skill.
+Adding a project is a script (`add-project.sh`), not a skill.
 
-**Meta:** menos de 15 skills propias.
+**Target:** fewer than 15 skills of our own.
 
 ## 8. Hooks
 
-| Hook | Qué hace | Fase |
+| Hook | What it does | Phase |
 |---|---|---|
-| Git seguro | Bloquea `push --force`, `reset --hard`, `clean -f` y `git add -A` sin permiso | 2 |
-| Sin atribución | Rechaza `Co-Authored-By` y textos "Generated with" en commits | 2 |
-| Leer `AGENTS.md` primero | Bloquea editar código en `repositories/<nombre>/` si la sesión no leyó el `AGENTS.md` de ese proyecto | 2 |
-| Formato | Después de editar, formatea solo ese archivo | Más tarde, y solo si hace falta |
+| Safe git | Blocks `push --force`, `reset --hard`, `clean -f` and `git add -A` without permission | 2 |
+| No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
+| Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
+| Format | After editing, formats only that file | Later, and only if needed |
 
-- Los hooks se instalan solo en la configuración local de Atelier. No cambian tu configuración de usuario.
-- El hook de `AGENTS.md` solo comprueba que el archivo se leyó. No comprueba que el agente siga las reglas.
-- Un hook filtra errores comunes. No es una barrera de seguridad completa.
-- Claude Code y Cursor tienen formatos de hooks distintos. Una sola lógica, con un adaptador pequeño para cada uno. Hay que comprobar el formato actual de Cursor antes de escribirlo.
-- **Lenguaje:** Python solo para hooks, sin librerías externas. Bash para scripts. Sin Node. El agente puede leer JSON, y con Python es fácil escribir tests.
+- Hooks are installed only in Atelier's local configuration. They do not change your user settings.
+- The `AGENTS.md` hook only checks that the file was read. It does not check that the agent follows the rules.
+- A hook filters common mistakes. It is not a complete security barrier.
+- Claude Code and Cursor have different hook formats. A single logic, with a small adapter for each. Cursor's current format has to be verified before writing it.
+- **Language:** Python only for hooks, without external libraries. Bash for scripts. No Node. The agent can read JSON, and tests are easy to write in Python.
 
-## 9. Memoria
+## 9. Memory
 
-- **Conocimiento:** en `memories/knowledge/<proyecto>/` de Atelier. Git lo ignora, así que necesita una copia de seguridad aparte. Si una nota sirve a cualquiera que abra el proyecto, va en `docs/` del proyecto.
-- **Preferencias tuyas:** las generales siguen en tu configuración global. Las del workspace van en el `AGENTS.md` de Atelier.
-- **Notas por ticket y diario:** no en la v1. Se agregan si las echas de menos.
-- El inicio de sesión debe ser corto. Meta: `AGENTS.md` de Atelier de menos de 100 líneas.
+- **Knowledge:** in Atelier's `memories/knowledge/<project>/`. Git ignores it, so it needs a separate backup. If a note helps anyone who opens the project, it goes in the project's `docs/`.
+- **Your preferences:** the general ones stay in your global configuration. The workspace ones go in Atelier's `AGENTS.md`.
+- **Per-ticket notes and journal:** not in v1. They are added if you miss them.
+- Session startup must be short. Target: Atelier's `AGENTS.md` under 100 lines.
 
-## 10. Reglas de trabajo
+## 10. Working rules
 
-- **Ramas:** por defecto, una rama en la carpeta actual.
-- **Worktrees:** solo cuando los pides, por ejemplo para dos tareas en paralelo. Así coincide con tu regla global y los puedes seguir usando.
-- **TDD:** tests rápidos en cada paso. Tests lentos antes del PR.
-- **Push:** cuando la feature está lista.
-- **Comentarios en código:** cero por defecto.
-- **Releases:** tus reglas actuales para App Store y Google Play.
+- **Branches:** by default, a branch in the current folder.
+- **Worktrees:** only when you ask for them, for example for two tasks in parallel. This matches your global rule and you can keep using them.
+- **TDD:** fast tests at each step. Slow tests before the PR.
+- **Push:** when the feature is ready.
+- **Code comments:** zero by default.
+- **Releases:** your current rules for the App Store and Google Play.
 
-## 11. Integraciones opcionales
+## 11. Optional integrations
 
-| Integración | Cómo se usa | Si no está |
+| Integration | How it is used | If it is not available |
 |---|---|---|
-| Linear | Conector MCP (MCP: forma estándar de conectar herramientas al agente). Lee el ticket y cambia su estado con tus reglas | Rama `feature/<descripcion>` y PR sin ID |
-| Figma | Conector MCP | Usa una captura o una descripción |
-| CodeGraph | Si existe `.codegraph/` | Búsqueda normal |
-| Firebase | Solo en proyectos que lo usan | Se ignora |
+| Linear | MCP connector (MCP: a standard way to connect tools to the agent). Reads the ticket and changes its status following your rules | `feature/<description>` branch and PR without ID |
+| Figma | MCP connector | Use a screenshot or a description |
+| CodeGraph | If `.codegraph/` exists | Normal search |
+| Firebase | Only in projects that use it | Ignored |
 
-## 12. Fases
+## 12. Phases
 
-| Fase | Trabajo | Terminada cuando |
+| Phase | Work | Done when |
 |---|---|---|
-| 0 | Crear el repo | Repo nuevo con README, `.gitignore` y la primera ADR (opción B) |
-| 1 | `AGENTS.md`, adaptadores, `setup.sh`, registro, `add-project.sh`, `doctor.sh` | Claude Code y Cursor cargan las reglas, y un proyecto de prueba está clonado y registrado |
-| 2 | Tres hooks con tests | Los tests pasan y cada hook bloquea un caso real en las dos herramientas |
-| 3 | Skills v1 en iOS | Una feature real va desde `start-task` hasta el PR |
-| 4 | Soporte Android y KMP | Lo mismo en un proyecto Android y en uno KMP |
-| 5 | Skills v2 y opcionales | Cada una se usó en una tarea real |
+| 0 | Create the repo | New repo with README, `.gitignore` and the first ADR (option B) |
+| 1 | `AGENTS.md`, adapters, `setup.sh`, registry, `add-project.sh`, `doctor.sh` | Claude Code and Cursor load the rules, and a test project is cloned and registered |
+| 2 | Three hooks with tests | The tests pass and each hook blocks a real case in both tools |
+| 3 | v1 skills on iOS | A real feature goes from `start-task` to the PR |
+| 4 | Android and KMP support | The same on an Android project and on a KMP one |
+| 5 | v2 and optional skills | Each one was used on a real task |
 
-En las fases 1 a 5 no hace falta migrar todos tus proyectos. Entra cada uno cuando lo vas a usar.
+Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
-### Cómo probar Atelier
+### How to test Atelier
 
-- Tests unitarios para hooks y scripts. Primero el test, después el código.
-- Un script que revisa que cada `SKILL.md` tenga `name` y `description`, y que los enlaces existan.
-- `setup.sh` y `add-project.sh` se prueban en una carpeta temporal.
-- Los dos scripts avisan y no sobrescriben archivos ni carpetas que ya existen.
+- Unit tests for hooks and scripts. The test first, then the code.
+- A script that checks that each `SKILL.md` has `name` and `description`, and that its links exist.
+- `setup.sh` and `add-project.sh` are tested in a temporary folder.
+- Both scripts warn and do not overwrite files or folders that already exist.
 
-## 13. Riesgos
+## 13. Risks
 
-| Riesgo | Cómo reducirlo |
+| Risk | How to reduce it |
 |---|---|
-| Atelier crece demasiado | Principio 1 y la meta de 15 skills |
-| Reglas repetidas o contrarias con tu configuración global | Sección 5 |
-| Cursor y Claude Code se comportan distinto | Probar las dos al final de cada fase |
-| Un comando se ejecuta en el repo equivocado | Reglas de la sección 4 y `git -C` |
-| El `AGENTS.md` de un proyecto no se carga | Lectura obligatoria y hook |
-| Se pierde trabajo al migrar un proyecto | Clonar, no mover. Revisar antes lo que no está en GitHub |
-| `git clean -fdx` en Atelier borra proyectos, memoria y configuración ignorados | El hook de git seguro lo bloquea. No ejecutarlo a mano en Atelier |
+| Atelier grows too much | Principle 1 and the 15-skill target |
+| Rules duplicated or conflicting with your global configuration | Section 5 |
+| Cursor and Claude Code behave differently | Test both at the end of each phase |
+| A command runs in the wrong repo | Rules in section 4 and `git -C` |
+| A project's `AGENTS.md` does not load | Mandatory read and hook |
+| Work is lost when migrating a project | Clone, do not move. First check what is not on GitHub |
+| `git clean -fdx` in Atelier deletes ignored projects, memory and configuration | The safe git hook blocks it. Do not run it by hand in Atelier |
 
-## 14. Decisiones
+## 14. Decisions
 
-Todas tomadas el 2026-11-25:
-1. Opción B: workspace central.
-2. Nombre: `Atelier` (repo `atelier`).
-3. Worktrees solo cuando los pides.
-4. Hooks en Python, sin librerías externas.
-5. El repo empieza como privado.
+All made on 2026-11-25:
+1. Option B: central workspace.
+2. Name: `Atelier` (repo `atelier`).
+3. Worktrees only when you ask for them.
+4. Hooks in Python, without external libraries.
+5. The repo starts as private.
+6. Everything in the repo is written in English, so that anyone can use it.

@@ -92,7 +92,7 @@ class AgentsGateTests(unittest.TestCase):
     def test_asks_to_create_a_missing_agents_file(self):
         bare = self.project("bare", agents=False)
 
-        self.assertIn("no tiene AGENTS.md", self.assert_denied(bare / "a.swift"))
+        self.assertIn("has no AGENTS.md", self.assert_denied(bare / "a.swift"))
 
     def test_allows_markdown_files(self):
         bare = self.project("bare", agents=False)

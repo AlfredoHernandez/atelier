@@ -152,7 +152,7 @@ class DoctorTests(WorkspaceTestCase):
 
     def test_reports_a_missing_or_invalid_registry(self):
         self.registry_path.write_text("not json")
-        self.assert_reports("registro")
+        self.assert_reports("registry")
 
         self.registry_path.unlink()
         self.assert_reports("setup.sh")
@@ -187,7 +187,7 @@ class DoctorTests(WorkspaceTestCase):
         entry = {"name": "demo", "remote": "x", "path": "repositories/demo", "default_branch": "main"}
         self.write_registry([entry, entry])
 
-        self.assert_reports("repetido")
+        self.assert_reports("duplicate")
 
 
 if __name__ == "__main__":

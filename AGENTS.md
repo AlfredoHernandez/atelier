@@ -1,49 +1,50 @@
 # Atelier
 
-Workspace personal para apps iOS, Android y KMP. Aquí solo están las reglas propias del workspace.
+Personal workspace for iOS, Android and KMP apps. Only the rules specific to the workspace live here.
 
-## Reglas globales
+## Global rules
 
-Las reglas generales (idioma, commits, PRs, releases, simuladores, calidad, TDD y comentarios) viven en `~/.claude/CLAUDE.md`. Si no están ya en tu contexto, lee ese archivo antes de trabajar. No las copies aquí.
+The general rules (language, commits, PRs, releases, simulators, quality, TDD and comments) live in `~/.claude/CLAUDE.md`. If they are not already in your context, read that file before working. Do not copy them here.
 
-## Agentes
+## Agents
 
-Los agentes viven en `~/.claude/agents/`. Si un flujo pide uno y tu herramienta no lo ofrece, lee `~/.claude/agents/<nombre>.md` y sigue sus instrucciones. No los copies aquí.
+Agents live in `~/.claude/agents/`. If a workflow asks for one and your tool does not offer it, read `~/.claude/agents/<name>.md` and follow its instructions. Do not copy them here.
 
-## Mapa
+## Map
 
-- `repositories/<nombre>/`: proyectos. Cada uno es un repo de git separado. Atelier los ignora.
-- `config/repositories.local.json`: registro de proyectos (`name`, `remote`, `path`, `default_branch`).
-- `rules/`: reglas por plataforma.
-- `hooks/`: bloquean errores comunes. Si uno bloquea algo, no busques otra forma de hacerlo: sigue su mensaje o pregunta.
-- `skills/`: skills propias.
-- `memories/knowledge/<proyecto>/`: notas de cada proyecto. Git las ignora.
-- `docs/plan.md`: plan de diseño. `docs/adr/`: decisiones.
+- `repositories/<name>/`: projects. Each one is a separate git repo. Atelier ignores them.
+- `config/repositories.local.json`: project registry (`name`, `remote`, `path`, `default_branch`).
+- `rules/`: platform rules.
+- `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
+- `skills/`: Atelier's own skills.
+- `memories/knowledge/<project>/`: notes about each project. Git ignores them.
+- `docs/plan.md`: design plan. `docs/adr/`: decisions.
 
-## Trabajar en un proyecto
+## Working on a project
 
-1. Busca el proyecto en el registro. Para agregar uno: `./scripts/add-project.sh <remote>`.
-2. Antes de editar, lee `repositories/<nombre>/AGENTS.md`. No cuentes con que se cargue solo.
-3. Los comandos y la plataforma del proyecto están en ese archivo. Si faltan, pregunta.
-4. Antes de editar código, lee la regla de la plataforma si no está en tu contexto: `rules/swift.md` o `rules/kotlin.md`.
-5. Las skills, hooks y ajustes propios del proyecto pueden no cargarse en una sesión abierta en la raíz.
+1. Find the project in the registry. To add one: `./scripts/add-project.sh <remote>`.
+2. Before editing, read `repositories/<name>/AGENTS.md`. Do not count on it loading by itself.
+3. The project's commands and platform are in that file. If they are missing, ask.
+4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`.
+5. The project's own skills, hooks and settings may not load in a session opened at the root.
 
-## No mezclar repos
+## Do not mix repos
 
-- Antes de un comando de git, confirma en qué repo está. Para un proyecto usa `git -C repositories/<nombre>`.
-- Un cambio de Atelier y un cambio de un proyecto nunca van en el mismo commit.
-- No ejecutes `git clean -fdx` en Atelier: borra proyectos, memoria y configuración local.
-- No uses symlinks hacia carpetas fuera de Atelier.
+- Before a git command, confirm which repo you are in. For a project use `git -C repositories/<name>`.
+- A change to Atelier and a change to a project never go in the same commit.
+- Do not run `git clean -fdx` in Atelier: it deletes projects, memory and local configuration.
+- Do not use symlinks to folders outside Atelier.
 
-## Memoria
+## Memory
 
-- Una nota que sirve a cualquiera que abra el proyecto va en `docs/` del proyecto.
-- El resto va en `memories/knowledge/<proyecto>/`.
+- A note that helps anyone who opens the project goes in the project's `docs/`.
+- Everything else goes in `memories/knowledge/<project>/`.
 
-## Cambiar Atelier
+## Changing Atelier
 
-- Una skill nueva entra solo si la tarea se hizo a mano 2 o 3 veces.
-- Sin nombres, URLs, IDs ni datos de empleadores o clientes.
-- Las skills y reglas se escriben desde cero. Las de terceros se instalan desde su fuente original, después de revisar la licencia.
+- Write everything in English: docs, code, comments and messages.
+- A new skill is added only after the task was done by hand 2 or 3 times.
+- No names, URLs, IDs or data from employers or clients.
+- Skills and rules are written from scratch. Third-party ones are installed from their original source, after checking the license.
 - Tests: `python3 -m unittest discover -s tests`
-- Revisión del workspace: `./scripts/doctor.sh`
+- Workspace check: `./scripts/doctor.sh`

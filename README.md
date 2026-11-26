@@ -1,43 +1,45 @@
 # Atelier
 
-Workspace personal para desarrollar apps iOS, Android y KMP (Kotlin Multiplatform) con agentes de IA: Claude Code y Cursor.
+Personal workspace for building iOS, Android and KMP (Kotlin Multiplatform) apps with AI agents: Claude Code and Cursor.
 
-Estado: fase 3 en construcción. Hay reglas, scripts, hooks y las primeras skills.
+Status: phase 3 in progress. It has rules, scripts, hooks and the first skills.
 
 ## Skills
 
-- `start-task`: elige un proyecto del registro, lee su `AGENTS.md`, actualiza la rama principal y crea la rama de la tarea.
-- `build`: compila un proyecto y corrige los errores de compilación.
-- `test`: corre primero los tests rápidos. Los lentos, solo antes del PR.
-- `format`: da formato solo a los archivos cambiados.
+- `start-task`: picks a project from the registry, reads its `AGENTS.md`, updates the default branch and creates the task branch.
+- `build`: builds a project and fixes compile errors.
+- `test`: runs the fast tests first. The slow ones, only before the PR.
+- `format`: formats only the changed files.
 
-Los comandos de cada proyecto salen de su `AGENTS.md`.
+Each project's commands come from its `AGENTS.md`.
 
-## Empezar
+## Getting started
 
-Necesitas `git`, `jq` y `python3`.
+You need `git`, `jq` and `python3`.
+
+`AGENTS.md`, the platform rules and the plan also refer to global rules in `~/.claude/CLAUDE.md` and agents in `~/.claude/agents/`. They live outside this repo (see [ADR 0002](docs/adr/0002-sharing-rules.md)), so you need your own.
 
 ```bash
 ./setup.sh
 ```
 
 ```bash
-./scripts/add-project.sh <remote> [--name <nombre>]
+./scripts/add-project.sh <remote> [--name <name>]
 ```
 
-El proyecto se clona en `repositories/`. Lo que no tiene commit y push no llega al clon. Los archivos ignorados por git tampoco.
+The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
 
 ## Hooks
 
-Un hook es un script que se ejecuta solo. `setup.sh` los instala en Atelier, sin tocar tu configuración de usuario.
+A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
-- Pide permiso antes de `git push --force`, `reset --hard`, `clean -f` y `add -A`.
-- Rechaza commits con textos de atribución.
-- No deja editar un proyecto sin leer antes su `AGENTS.md`.
+- Asks for permission before `git push --force`, `reset --hard`, `clean -f` and `add -A`.
+- Rejects commits with attribution text.
+- Does not let a project's code be edited before its `AGENTS.md` is read.
 
-Los detalles y límites están en la [ADR 0003](docs/adr/0003-hooks.md).
+Details and limits are in [ADR 0003](docs/adr/0003-hooks.md).
 
-## Revisar
+## Checking
 
 ```bash
 ./scripts/doctor.sh
@@ -47,7 +49,7 @@ Los detalles y límites están en la [ADR 0003](docs/adr/0003-hooks.md).
 python3 -m unittest discover -s tests
 ```
 
-## Documentos
+## Documents
 
-- [Plan de diseño](docs/plan.md)
-- [Decisiones](docs/adr/)
+- [Design plan](docs/plan.md)
+- [Decisions](docs/adr/)

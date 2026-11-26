@@ -1,6 +1,6 @@
-"""Entrada única de los hooks de Claude Code y Cursor.
+"""Single entry point for the Claude Code and Cursor hooks.
 
-Nunca sale con el código 2: un fallo interno no debe bloquear la herramienta.
+It never exits with code 2: an internal failure must not block the tool.
 """
 
 import json
