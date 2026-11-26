@@ -36,6 +36,15 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 - No comments by default. Add one only to explain a reason that is not obvious.
 - When a feature is done, review it with the `code-review` role before the PR and fix the real findings.
 
+### Changing a project's code
+
+A request to add, change or fix code in a project runs this flow, even if it names no skill. A question does not. Each new request runs it again, also on the same branch. The main agent runs it, not an agent that it calls.
+
+1. Branch: use the `atelier-start-task` skill. If you are already on the branch of this task, stay on it.
+2. Code: write the tests first, as in "Code" and the platform rule. Run them with `atelier-test`.
+3. Commit each logical change with `atelier-commit`. Do not ask first, unless a rule that wins says so.
+4. When the request is done, run `atelier-finish-feature`, with its review. Do not end without it: it ends by asking to push and open the PR, or to push new commits to an open one.
+
 ## Roles
 
 A role is a job that needs an agent. `config/roles.json` lists them. Skills and rules ask for a role, such as "the `code-review` role". When an Atelier agent or a rules file names an agent that is a role, treat that name as the role.
@@ -46,13 +55,11 @@ Whoever calls a role finds who does it:
 2. If the file or the role's entry is missing, use the agent with the role's name. Here, `agents/<role>.md` wins over a user's agent with that name.
 3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
+- Do not choose a model for the called agent. Read all of its file when you follow it yourself.
 - The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
-
-## Agents
-
-Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. If a role resolves to one of them and your tool does not offer it, read `agents/<name>.md` and follow its instructions. A review done that way is not independent.
+- Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, follow `agents/<name>.md` yourself and say so. A review done that way is not independent.
 
 ## Map
 
@@ -62,7 +69,7 @@ Atelier's agents are in `agents/`. They come in unchanged from their author: edi
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
 - `skills/`: Atelier's own skills.
-- `memories/knowledge/<project>/`: notes about each project. Git ignores them.
+- `memories/knowledge/<project>/`: notes about each project. Git ignores them. A note that helps anyone who opens the project goes in the project's `docs/` instead.
 - `docs/plan.md`: design plan. `docs/adr/`: decisions.
 
 ## Working on a project
@@ -79,11 +86,6 @@ Atelier's agents are in `agents/`. They come in unchanged from their author: edi
 - A change to Atelier and a change to a project never go in the same commit.
 - Do not run `git clean -fdx` in Atelier: it deletes projects, memory and local configuration.
 - Do not use symlinks to folders outside Atelier.
-
-## Memory
-
-- A note that helps anyone who opens the project goes in the project's `docs/`.
-- Everything else goes in `memories/knowledge/<project>/`.
 
 ## Changing Atelier
 

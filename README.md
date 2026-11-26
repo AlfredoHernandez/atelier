@@ -2,7 +2,7 @@
 
 Personal workspace for building iOS, Android and KMP (Kotlin Multiplatform) apps with AI agents: Claude Code and Cursor.
 
-Status: phase 3 in progress. It has rules, scripts, hooks and the skills of version 1. They still have to take one real feature from the start to its PR.
+Status: phase 3 in progress. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, still has to run the whole flow.
 
 ## Skills
 
@@ -17,6 +17,10 @@ Status: phase 3 in progress. It has rules, scripts, hooks and the skills of vers
 The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
 
 Each project's commands come from its `AGENTS.md`.
+
+## How a code change works
+
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Then it asks you before it pushes and opens the PR. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
 
 ## Getting started
 
