@@ -62,7 +62,7 @@ The user wants these agents in every project too, without a second copy that wou
 - If an agent and a skill share the replacement's name, ask. If the replacement cannot be found, say so and ask: another agent is never used in silence.
 - The caller passes the called agent the rules that apply to its job, such as the limits of its role ("Contracts") and the commit format.
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
-- When the tool does not offer one of Atelier's agents or cannot start it, the main agent starts a general agent, with no model, that follows its file. It gets the role's limits and the tools in that file. Only if that fails does the caller follow the file in its own context, and a review done there is not independent. Why: see the last trials in "Verified".
+- When the tool does not offer one of Atelier's agents or cannot start it, the main agent starts a general agent, with no model, that follows its file. It gets the role's limits and the tools in that file. After one of these agents did not start because of its model, the caller may skip the attempt for another whose file names a model, and says so. Only if the general agent fails does the caller follow the file in its own context, and a review done there is not independent. Why: see the last trials in "Verified".
 - The caller's final report says who did the job of each role. It calls an agent failed only if it tried to start it, and quotes the error.
 - These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
@@ -179,6 +179,12 @@ Code change trials in Cursor on 2026-11-26, on a real project. They are the reas
 - The caller picked the model `fast` for `code-review`. The agent did not start: the model was not in the plan. The caller reviewed the code itself.
 - With Grok 4.7, as the user reported it, the caller started `git-commit-messages` with no model. It did not start: a model was not in the plan. The error did not name it; the agent's file asks for `haiku`. The caller wrote the message itself and did not say so.
 - In the same run, the report said that `code-review` could not start. The transcript shows no attempt to start it.
+
+One later trial in the Cursor CLI, with the general agent in the rules and Grok 4.7 as the user reported it, asked for a change and then for a second one in the same session:
+
+- `swift-testing` did not start, and a general agent with no model did. General agents also wrote the commit messages and the PR text, and did both reviews in their own context. The main agent had not tried `git-commit-messages` or `pr-description` first.
+- It tried `code-review` only after the first review by a general agent. It did not start. The report named that failure as the reason for using the general agent.
+- Both requests ran from the commit to the question about the push, and nothing was pushed. After the second one, it did not write or show the PR text again, so the earlier text still had the old button title. The rules about this and about skipping an attempt came after this trial and have not been tried.
 
 ## Consequences
 
