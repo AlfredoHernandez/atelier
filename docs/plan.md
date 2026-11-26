@@ -203,10 +203,14 @@ Adding a project is a script (`add-project.sh`), not a skill.
 
 Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
 
-- The plain request ran from the new branch to the question about the PR in Claude Code and in the Cursor CLI with Grok 4.7, as the user reported the model.
-- With Composer 2.5, earlier Cursor runs did not follow the whole flow. It was not tried again with the latest rules.
-- A second change in the same session was only tried in Cursor. The PR text was not written again after it. The rule added for that has not been tried, and neither has the rule about skipping an agent's start.
-- It was not checked whether the question of the publishing hook shows up in an interactive Claude Code session, or whether the hook stops a push in Cursor's "Run Everything" mode.
+- The plain request ran from the new branch to the question about the PR in the Claude Code CLI, and in the Cursor CLI with Grok 4.7 (the model the user reported). No trial in the Cursor app passed.
+- Not every role rule was followed. In Claude Code, some commit messages did not come from the `git-commit-messages` role, and the run said so. In the later Cursor trial, general agents did role jobs, and some role agents were not tried first.
+- With Composer 2.5, earlier Cursor runs skipped parts of the flow, such as the failing test first, the review or the commits. Composer 2.5 was not tried again with the latest rules.
+- A second change in the same session was only tried in Cursor. After it, the PR text was not written again.
+- Some rules came after the last trial and have not been tried, such as writing the PR text again after new commits, and skipping an agent's start after a model error.
+- The publishing hook was not fully checked in a tool. See "Verified" and "To be verified" in ADR 0003.
+
+See "Verified" in ADR 0004 for the trials.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
