@@ -8,6 +8,8 @@ set -euo pipefail
 . "$(dirname "$0")/scripts/install-agents.sh"
 # shellcheck source=scripts/favorite.sh
 . "$(dirname "$0")/scripts/favorite.sh"
+# shellcheck source=scripts/install-command.sh
+. "$(dirname "$0")/scripts/install-command.sh"
 
 create_local_folders() {
   mkdir -p "$ATELIER_ROOT/repositories" "$ATELIER_ROOT/memories/knowledge"
@@ -49,7 +51,7 @@ install_hooks() {
 }
 
 usage() {
-  fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents | --favorite [${OPENERS// /|}]]"
+  fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents | --favorite [${OPENERS// /|}] | --install-command | --uninstall-command]"
 }
 
 case "${1-}" in
@@ -58,11 +60,16 @@ case "${1-}" in
   ;;
 *)
   case "$*" in
-  "" | --choose | --install-agents | --uninstall-agents) ;;
+  "" | --choose | --install-agents | --uninstall-agents | --install-command | --uninstall-command) ;;
   *) usage ;;
   esac
   ;;
 esac
+
+if [ "$*" = "--uninstall-command" ]; then
+  uninstall_command
+  exit 0
+fi
 
 require_tool jq
 require_usable_install_record
@@ -98,6 +105,11 @@ if [ "${1-}" = "--favorite" ]; then
   fi
 elif [ -z "$*" ]; then
   offer_favorite
+fi
+if [ "$*" = "--install-command" ]; then
+  install_command
+else
+  offer_command
 fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"
