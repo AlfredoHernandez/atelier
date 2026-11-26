@@ -35,5 +35,6 @@ The short command `atelier` is optional, because it changes the user's home fold
 - The link has a fixed path. If you move the Atelier folder, it breaks. Delete `~/.local/bin/atelier` and install again.
 - `doctor.sh` does not check the link or the favorite.
 - `claude-desktop` works only on macOS. Claude's [help](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link) says the app always asks to confirm a folder that comes from a link. It does not show how to use the link from a terminal. Using it with `open` worked in a trial on 2026-11-26. This repo's tests use a fake `open`.
+- `claude-desktop` sends no message. In a trial of `scripts/open.sh claude-desktop` on 2026-11-26 with the Claude desktop app 7.37095.0, the app showed a new session with the Atelier folder chosen and an empty message box. In an earlier try that day, the session was listed under the folder after the first message. The first try looked like it had not chosen the folder. The cause is not known.
 - The `cursor` opener needs Cursor's `cursor` shell command.
 - It does not choose the folder of the Claude or Cursor desktop sessions that are already open.
