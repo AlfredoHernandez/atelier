@@ -30,7 +30,7 @@ RISKY_COMMAND = {
 class SetupTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/hooks", "hooks")
+        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/roles.json", "config/hooks", "hooks")
         (self.root / "rules").mkdir()
         (self.root / "rules/swift.md").write_text("# Swift\n")
         (self.root / "skills").mkdir()

@@ -16,8 +16,11 @@ class WorkspaceTestCase(unittest.TestCase):
         self.tmp = Path(tmp.name).resolve()
         self.root = self.tmp / "atelier"
         self.root.mkdir()
+        self.home = self.tmp / "home"
+        self.home.mkdir()
         self.env = dict(
             os.environ,
+            HOME=str(self.home),
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
             GIT_AUTHOR_NAME="Test",
