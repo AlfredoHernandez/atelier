@@ -21,6 +21,14 @@ is_valid_name() {
   [[ $1 =~ $pattern ]]
 }
 
+frontmatter() {
+  awk '{ sub(/\r$/, "") } NR == 1 { if ($0 != "---") exit; next } /^---$/ { exit } { print }' "$1"
+}
+
+frontmatter_value() {
+  frontmatter "$1" | sed -n "s/^$2:[[:space:]]*//p" | tr -d "\"'" | sed 's/[[:space:]]*$//'
+}
+
 is_valid_registry() {
   jq -es 'length == 1 and (.[0] | (.repositories | type) == "array"
     and all(.repositories[];

@@ -4,6 +4,8 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 # shellcheck source=scripts/hooks-config.sh
 . "$(dirname "$0")/hooks-config.sh"
+# shellcheck source=scripts/roles.sh
+. "$(dirname "$0")/roles.sh"
 # shellcheck source=scripts/checks/hooks.sh
 . "$(dirname "$0")/checks/hooks.sh"
 # shellcheck source=scripts/checks/instructions.sh
@@ -12,6 +14,8 @@ set -euo pipefail
 . "$(dirname "$0")/checks/skills.sh"
 # shellcheck source=scripts/checks/projects.sh
 . "$(dirname "$0")/checks/projects.sh"
+# shellcheck source=scripts/checks/roles.sh
+. "$(dirname "$0")/checks/roles.sh"
 
 errors=0
 
@@ -28,6 +32,7 @@ check_links
 check_rules
 check_skills
 check_projects
+check_roles
 check_hook_configs
 check_hook_runner
 

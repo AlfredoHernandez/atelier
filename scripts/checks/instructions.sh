@@ -26,14 +26,6 @@ check_links() {
   done
 }
 
-frontmatter() {
-  awk 'NR == 1 { if ($0 != "---") exit; next } /^---$/ { exit } { print }' "$1"
-}
-
-frontmatter_value() {
-  frontmatter "$1" | sed -n "s/^$2:[[:space:]]*//p" | tr -d "\"'"
-}
-
 paths_as_list() {
   frontmatter "$1" |
     awk '/^paths:/ { inside = 1; next } inside && /^[[:space:]]*- / { sub(/^[[:space:]]*- /, ""); print; next } { inside = 0 }' |

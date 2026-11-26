@@ -1,0 +1,17 @@
+{
+  "roles": [
+    "code-review",
+    "commit-message",
+    "pr-description",
+    "release-notes",
+    "design-patterns",
+    "swift-testing",
+    "kotlin-testing",
+    "swift-test-doubles-architect",
+    "kotlin-test-doubles-architect",
+    "swift-docs",
+    "swift-tdd-architect",
+    "kotlin-tdd-architect",
+    "babysit"
+  ]
+}

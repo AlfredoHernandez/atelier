@@ -16,10 +16,10 @@ paths:
 """
 
 
-class DoctorTests(WorkspaceTestCase):
+class DoctorFixture(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/hooks", "hooks")
+        self.install("scripts", "setup.sh", "config/repositories.template.json", "config/roles.json", "config/hooks", "hooks")
         self.write("AGENTS.md", "# Workspace\n")
         self.write("CLAUDE.md", "@AGENTS.md\n")
         self.write("rules/swift.md", RULE)
@@ -48,6 +48,7 @@ class DoctorTests(WorkspaceTestCase):
         result = self.run_script("add-project.sh", self.make_remote(files=files))
         self.assertEqual(result.returncode, 0, result.stderr)
 
+class DoctorTests(DoctorFixture):
     def test_passes_on_a_fresh_workspace(self):
         self.assertEqual(self.assert_healthy().stderr, "")
 
