@@ -83,7 +83,7 @@ The table is what a replacement must respect. Atelier's own agents are not edite
 | `swift-tdd-architect`, `kotlin-tdd-architect` | Builds a feature test first | May commit, never pushes |
 | `babysit` | Fixes, pushes and merges open PRs. Reruns failed CI, resolves the threads it fixed and deletes merged local branches | Runs only when the user asks. Pushes only to PR branches, never with force |
 
-No role pushes without the user's permission. For `babysit`, the user's request is that permission: it does what its row says without asking again, only in that run. A `/loop` or scheduled task that the user sets up is a request for each of its runs, until they stop it. No agent starts it on its own. Atelier suggests it when an open PR has failing checks, review comments or conflicts.
+No role pushes without the user's permission. For `babysit`, the user's request is that permission: it does what its row says without asking again, only in that run. The publishing hook still asks before each push ([ADR 0003](0003-hooks.md)), so an unattended run cannot push. A `/loop` or scheduled task that the user sets up is a request for each of its runs, until they stop it. No agent starts it on its own. Atelier suggests it when an open PR has failing checks, review comments or conflicts.
 
 ### Rules
 

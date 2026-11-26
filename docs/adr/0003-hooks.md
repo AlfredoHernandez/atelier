@@ -40,6 +40,7 @@ A hook filters common mistakes. It is not a security barrier.
 - `git add .` and `git commit -a` are not checked. The plan only asks for `add -A`.
 - Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
 - Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` or comments.
+- Some commands that publish nothing also ask, such as `git push --help` or `gh pr create --dry-run`.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook.
 - Not checked: git aliases, git inside a script, `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
 - Reading a single line of `AGENTS.md` counts as reading it. The hook does not check that the rules are followed.
