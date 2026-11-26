@@ -44,7 +44,7 @@ Cursor may ask before a commit even though Atelier's default is to commit withou
 
 ## Roles
 
-A role is a job that needs an agent, such as `code-review`. By default each one will use Atelier's own agent. To use your own agent or skill instead:
+A role is a job that needs an agent, such as `code-review`. By default each one uses the agent with the same name: Atelier's own, or yours until Atelier has it. To use your own agent or skill instead:
 
 ```bash
 ./setup.sh --choose

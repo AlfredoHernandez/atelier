@@ -2,7 +2,7 @@
 
 Date: 2026-11-25. Status: accepted, partly built (steps 1 to 3 of "Order of work", and step 4 in progress). Tool behavior comes from the docs, except what "Verified" lists.
 
-Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that agents are already coming into `agents/` and are linked.
 
 ## Context
 
@@ -15,7 +15,7 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 - The author's agents move into Atelier, in `agents/`, one at a time. Atelier's copy is the source of truth.
 - Each file comes in exactly as the author has it: same file name, same content. Atelier does not edit it. A change is made only when the author asks for it.
 - Each one is checked before it comes in: no personal, employer or client data, and the author can publish it. Content that cannot be redistributed is not copied; Atelier explains how to install it.
-- Atelier changes nothing in the user's home folder, with one exception: the links below, only when the user accepts them. It never touches agent memory.
+- Atelier's scripts change nothing in the user's home folder, with one exception: the links below, only when the user accepts them. They never touch agent memory. An agent with `memory: user` still writes its own notes there (see "Consequences").
 
 ### Use in other projects
 
@@ -26,7 +26,8 @@ The user wants these agents in every project too, without a second copy that wou
 - The user can undo it. That removes only links that point to Atelier.
 - `doctor.sh` reports a broken link, and a copy where a link was installed.
 - Copies were discarded: each copy would need `setup.sh` again after every change, and an edit in the copy would not reach Atelier.
-- Limits: the links show the branch that is checked out, they break if the Atelier folder moves, and Atelier's rules are not loaded in other projects, so each agent must state its own limits.
+- Limits: the links show the branch that is checked out, and they break if the Atelier folder moves. Atelier's rules are not loaded in other projects: there, an agent that does not state a limit relies on the user's global rules.
+- Until this is built, an author who keeps a copy in the home folder edits Atelier's file, or the two drift apart.
 - The Cursor CLI does not get the agents in other projects.
 
 ### Names
@@ -39,7 +40,7 @@ The user wants these agents in every project too, without a second copy that wou
 ### Roles
 
 - Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
-- The default for a role is Atelier's agent with the same name.
+- The default for a role is the agent with the same name. When Atelier has it, its file wins over a user's. Until Atelier has it, it is any agent with that name that the tool offers. `doctor.sh` does not check a default, and such an agent may not respect the contract.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
 ```json
@@ -140,7 +141,8 @@ An edited version of `git-commit-messages`, later replaced by the original file,
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
-- Agents will be linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills. Both tools must be tested with those links before any agent depends on them.
+- Agents are linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills.
+- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. When step 5 writes how to call a role, the caller passes those rules.
 - A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
 - Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.

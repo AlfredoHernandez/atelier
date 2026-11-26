@@ -38,12 +38,13 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 ## Agents
 
-Agents live in `~/.claude/agents/`. If a workflow asks for one and your tool does not offer it, read `~/.claude/agents/<name>.md` and follow its instructions. Do not copy them here.
+Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. The ones that are not here yet live in `~/.claude/agents/`. If a workflow asks for an agent and your tool does not offer it, read `agents/<name>.md`, or else `~/.claude/agents/<name>.md`, and follow its instructions.
 
 ## Map
 
 - `repositories/<name>/`: projects. Each one is a separate git repo. Atelier ignores them.
 - `config/repositories.local.json`: project registry (`name`, `remote`, `path`, `default_branch`).
+- `agents/`: Atelier's agents, one file per role.
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
 - `skills/`: Atelier's own skills.
