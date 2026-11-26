@@ -2,7 +2,7 @@
 
 Date: 2026-11-25. Status: accepted. Verified in Claude Code and in the Cursor CLI. The Cursor app, only in part.
 
-The decision about agents is replaced by [ADR 0004](0004-agent-roles.md), once it is built.
+The decisions about agents and global rules are replaced by [ADR 0004](0004-agent-roles.md), once it is built.
 
 ## Context
 

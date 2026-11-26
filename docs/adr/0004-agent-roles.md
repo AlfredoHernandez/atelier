@@ -2,7 +2,7 @@
 
 Date: 2026-11-25. Status: accepted, not built yet. Tool behavior comes from the docs and is not verified yet.
 
-Replaces the "Agents" decision in [ADR 0002](0002-sharing-rules.md) and the part about agents in section 5 of the [plan](../plan.md). Until it is built, those still describe how Atelier works.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works.
 
 ## Context
 
@@ -12,13 +12,14 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 
 ### Source
 
-- The author's agents move into Atelier, in `agents/`, one at a time. This is their only editable copy.
+- The author's agents move into Atelier, in `agents/`, one at a time. Atelier's copy is the source of truth.
 - Each one is reviewed before it comes in: English, no personal, employer or client data, origin and license. Content that cannot be redistributed is not copied; Atelier explains how to install it.
-- Atelier never changes anything in the user's home folder.
+- Atelier never changes anything in the user's home folder. This includes agent memory.
 
 ### Names
 
 - Atelier's agents and skills are named `atelier-<name>`, including the existing skills.
+- Each agent keeps its name after the prefix, except `git-commit-messages`, which becomes `atelier-commit-message` to match its role.
 - Reason: a tool shows one definition per name. In Claude Code a project agent hides a user agent with the same name, and a personal skill hides a project skill. With the prefix, both stay available.
 
 ### Roles
@@ -32,13 +33,24 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 ```
 
 - A replacement is the name of an agent or a skill.
-- `./setup.sh` uses the defaults without asking. `./setup.sh --choose` asks role by role. The file can also be edited by hand.
+- `./setup.sh` uses the defaults without asking and does not need the file. `./setup.sh --choose` asks role by role and offers the current choice as the answer. The file can also be edited by hand.
 - The user types the name. The script does not try to guess which agents are similar.
-- `doctor.sh` warns when it cannot find a replacement. It cannot check every source, such as plugins.
+- `doctor.sh` warns about an unknown role name or a replacement it cannot find. It cannot check every source, such as plugins.
+
+### Resolution
+
+- Whoever calls a role resolves it. An agent that cannot call another one names the role in its report, and its caller resolves it.
+- Read `config/roles.local.json`. If the file or the entry is missing, use `atelier-<role>`. If the file is not valid JSON, stop and say so.
+- Never call an agent just because it has the same name as a role. For example, the role `code-review` is `atelier-code-review`, not a home agent called `code-review`.
+- If an agent and a skill share the replacement's name, ask.
+- A replacement that is a skill runs in the caller's context. A review done that way is not independent.
+- These instructions are written once, in `AGENTS.md`. Skills and agents only name the role.
 
 ### Contracts
 
 A replacement must respect what its role is allowed to do. Atelier cannot enforce this on someone else's agent.
+
+The table is the target. Not every agent states these limits today; they are added when each one is brought in.
 
 | Role | Returns or does | Limits |
 |---|---|---|
@@ -47,7 +59,7 @@ A replacement must respect what its role is allowed to do. Atelier cannot enforc
 | `pr-description` | Title, body and labels | Does not create the PR |
 | `release-notes` | Notes for a range of commits | No file edits |
 | `design-patterns` | A recommendation; applies it when asked | No commits |
-| `swift-testing`, `kotlin-testing` | Writes tests | No commits |
+| `swift-testing`, `kotlin-testing` | Writes tests; in TDD, also the code that makes them pass | No commits |
 | `swift-test-doubles-architect`, `kotlin-test-doubles-architect` | Designs test doubles; says so before changing production code | No commits |
 | `swift-docs` | Documentation comments | Does not change code logic |
 | `swift-tdd-architect`, `kotlin-tdd-architect` | Builds a feature test first | May commit, never pushes |
@@ -57,8 +69,9 @@ No role pushes without the user's permission. `babysit` is the one that does not
 
 ### Rules
 
-- Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are written in Atelier.
+- Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are written in Atelier. The file and how both tools load it are decided when they are written. `doctor.sh` expects `paths` and `globs` in every file in `rules/`.
 - Personal preferences (for example reply language or tool choices) stay in the user's own global rules. They are not copied.
+- A user may already have some of the shared rules in their global rules. Then that rule is written twice.
 
 ## What the docs say
 
@@ -76,20 +89,21 @@ Sources: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents), [C
 
 - The skills are renamed, so the way to call them changes.
 - Agents will be linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills. Both tools must be tested with those links before any agent depends on them.
-- A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test this with `code-review`.
+- A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules must point to Atelier's rules and the project's `AGENTS.md`.
-- Some agents save memory under their name (`memory: user`). Renaming them leaves the old memory behind. Decide per agent whether to keep memory and where.
-- If the author keeps a copy in the home folder to use it outside Atelier, there are two copies again.
+- Some agents save memory in the home folder (`memory: user`). In Atelier each one either has no memory or uses `memory: local`, in a folder that git ignores. Old memory is not moved.
 - A replacement from the home folder may not be offered by the Cursor CLI.
 
 ## Open questions
 
 - `babysit` pushes and merges when it is invoked. Decide, before bringing it in, whether invoking it is enough permission or it must ask.
+- A user who also wants these agents outside Atelier would keep a second copy in the home folder, and the two would drift apart. Decide, before bringing the agents in, how to avoid it (for example, a link the user creates by hand).
 
 ## Order of work
 
 1. This ADR.
 2. Roles file, `setup.sh --choose` and `doctor.sh` checks. Test the links in both tools.
-3. Review and bring the agents, one at a time.
-4. Change the skills and rules to use roles and the new names.
-5. Create `commit`, `finish-feature` and `device`.
+3. Write the shared rules in Atelier.
+4. Review and bring the agents, one at a time.
+5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new names.
+6. Create `commit`, `finish-feature` and `device`.
