@@ -14,7 +14,19 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 
 - The author's agents move into Atelier, in `agents/`, one at a time. Atelier's copy is the source of truth.
 - Each one is reviewed before it comes in: English, no personal, employer or client data, origin and license. Content that cannot be redistributed is not copied; Atelier explains how to install it.
-- Atelier never changes anything in the user's home folder. This includes agent memory.
+- Atelier changes nothing in the user's home folder, with one exception: the links below, only when the user accepts them. It never touches agent memory.
+
+### Use in other projects
+
+The user wants these agents in every project too, without a second copy that would drift apart.
+
+- `./setup.sh` asks whether to install the agents for all projects. The default answer is no.
+- On yes, it creates one link per agent in `~/.claude/agents/`, pointing to the file in Atelier. It never replaces a file that is already there.
+- The user can undo it. That removes only links that point to Atelier.
+- `doctor.sh` reports a broken link, and a copy where a link was installed.
+- Copies were discarded: each copy would need `setup.sh` again after every change, and an edit in the copy would not reach Atelier.
+- Limits: the links show the branch that is checked out, they break if the Atelier folder moves, and Atelier's rules are not loaded in other projects, so each agent must state its own limits.
+- The Cursor CLI does not get the agents in other projects.
 
 ### Names
 
@@ -98,7 +110,7 @@ Cursor CLI 2026.11.22:
 - Lists it with only a `.claude/agents` symlink too. Without any link, it does not.
 - Also lists an agent that is in a subfolder.
 
-These runs asked each tool which agents it has. No agent was run. The Cursor app is not tested.
+These runs asked each tool which agents it has. No agent was run. These project links were not tested in the Cursor app.
 
 Local rules, with a file that asked to confirm every commit and to end answers about commits with a marker word. Each tool was asked what it does about committing. Nothing was committed.
 
@@ -106,6 +118,18 @@ Local rules, with a file that asked to confirm every commit and to end answers a
 - Claude Code, with the import in `CLAUDE.md` and all tools off: it followed the file. Without the file, it gave the default and showed no error.
 - Cursor CLI, with only the instruction in `AGENTS.md`: it followed the file.
 - Cursor CLI, without the file: it said it commits only when asked. It said this comes from its "Cursor user rules". So the default to commit without asking may not apply in Cursor.
+
+Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI version, using test agents that were removed afterwards:
+
+| Tool | Linked agent in `~/.claude/agents/` | Linked agent in `~/.cursor/agents/` |
+|---|---|---|
+| Claude Code | Listed | Not listed |
+| Cursor app | Listed | Listed |
+| Cursor CLI | Not listed | Not listed |
+
+- The Cursor CLI listed no agent from the home folder: not the linked test agents, with one command, and not the user's regular files, also in an interactive chat.
+- The Cursor app version was not recorded. Its list is what its agent answered.
+- Again, only listing was tested.
 
 ## Consequences
 
@@ -116,15 +140,11 @@ Local rules, with a file that asked to confirm every commit and to end answers a
 - Some agents save memory in the home folder (`memory: user`). In Atelier each one either has no memory or uses `memory: local`, in a folder that git ignores. Old memory is not moved.
 - A replacement from the home folder may not be offered by the Cursor CLI.
 
-## Open questions
-
-- A user who also wants these agents outside Atelier would keep a second copy in the home folder, and the two would drift apart. Decide, before bringing the agents in, how to avoid it (for example, a link the user creates by hand).
-
 ## Order of work
 
 1. This ADR.
 2. Roles file, `setup.sh --choose` and `doctor.sh` checks. Test the links in both tools.
 3. Write the shared rules in Atelier.
-4. Review and bring the agents, one at a time.
+4. Review and bring the agents, one at a time. Then add the install in the home folder.
 5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new names.
 6. Create `commit`, `finish-feature` and `device`.
