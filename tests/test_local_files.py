@@ -9,20 +9,28 @@ LOCAL_FILES = [
     "config/roles.local.json.a1b2c3",
     "config/repositories.local.json",
 ]
+SHARED_FILES = ["config/roles.json", "config/repositories.template.json", "AGENTS.md"]
 
 
 class LocalFilesTests(WorkspaceTestCase):
-    def test_git_ignores_the_users_local_files(self):
+    def setUp(self):
+        super().setUp()
         self.install(".gitignore")
         self.git("init", "-q", str(self.root))
 
+    def is_ignored(self, path):
+        command = ["git", "-C", str(self.root), "check-ignore", "-q", path]
+        return subprocess.run(command, env=self.env).returncode == 0
+
+    def test_git_ignores_the_users_local_files(self):
         for path in LOCAL_FILES:
             with self.subTest(path=path):
-                result = subprocess.run(
-                    ["git", "-C", str(self.root), "check-ignore", "-q", path], env=self.env
-                )
+                self.assertTrue(self.is_ignored(path))
 
-                self.assertEqual(result.returncode, 0)
+    def test_git_keeps_the_shared_files(self):
+        for path in SHARED_FILES:
+            with self.subTest(path=path):
+                self.assertFalse(self.is_ignored(path))
 
 
 if __name__ == "__main__":
