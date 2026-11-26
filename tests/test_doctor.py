@@ -1,0 +1,155 @@
+import shutil
+import unittest
+
+from support import WorkspaceTestCase
+
+RULE = """---
+description: Swift
+globs: "**/*.swift"
+alwaysApply: false
+paths:
+  - "**/*.swift"
+---
+
+# Swift
+"""
+
+
+class DoctorTests(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.install("scripts", "setup.sh", "config/repositories.template.json")
+        self.write("AGENTS.md", "# Workspace\n")
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.write("rules/swift.md", RULE)
+        (self.root / "skills").mkdir()
+        self.assertEqual(self.run_script("../setup.sh").returncode, 0)
+
+    def write(self, relative, content):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def doctor(self):
+        return self.run_script("doctor.sh")
+
+    def assert_healthy(self):
+        result = self.doctor()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def assert_reports(self, text):
+        result = self.doctor()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(text, result.stderr)
+
+    def add_project(self, files=None):
+        result = self.run_script("add-project.sh", self.make_remote(files=files))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_passes_on_a_fresh_workspace(self):
+        self.assertEqual(self.assert_healthy().stderr, "")
+
+    def test_passes_with_a_registered_project(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n"})
+
+        self.assertEqual(self.assert_healthy().stderr, "")
+
+    def test_only_warns_when_a_project_has_no_agents_file(self):
+        self.add_project()
+
+        self.assertIn("AGENTS.md", self.assert_healthy().stderr)
+
+    def test_reports_a_long_agents_file(self):
+        self.write("AGENTS.md", "line\n" * 100)
+
+        self.assert_reports("AGENTS.md")
+
+    def test_reports_a_claude_file_with_its_own_rules(self):
+        self.write("CLAUDE.md", "@AGENTS.md\nmore rules\n")
+
+        self.assert_reports("CLAUDE.md")
+
+    def test_reports_a_missing_link(self):
+        (self.root / ".cursor/rules/swift.mdc").unlink()
+
+        self.assert_reports(".cursor/rules/swift.mdc")
+
+    def test_reports_a_link_left_behind_by_a_removed_rule(self):
+        (self.root / "rules/swift.md").unlink()
+
+        self.assert_reports(".claude/rules/swift.md")
+
+    def test_reports_rule_globs_that_differ_from_paths(self):
+        self.write("rules/swift.md", RULE.replace('  - "**/*.swift"', '  - "**/*.kt"'))
+
+        self.assert_reports("rules/swift.md")
+
+    def test_accepts_a_skill_with_name_description_and_valid_links(self):
+        self.write("skills/demo/notes.md", "notes\n")
+        self.write(
+            "skills/demo/SKILL.md",
+            "---\nname: demo\ndescription: Demo\n---\n[notes](notes.md#top) [web](https://example.invalid) [here](#x)\n",
+        )
+
+        self.assert_healthy()
+
+    def test_reports_invalid_skills(self):
+        cases = {
+            "name": "---\nname: other\ndescription: Demo\n---\n",
+            "description": "---\nname: demo\n---\ndescription: outside\n",
+            "missing.md": "---\nname: demo\ndescription: Demo\n---\n[a](missing.md)\n",
+        }
+        for expected, content in cases.items():
+            with self.subTest(expected=expected):
+                self.write("skills/demo/SKILL.md", content)
+
+                self.assert_reports(expected)
+
+    def test_reports_a_skill_folder_without_skill_file(self):
+        (self.root / "skills/empty").mkdir()
+
+        self.assert_reports("SKILL.md")
+
+    def test_reports_a_missing_or_invalid_registry(self):
+        self.registry_path.write_text("not json")
+        self.assert_reports("registro")
+
+        self.registry_path.unlink()
+        self.assert_reports("setup.sh")
+
+    def test_reports_a_registered_project_that_is_not_cloned(self):
+        self.add_project()
+        shutil.rmtree(self.root / "repositories/demo")
+
+        self.assert_reports("demo")
+
+    def test_reports_a_project_folder_that_is_not_its_own_repo(self):
+        self.add_project()
+        shutil.rmtree(self.root / "repositories/demo/.git")
+        self.git("init", "-q", str(self.root))
+
+        self.assert_reports("demo")
+
+    def test_reports_a_different_origin(self):
+        self.add_project()
+        self.git("-C", str(self.root / "repositories/demo"), "remote", "set-url", "origin", "elsewhere")
+
+        self.assert_reports("origin")
+
+    def test_reports_a_path_outside_the_repositories_folder(self):
+        self.write_registry(
+            [{"name": "demo", "remote": "x", "path": "../demo", "default_branch": "main"}]
+        )
+
+        self.assert_reports("path")
+
+    def test_reports_duplicated_names(self):
+        entry = {"name": "demo", "remote": "x", "path": "repositories/demo", "default_branch": "main"}
+        self.write_registry([entry, entry])
+
+        self.assert_reports("repetido")
+
+
+if __name__ == "__main__":
+    unittest.main()
