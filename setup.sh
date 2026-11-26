@@ -57,6 +57,7 @@ usage() {
 case "${1-}" in
 --favorite)
   [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && is_opener "$2"; } || usage
+  [ "$#" -eq 2 ] || require_terminal_to_choose
   ;;
 *)
   case "$*" in
@@ -101,7 +102,7 @@ if [ "${1-}" = "--favorite" ]; then
   if [ "$#" -eq 2 ]; then
     save_favorite "$2"
   else
-    choose_favorite
+    ask_favorite
   fi
 elif [ -z "$*" ]; then
   offer_favorite

@@ -32,7 +32,7 @@ save_favorite() {
 
 ask_favorite() {
   local answer=""
-  printf "Which one should 'atelier' open by default? %s (Enter to skip) " "[${OPENERS// /, }]"
+  printf "Which one should open Atelier by default? %s (Enter to skip) " "[${OPENERS// /, }]"
   IFS= read -r answer || echo
   if is_opener "$answer"; then
     save_favorite "$answer"
@@ -43,9 +43,8 @@ ask_favorite() {
   fi
 }
 
-choose_favorite() {
+require_terminal_to_choose() {
   [ -t 0 ] || fail "no terminal to ask in; use ./setup.sh --favorite <${OPENERS// /|}>"
-  ask_favorite
 }
 
 # Asks only in a terminal: anywhere else, reading could wait forever.
@@ -54,6 +53,6 @@ offer_favorite() {
   if [ -t 0 ]; then
     ask_favorite
   else
-    echo "To choose what 'atelier' opens: ./setup.sh --favorite <${OPENERS// /|}>"
+    echo "To choose what opens Atelier by default: ./setup.sh --favorite <${OPENERS// /|}>"
   fi
 }

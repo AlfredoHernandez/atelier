@@ -3,7 +3,7 @@ import unittest
 
 from install_support import InstallFixture
 
-QUESTION = "Which one should 'atelier' open by default?"
+QUESTION = "Which one should open Atelier by default?"
 
 
 class FavoriteFixture(InstallFixture):
@@ -49,6 +49,20 @@ class FavoriteTests(FavoriteFixture):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("./setup.sh --favorite <", result.stderr)
         self.assertFalse(self.favorite_path.exists())
+        self.assertFalse((self.root / ".claude").exists())
+
+    def test_rejects_extra_or_mixed_options(self):
+        for arguments in [
+            ["--favorite", "claude", "extra"],
+            ["--favorite", "--install-command"],
+            ["--choose", "--favorite"],
+        ]:
+            with self.subTest(arguments=arguments):
+                result = self.setup_with(*arguments)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("usage:", result.stderr)
+                self.assertFalse((self.root / ".claude").exists())
 
     def test_setup_asks_in_a_terminal_when_there_is_no_favorite(self):
         self.install_agents()
