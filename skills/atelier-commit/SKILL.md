@@ -23,10 +23,16 @@ Follow "Working rules" in Atelier's `AGENTS.md`, with the rules that win over th
 git -C <path> status --short --branch --untracked-files=all
 ```
 
+The short status does not show every operation in progress. This prints one line for each:
+
+```bash
+for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do if [ -e "$(git -C <path> rev-parse --path-format=absolute --git-path "$f")" ]; then echo "in progress: $f"; fi; done
+```
+
 - With nothing to commit, say so and stop.
-- If a merge, rebase or cherry-pick is in progress, or a file has conflicts, stop and say so.
+- If a merge, rebase, cherry-pick or revert is in progress, or a file has conflicts, stop and say so.
 - If it says `HEAD (no branch)`, stop and ask.
-- Never commit on the default branch. If you are on it, create a branch first, named as step 6 of the `atelier-start-task` skill says.
+- Never commit on the default branch. For a project it is `default_branch` in the registry. For Atelier, `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows it, after `origin/`. If you are on it, create a branch first, named as step 6 of the `atelier-start-task` skill says.
 - Changes that were already staged may be the user's choice. If they are not part of your task, ask before you commit them or take them out.
 
 Read the changes with `git -C <path> diff` and `git -C <path> diff --cached`, and read the new files.
@@ -62,9 +68,11 @@ git -C <path> add -- <file> <file>
 If one file holds two changes, stage only some of its parts. Interactive commands such as `git add -p` may not work in your tool. Instead, save the diff of the file to a patch in the temporary folder, outside Atelier, delete from the patch the parts that do not belong, and apply it to the staged files only:
 
 ```bash
-git -C <path> diff -- <file> > <patch>
-git -C <path> apply --cached <patch>
+git -C <path> diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -- <file> > <patch>
+git -C <path> apply --cached --recount <patch>
 ```
+
+You can delete a whole block, from its `@@` line to the next one. Inside a block, delete a `+` line that does not belong. Do not delete such a `-` line: replace its `-` with a space.
 
 Check what is staged before each commit. It must be exactly this change:
 
@@ -72,7 +80,9 @@ Check what is staged before each commit. It must be exactly this change:
 git -C <path> diff --cached
 ```
 
-Write the message to a file in the temporary folder, so that quotes and backticks stay as they are:
+It must also add no secret, such as a key, a token, a password or a URL with credentials, even in a file of the task. If it does, stop and ask.
+
+Write the message to a file in the temporary folder, so that quotes and backticks stay as they are. Give `-F` the full path of the file, written out, not a variable such as `$TMPDIR`: the attribution hook can only read a path like that.
 
 ```bash
 git -C <path> commit -F <message-file>

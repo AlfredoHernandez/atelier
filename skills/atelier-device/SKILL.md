@@ -73,8 +73,10 @@ xcrun simctl bootstatus <udid> -b
 For Android, if no running emulator uses the AVD you picked, start it in the background:
 
 ```bash
-emulator -avd <name>
+nohup emulator -avd <name> > <log> 2>&1 &
 ```
+
+Put `<log>` in the temporary folder, outside Atelier. Without `&`, the command does not return while the emulator runs.
 
 Find its serial with `adb devices` and `emu avd name`. It is ready when this prints `1`:
 

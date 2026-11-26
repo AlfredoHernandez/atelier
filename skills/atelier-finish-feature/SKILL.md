@@ -13,9 +13,9 @@ If a step fails or you cannot continue, stop and explain why. Do not skip a step
 
 Find the repo: a project in the registry, or Atelier itself.
 
-For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo. `default_branch` is in the registry.
+For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo. `<default_branch>` is `default_branch` in the registry.
 
-For Atelier, the test commands are in "Changing Atelier" in its `AGENTS.md`, and there is no format step.
+For Atelier, `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows the default branch, after `origin/`. The test commands are in "Changing Atelier" in its `AGENTS.md`, and there is no format step.
 
 Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
 
@@ -33,7 +33,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If you are on the default branch or on no branch, stop and ask.
 - If the branch has no commits of its own and there are no changes, say so and stop.
 - If the default branch has new commits, say so. Do not merge or rebase without permission.
-- Commit the changes of the task with the `atelier-commit` skill. If there are other changes, say so and leave them out.
+- Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
 ## 3. Format and test
 
@@ -48,7 +48,7 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
 - If a finding needs a choice by the user, such as a change in design or in what the app does, ask.
-- Commit the fixes with `atelier-commit`, and run the tests again.
+- After the fixes, repeat step 3, with the slow tests too, and commit with `atelier-commit`.
 - If the fixes are large, ask for another review of them. If not, say that the fixes were not reviewed again.
 
 ## 5. Write the PR
@@ -59,12 +59,12 @@ Check the text:
 
 - Every claim comes from the diff or from something that ran. Say what did not run, what failed and what was not reviewed.
 - If the project has a PR template, follow it.
-- Use only labels that exist in the repo: `gh label list`. Do not create labels.
+- Use only labels that exist in the repo: `gh label list --limit 500`. Without `--limit` it shows only some. Do not create labels.
 - No attribution text.
 
 ## 6. Push and open the PR
 
-You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels and the base branch, and ask. A request to finish the feature alone is not permission. Rules that ask for more, such as showing the text first, still apply.
+You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels, the base branch and the commits that would be published (`git -C <path> log --oneline origin/<default_branch>..HEAD`), and ask. A request to finish the feature alone is not permission. Rules that ask for more, such as showing the text first, still apply.
 
 First look for an open PR of this branch:
 
@@ -80,10 +80,10 @@ git -C <path> push -u origin <branch>
 
 If the push is rejected, stop and say so.
 
-If there is already a PR, report its URL. Ask before you change its title or body. If there is none, create it, with the body in a file in the temporary folder, outside Atelier:
+If there is already a PR, report its URL. Ask before you change its title or body. If there is none, create it. Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title, backticks or `$` would run as commands.
 
 ```bash
-(cd <path> && gh pr create --base <default_branch> --head <branch> --assignee @me --title "<title>" --body-file <file> --label <label>)
+(cd <path> && gh pr create --base <default_branch> --head <branch> --assignee @me --title "$(cat <title-file>)" --body-file <body-file> --label '<label>')
 ```
 
 Repeat `--label` for each label, and leave it out if none fits.
