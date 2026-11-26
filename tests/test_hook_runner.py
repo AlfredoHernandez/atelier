@@ -59,6 +59,16 @@ class ClaudeRunnerTests(RunnerTestCase):
     def test_asks_for_risky_git(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "ask")
 
+    def test_asks_before_publishing(self):
+        for command in ["git push", "gh pr create --fill"]:
+            with self.subTest(command=command):
+                self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "ask")
+
+    def test_a_forced_push_is_explained_as_losing_work(self):
+        output = self.pre("Bash", {"command": "git push --force"})
+
+        self.assertIn("lose work", output["hookSpecificOutput"]["permissionDecisionReason"])
+
     def test_deny_wins_over_ask(self):
         command = 'git add -A && git commit -m "Made by Claude"'
 
@@ -126,6 +136,10 @@ class CursorRunnerTests(RunnerTestCase):
 
         self.assertEqual(output["permission"], "ask")
         self.assertEqual(output["user_message"], output["agent_message"])
+
+    def test_asks_before_publishing(self):
+        self.assertEqual(self.shell("git push")["permission"], "ask")
+        self.assertEqual(self.shell("gh pr create --fill")["permission"], "ask")
 
     def test_leaves_shell_decisions_to_the_shell_event(self):
         self.assertEqual(self.tool("preToolUse", "Shell", {"command": "git reset --hard", "cwd": ""}), {})

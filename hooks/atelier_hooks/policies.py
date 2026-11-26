@@ -1,6 +1,7 @@
 from .agents_gate import AgentsGate
 from .attribution import check_attribution
 from .git_safety import check_git_safety
+from .publishing import check_publishing
 
 
 def _strictest(decisions):
@@ -10,7 +11,8 @@ def _strictest(decisions):
 
 def evaluate(event, root):
     if event.kind == "shell":
-        return _strictest([check_git_safety(event.command), check_attribution(event.command, event.cwd)])
+        checks = [check_git_safety(event.command), check_publishing(event.command)]
+        return _strictest(checks + [check_attribution(event.command, event.cwd)])
     gate = AgentsGate(root)
     if event.kind == "edit":
         return gate.check_edit(event.path, event.session, event.agent)

@@ -82,7 +82,8 @@ Skills and platform rules ask for a role when they need an agent. "Roles" in [AG
 
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
-- Asks for permission before `git push --force`, `reset --hard`, `clean -f` and `add -A`.
+- Asks for permission before `git reset --hard`, `clean -f`, `add -A` and a forced push.
+- Asks for permission before any `git push` and before `gh pr create`. It asks during a `babysit` run too, so an unattended run cannot push. It does not see every way to publish.
 - Rejects commits with attribution text.
 - Does not let a project's code be edited before its `AGENTS.md` is read.
 

@@ -152,6 +152,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | Hook | What it does | Phase |
 |---|---|---|
 | Safe git | Blocks `push --force`, `reset --hard`, `clean -f` and `git add -A` without permission | 2 |
+| Publishing | Asks for permission before any `git push` and before `gh pr create` | 3 |
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
 | Format | After editing, formats only that file | Later, and only if needed |
