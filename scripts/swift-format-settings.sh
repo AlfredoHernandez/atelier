@@ -9,14 +9,17 @@ require_swiftformat() {
     fail "missing tool 'swiftformat', needed for Swift files. Install it: brew install swiftformat"
 }
 
-project_has() {
-  [ -e "$1" ] || [ -n "$(git ls-files -- ":(glob)**/$1")" ]
+# SwiftFormat reads the excludes of a config file from that file's folder, which here is
+# temporary. On the command line it reads them from the project.
+excluded_paths() {
+  sed -n 's/^--exclude[[:space:]]\{1,\}//p' "$1" | sed 's/[[:space:]]*$//' | paste -sd, -
 }
 
-# The project's own files win over Atelier's. The argument is a folder for temporary files.
+# The files at the project root win over Atelier's. The argument is a folder for temporary files.
 choose_options() {
+  local excluded
   options=()
-  if ! project_has .swiftformat; then
+  if [ ! -e .swiftformat ]; then
     # SwiftFormat takes one config file, so the two are joined.
     cat "$SHARED_SETTINGS/.swiftformat" >"$1/config"
     if [ -f "$LOCAL_CONFIG" ]; then
@@ -24,8 +27,10 @@ choose_options() {
       cat "$LOCAL_CONFIG" >>"$1/config"
     fi
     options+=(--config "$1/config")
+    excluded="$(excluded_paths "$1/config")"
+    [ -z "$excluded" ] || options+=(--exclude "$excluded")
   fi
-  if ! project_has .swift-version; then
+  if [ ! -e .swift-version ]; then
     options+=(--swift-version "$(tr -d '[:space:]' <"$SHARED_SETTINGS/.swift-version")")
   fi
 }

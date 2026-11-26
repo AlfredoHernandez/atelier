@@ -71,6 +71,17 @@ class SwiftHookInstallTests(SwiftHookFixture):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not a cloned repo", result.stderr)
 
+    def test_never_installs_into_the_atelier_repo(self):
+        self.git("init", "-q", str(self.root))
+        (self.root / "repositories/broken/.git").mkdir(parents=True)
+        self.write_registry([self.entry("broken")])
+
+        result = self.run_script("swift-hook.sh", "--install", "broken")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not a cloned repo", result.stderr)
+        self.assertFalse((self.root / ".git/hooks/pre-commit").exists())
+
     def test_works_in_a_folder_with_a_quote_in_its_path(self):
         renamed = self.tmp / "it's here" / "atelier"
         renamed.parent.mkdir()
@@ -195,6 +206,63 @@ class SwiftHookCommitTests(SwiftHookFixture):
         self.assertIn("merge", result.stderr)
         self.assertEqual(self.formatter_calls(), [])
 
+    def test_git_pathspec_options_do_not_change_which_files_are_formatted(self):
+        (self.project / "Sources").mkdir()
+        for option in ["--literal-pathspecs", "--glob-pathspecs", "--icase-pathspecs"]:
+            with self.subTest(option=option):
+                name = "Sources/" + option.strip("-") + ".swift"
+                self.write(name, "let a = 1\n")
+                self.stage(name)
+                command = ["git", option, "-C", str(self.project), "commit", "-q", "-m", "Change"]
+
+                result = subprocess.run(command, env=self.env, capture_output=True, text=True)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.committed(name), "let a = 1\n// formatted")
+
+    def test_commits_a_tracked_file_in_an_ignored_folder(self):
+        (self.project / "Ignored").mkdir()
+        self.write(".gitignore", "Ignored/\n")
+        self.write("Ignored/I.swift", "let a = 1\n")
+        self.git("-C", str(self.project), "add", "-f", ".gitignore", "Ignored/I.swift")
+
+        result = self.commit()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.committed("Ignored/I.swift"), "let a = 1\n// formatted")
+
+    def test_a_failed_format_leaves_the_files_as_they_were(self):
+        self.add_formatter('#!/bin/sh\necho changed >>./A.swift\nexit 1\n')
+        self.write("A.swift", "let a = 1\n")
+        self.stage("A.swift")
+
+        result = self.commit()
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.project / "A.swift").read_text(), "let a = 1\n")
+        self.assertEqual(self.status(), "A  A.swift")
+
+    def test_a_failed_format_with_commit_all_keeps_the_uncommitted_changes(self):
+        self.write("A.swift", "let a = 1\n")
+        self.commit_all()
+        self.write("A.swift", "let a = 2\n")
+        self.add_formatter('#!/bin/sh\necho changed >>./A.swift\nexit 1\n')
+
+        result = self.commit("-a")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.project / "A.swift").read_text(), "let a = 2\n")
+
+    def test_the_lint_of_a_partial_file_does_not_print_its_content(self):
+        self.add_formatter("#!/bin/sh\ncat\n")
+        self.write("A.swift", "let secret = 1\n")
+        self.stage("A.swift")
+        self.write("A.swift", "let secret = 2\n")
+
+        result = self.commit()
+
+        self.assertNotIn("let secret", result.stdout + result.stderr)
+
     def test_skips_links(self):
         (self.tmp / "outside.swift").write_text("let a = 1\n")
         (self.project / "Link.swift").symlink_to(self.tmp / "outside.swift")
@@ -228,7 +296,7 @@ class SwiftHookCommitTests(SwiftHookFixture):
         result = self.commit_all()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("SwiftFormat failed", result.stderr)
+        self.assertIn("could not format", result.stderr)
 
 
 class SwiftHookSettingsTests(SwiftHookFixture):
@@ -265,13 +333,22 @@ class SwiftHookSettingsTests(SwiftHookFixture):
 
         self.assertNotIn("--config", self.only_call()["arguments"])
 
-    def test_a_nested_project_config_also_wins(self):
+    def test_only_the_files_at_the_project_root_replace_the_atelier_settings(self):
         (self.project / "Package").mkdir()
         self.write("Package/.swiftformat", "--indent 2\n")
+        self.write("Package/.swift-version", "5.0\n")
 
         self.commit_all()
 
-        self.assertNotIn("--config", self.only_call()["arguments"])
+        self.assertIn("--config", self.only_call()["arguments"])
+        self.assertIn("--swift-version " + SHARED_VERSION, self.only_call()["arguments"])
+
+    def test_excludes_in_the_settings_are_relative_to_the_project(self):
+        (self.root / "config/swift.local.swiftformat").write_text("--exclude Generated,Pods\n--exclude  **/*.pb.swift\n")
+
+        self.commit_all()
+
+        self.assertIn("--exclude Generated,Pods,**/*.pb.swift", self.only_call()["arguments"])
 
     def test_the_project_swift_version_wins(self):
         self.write(".swift-version", "5.9\n")

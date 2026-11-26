@@ -13,8 +13,9 @@ project_folder() {
   path="$(jq -r --arg name "$1" '.repositories[] | select(.name == $name) | .path' "$REGISTRY")"
   [ -n "$path" ] && is_valid_name "$1" && [ "$path" = "repositories/$1" ] ||
     fail "'$1' is not in the registry"
-  # Without its own .git, git would act on the Atelier repo.
-  [ -e "$ATELIER_ROOT/$path/.git" ] || fail "$path is not a cloned repo"
+  # Without a valid .git of its own, git would act on the Atelier repo.
+  [ "$(git -C "$ATELIER_ROOT/$path" rev-parse --show-toplevel 2>/dev/null)" = "$ATELIER_ROOT/$path" ] ||
+    fail "$path is not a cloned repo"
   echo "$ATELIER_ROOT/$path"
 }
 
