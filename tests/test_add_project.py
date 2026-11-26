@@ -142,7 +142,7 @@ class AddProjectTests(WorkspaceTestCase):
                 result = self.add(*args)
 
                 self.assertEqual(result.returncode, 2)
-                self.assertIn("Uso:", result.stderr)
+                self.assertIn("Usage:", result.stderr)
 
 
 if __name__ == "__main__":

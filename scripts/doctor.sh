@@ -32,7 +32,7 @@ check_hook_configs
 check_hook_runner
 
 if [ "$errors" -gt 0 ]; then
-  echo "Problemas encontrados: $errors" >&2
+  echo "Problems found: $errors" >&2
   exit 1
 fi
-echo "Todo bien"
+echo "All good"

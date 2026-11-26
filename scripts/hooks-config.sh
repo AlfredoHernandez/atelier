@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-# Cada línea: "<archivo de la herramienta> <plantilla>"
+# Each line: "<tool config file> <template>"
 hook_configs() {
   echo ".claude/settings.json config/hooks/claude-settings.template.json"
   echo ".cursor/hooks.json config/hooks/cursor-hooks.template.json"
@@ -12,7 +12,7 @@ is_safe_hook_root() {
   esac
 }
 
-# Si Atelier cambia de carpeta no debe fallar con el código 2, que bloquea la herramienta.
+# If Atelier moves, this must not fail with exit code 2, which blocks the tool.
 hook_command() {
   local script="$ATELIER_ROOT/hooks/run.py"
   printf "test ! -f '%s' || python3 '%s'" "$script" "$script"

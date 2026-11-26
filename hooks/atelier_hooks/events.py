@@ -1,4 +1,4 @@
-"""Traduce los datos de cada herramienta a un evento común y la decisión de vuelta."""
+"""Translates each tool's payload into a common event, and the decision back."""
 
 import json
 import os
@@ -61,7 +61,7 @@ class CursorAdapter:
         roots = payload.get("workspace_roots") or [""]
         cwd = payload.get("cwd") or roots[0]
         context = {"session": payload.get("session_id") or payload.get("conversation_id", "")}
-        # Los comandos llegan también como preToolUse, donde Cursor no aplica "ask".
+        # Commands also arrive as preToolUse, where Cursor does not apply "ask".
         if name == "beforeShellExecution":
             return Event("shell", cwd=cwd, command=payload.get("command", ""), **context)
         if name == "preToolUse" and tool in self.EDIT_TOOLS:
@@ -75,7 +75,7 @@ class CursorAdapter:
     def render(self, decision):
         if decision is None:
             return "{}"
-        # El CLI muestra al agente `user_message`, así que el motivo va en los dos.
+        # The CLI shows `user_message` to the agent, so the reason goes in both.
         return json.dumps(
             {
                 "permission": decision.action,

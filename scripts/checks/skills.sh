@@ -11,15 +11,15 @@ check_skill() {
   skill="$folder/SKILL.md"
   label="skills/$(basename "$folder")"
   if [ ! -f "$skill" ]; then
-    report "$label no tiene SKILL.md"
+    report "$label has no SKILL.md"
     return
   fi
   [ "$(frontmatter_value "$skill" name)" = "$(basename "$folder")" ] ||
-    report "$label: 'name' debe ser igual al nombre de la carpeta"
+    report "$label: 'name' must match the folder name"
   [ -n "$(frontmatter_value "$skill" description)" ] ||
-    report "$label: falta 'description'"
+    report "$label: 'description' is missing"
   while IFS= read -r target; do
-    [ -e "$folder/$target" ] || report "$label: el enlace '$target' no existe"
+    [ -e "$folder/$target" ] || report "$label: the link '$target' does not exist"
   done < <(relative_links_of "$skill")
 }
 

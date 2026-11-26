@@ -4,7 +4,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 usage() {
-  echo "Uso: add-project.sh <remote> [--name <nombre>]" >&2
+  echo "Usage: add-project.sh <remote> [--name <name>]" >&2
   exit 2
 }
 
@@ -27,7 +27,7 @@ parse_arguments() {
     esac
   done
   [ -n "$remote" ] || usage
-  # git guarda como origin la ruta que recibe; una relativa solo vale desde esta carpeta.
+  # git stores the path it receives as origin; a relative one only works from this folder.
   if [ -d "$remote" ]; then
     remote="$(cd "$remote" && pwd -P)"
   fi
@@ -37,15 +37,15 @@ parse_arguments() {
 }
 
 check_can_add() {
-  is_valid_name "$name" || fail "nombre no válido: '$name'"
-  [ -f "$REGISTRY" ] || fail "no existe el registro; ejecuta ./setup.sh"
-  is_valid_registry "$REGISTRY" || fail "el registro no es válido: $REGISTRY"
+  is_valid_name "$name" || fail "invalid name: '$name'"
+  [ -f "$REGISTRY" ] || fail "the registry does not exist; run ./setup.sh"
+  is_valid_registry "$REGISTRY" || fail "the registry is not valid: $REGISTRY"
   if jq -e --arg name "$name" --arg remote "$remote" \
     'any(.repositories[]; .name == $name or .remote == $remote)' "$REGISTRY" >/dev/null; then
-    fail "ya hay un proyecto con ese nombre o ese remote en el registro"
+    fail "the registry already has a project with that name or remote"
   fi
   if [ -e "$destination" ] || [ -L "$destination" ]; then
-    fail "ya existe $destination; no se sobrescribe"
+    fail "$destination already exists; not overwriting it"
   fi
 }
 
@@ -74,10 +74,10 @@ destination="$ATELIER_ROOT/repositories/$name"
 check_can_add
 
 mkdir -p "$ATELIER_ROOT/repositories"
-git clone --quiet -- "$remote" "$destination" || fail "no se pudo clonar '$remote'"
+git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'"
 register "$(default_branch_of "$destination")"
 
-echo "Proyecto '$name' clonado y registrado en repositories/$name"
+echo "Project '$name' cloned and registered in repositories/$name"
 if [ ! -f "$destination/AGENTS.md" ]; then
-  warn "el proyecto no tiene AGENTS.md; créalo antes de editar código"
+  warn "the project has no AGENTS.md; create it before editing code"
 fi

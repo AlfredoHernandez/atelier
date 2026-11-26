@@ -11,11 +11,11 @@ create_local_folders() {
 
 create_registry() {
   if [ -e "$REGISTRY" ] || [ -L "$REGISTRY" ]; then
-    echo "El registro ya existe; no se cambia"
+    echo "The registry already exists; leaving it unchanged"
     return
   fi
   cp "$ATELIER_ROOT/config/repositories.template.json" "$REGISTRY"
-  echo "Registro creado: config/repositories.local.json"
+  echo "Registry created: config/repositories.local.json"
 }
 
 create_link() {
@@ -24,30 +24,30 @@ create_link() {
     return
   fi
   if [ -e "$link" ] || [ -L "$link" ]; then
-    warn "$1 ya existe y no es el enlace esperado; no se sobrescribe"
+    warn "$1 already exists and is not the expected link; not overwriting it"
     return
   fi
   mkdir -p "$(dirname "$link")"
   ln -s "$target" "$link"
-  echo "Enlace creado: $1"
+  echo "Link created: $1"
 }
 
 install_hooks() {
   local file="$ATELIER_ROOT/$1" template="$2"
   if [ -e "$file" ] || [ -L "$file" ]; then
     has_hook_config "$1" "$template" ||
-      warn "$1 ya existe sin los hooks de Atelier; no se sobrescribe. Agrégalos desde $template"
+      warn "$1 already exists without the Atelier hooks; not overwriting it. Add them from $template"
     return
   fi
   mkdir -p "$(dirname "$file")"
   render_hook_config "$template" >"$file"
-  echo "Hooks instalados: $1"
+  echo "Hooks installed: $1"
 }
 
 require_tool git
 require_tool jq
 require_tool python3
-is_safe_hook_root || fail "la ruta de Atelier no puede tener comillas, \\ ni \$"
+is_safe_hook_root || fail "the Atelier path cannot contain quotes, \\ or \$"
 create_local_folders
 create_registry
 while read -r link target; do
@@ -57,4 +57,4 @@ while read -r file template; do
   install_hooks "$file" "$template"
 done < <(hook_configs)
 
-echo "Listo. Revisa el workspace con ./scripts/doctor.sh"
+echo "Done. Check the workspace with ./scripts/doctor.sh"

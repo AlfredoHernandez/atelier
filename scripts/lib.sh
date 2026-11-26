@@ -9,11 +9,11 @@ fail() {
 }
 
 warn() {
-  printf 'aviso: %s\n' "$*" >&2
+  printf 'warning: %s\n' "$*" >&2
 }
 
 require_tool() {
-  command -v "$1" >/dev/null 2>&1 || fail "falta la herramienta '$1'"
+  command -v "$1" >/dev/null 2>&1 || fail "missing tool '$1'"
 }
 
 is_valid_name() {
