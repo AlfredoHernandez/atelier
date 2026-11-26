@@ -10,5 +10,5 @@ paths:
 # Kotlin
 
 - Build and test with the commands in the project's `AGENTS.md`.
-- For tests, use the `kotlin-testing` agent if it is available.
+- For tests, use the `kotlin-testing` role. "Roles" in Atelier's `AGENTS.md` says how to find it.
 - Format only the files you changed.

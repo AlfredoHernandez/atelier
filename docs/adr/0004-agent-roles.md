@@ -1,8 +1,8 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, partly built (steps 1 to 4 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
+Date: 2026-11-25. Status: accepted, partly built (steps 1 to 5 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
 
-Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that the agents are now in `agents/`, are linked and can be installed.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. The plan's section 5 now describes this decision.
 
 ## Context
 
@@ -41,7 +41,8 @@ The user wants these agents in every project too, without a second copy that wou
 
 ### Roles
 
-- Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
+- Skills and rules ask for a **role**, such as `code-review`, not for a specific agent.
+- Atelier's agents are not edited, so one that hands work to another still names that agent. A user's rules files may name agents too. `AGENTS.md` asks to treat such a name as the role. Otherwise a rule written before roles would skip the user's replacement.
 - The default for a role is Atelier's agent with the same name. Inside Atelier, its file wins over a user's agent with that name. A test requires one agent for each role, and no agent without a role.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
@@ -57,10 +58,11 @@ The user wants these agents in every project too, without a second copy that wou
 ### Resolution
 
 - Whoever calls a role resolves it. An agent that cannot call another one names the role in its report, and its caller resolves it.
-- Read `config/roles.local.json`. If the file or the entry is missing, use the agent with the role's name. If the file is not valid JSON, stop and say so.
-- If an agent and a skill share the replacement's name, ask.
-- A replacement that is a skill runs in the caller's context. A review done that way is not independent.
-- These instructions are written once, in `AGENTS.md`. Skills and agents only name the role.
+- Read `config/roles.local.json`. If the file or the entry is missing, use the agent with the role's name. If the file is not valid JSON, has no `roles` object or lists an unknown role, stop and say so: a typo must not end in the default.
+- If an agent and a skill share the replacement's name, ask. If the replacement cannot be found, say so and ask: another agent is never used in silence.
+- The caller passes the called agent the rules that apply to its job, such as the limits of its role ("Contracts") and the commit format.
+- A replacement that is a skill runs in the caller's context. So does one of Atelier's agents when the tool does not offer it and the caller follows its file. A review done either way is not independent.
+- These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
 ### Contracts
 
@@ -88,7 +90,7 @@ No role pushes without the user's permission. For `babysit`, the user's request 
 - Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are in "Working rules" in `AGENTS.md`, which both tools load. They are defaults. Committing without asking is one of them.
 - A user changes or adds rules in `config/rules.local.md`, which git ignores. `CLAUDE.md` imports it, besides `AGENTS.md`, because asking Claude Code to read it was not enough. This changes "`CLAUDE.md` only imports `AGENTS.md`" from ADR 0002. The roles file does not do this: it only chooses who does a job. A file with fixed options was discarded, because it could only change what Atelier had foreseen.
 - When rules disagree, the first one wins: the chat, the `AGENTS.md` of the project in `repositories/`, `config/rules.local.md`, the user's global rules, Atelier's defaults. A project's file can add a permission rule, such as asking before a commit, but never removes one. The rest of Atelier's `AGENTS.md` is not a default. No rules file changes the hooks. The agent is asked to follow this order; nothing enforces it.
-- Rules about PR labels and branch cleanup, simulators, and releases go in the `finish-feature`, `device` and `release` skills. Atelier does not have them until each skill exists.
+- Rules about PR labels and branch cleanup, simulators, and releases go in the `atelier-finish-feature`, `atelier-device` and `atelier-release` skills. Atelier does not have them until each skill exists.
 - Personal preferences (for example reply language or tool choices) stay in the user's own global rules. They are not copied.
 - A user may already have some of the shared rules in their global rules. Then that rule is written twice.
 
@@ -147,11 +149,26 @@ The 13 agents through the project links, listing only:
 
 The install, with a throwaway home folder and the 13 agents: it linked 12 and left the one file that was already there, `doctor.sh` reported a link replaced by a copy, and undo removed only the links. No tool was run against that folder.
 
+Roles and skill names, with the same two versions. Claude Code ran with the `haiku` model. Each tool was asked who would write Swift tests, and told not to call any agent. One run per case, with the final text of `AGENTS.md`.
+
+| `config/roles.local.json` | Claude Code | Cursor CLI |
+|---|---|---|
+| Missing | `swift-testing` | `swift-testing` |
+| Replaces it with an agent that exists | The replacement | The replacement |
+| Replaces it with a name that does not exist | Stops and asks | Stops and does not use the default. It does not say it would ask |
+| Not valid JSON | Stops | **Fails:** does not stop or say the file is broken, and offers the default |
+
+- So in Cursor a broken roles file may be ignored. `doctor.sh` reports it.
+- Earlier versions of the text, one run each: the Cursor CLI offered the default when the replacement did not exist.
+- Not tested: valid JSON with a wrong shape or an unknown role.
+- Cursor CLI listed the four skills with their new names. So did a Claude Code session in Atelier.
+- No role was called to do a real job.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
 - Agents are linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills.
-- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. When step 5 writes how to call a role, the caller passes those rules.
+- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. That is why `AGENTS.md` asks the caller to pass those rules.
 - A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
 - Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.
@@ -165,4 +182,4 @@ The install, with a throwaway home folder and the 13 agents: it linked 12 and le
 3. Write the shared rules in Atelier.
 4. Check and bring the agents, unchanged. Then add the install in the home folder.
 5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new skill names.
-6. Create `commit`, `finish-feature` and `device`.
+6. Create `atelier-commit`, `atelier-finish-feature` and `atelier-device`.

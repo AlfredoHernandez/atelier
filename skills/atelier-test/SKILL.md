@@ -1,5 +1,5 @@
 ---
-name: test
+name: atelier-test
 description: Runs the tests of a project in the Atelier registry with the commands in its AGENTS.md. Fast ones first; slow ones only before the PR. Use it when the user asks to run tests or to check that something still works.
 ---
 
@@ -39,7 +39,7 @@ There may be one summary per test framework. Check them all: in `xcodebuild`, "E
 
 ## 4. If something fails
 
-- Tell a compile error apart from a failing test. For the first, fix it as step 3 of the `build` skill says, but check it with the same test command: `Build` may not compile the tests.
+- Tell a compile error apart from a failing test. For the first, fix it as step 3 of the `atelier-build` skill says, but check it with the same test command: `Build` may not compile the tests.
 - Read the message and the test before changing code.
 - Do not change, disable or delete a test just to make it pass. If you think the test is wrong, explain why and ask.
 - If a test sometimes passes and sometimes fails, say so. Do not keep rerunning it until it passes.

@@ -61,20 +61,14 @@ The platform and the commands do **not** go here. They go in each project's `AGE
 - Before editing a project, the agent reads its `AGENTS.md`. Do not count on it loading by itself from the Atelier root.
 - A project's own skills, hooks and settings may not load in a session opened at the root. **To be verified** in Claude Code and in Cursor.
 
-## 5. Do not duplicate what you already have
+## 5. Agents and roles
 
-[ADR 0004](adr/0004-agent-roles.md) changes what this section and section 9 say about agents and global rules: agents and the shared rules will move into Atelier.
+Changed by [ADR 0004](adr/0004-agent-roles.md), which also changes what section 9 says about global rules. The first plan left the agents in the user folder.
 
-On this machine, Claude Code already offers these agents: `code-review`, `git-commit-messages`, `pr-description`, `release-notes`, `design-patterns`, `babysit`, `swift-testing`, `swift-tdd-architect`, `swift-test-doubles-architect`, `swift-docs`, `kotlin-testing`, `kotlin-tdd-architect` and `kotlin-test-doubles-architect`.
-
-You also have global rules in `~/.claude/CLAUDE.md` (commits, PRs, releases, simulators, quality and TDD).
-
-Therefore:
-- New skills **call** those agents. They do not repeat their content.
-- In v1, the agents and global rules **stay where they are**. Claude Code uses them inside and outside Atelier.
-- Atelier's `AGENTS.md` only adds what is specific to the workspace. It does not copy the global rules.
-- **To be verified:** which agents and global rules Cursor sees. If some are missing, decide in phase 1 how to share them without copying them.
-- Some skills visible today come from plugins or other repos. Check that the ones in section 7 do not repeat names.
+- Atelier ships its own agents in `agents/`. Installing them for all projects is optional.
+- Skills and rules ask for a **role**, not for a specific agent, so each user can choose their own agent or skill. New skills do not repeat the content of an agent.
+- The rules that every user needs are in "Working rules" in `AGENTS.md`. Users change them in `config/rules.local.md`. Personal preferences stay in the user's own global rules.
+- Some skills visible on a machine come from plugins or other repos. Atelier's skills use the `atelier-` prefix so that names do not repeat.
 
 ## 6. Proposed structure
 
@@ -82,12 +76,15 @@ Therefore:
 atelier/
   README.md
   AGENTS.md            workspace rules (single source)
-  CLAUDE.md            adapter: only imports AGENTS.md
+  CLAUDE.md            adapter: imports AGENTS.md and the local rules
   setup.sh             local setup and hook installation; safe to run again
-  skills/<name>/SKILL.md
+  skills/atelier-<name>/SKILL.md
   .claude/skills  ->   ../skills
   .cursor/skills  ->   ../skills
-  rules/               platform rules: swift, kotlin, comments
+  agents/              one agent per role
+  .claude/agents  ->   ../agents
+  .cursor/agents  ->   ../agents
+  rules/               platform rules: swift, kotlin
   hooks/
   config/
     workspace.template.json
@@ -125,26 +122,26 @@ Each project declares its own values. This keeps the skills generic.
 
 | Skill | What it does | Uses |
 |---|---|---|
-| `start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description | git, Linear optional |
-| `commit` | Atomic commits (one logical change per commit) | `git-commit-messages` agent |
-| `build` | Builds and fixes errors | `xcodebuild` or Gradle |
-| `test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
-| `format` | Formats only the changed files | swiftformat, ktlint |
-| `finish-feature` | Tests, review, push with your permission and PR | `code-review`, `pr-description`, `gh` |
-| `device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `android` CLI |
+| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description | git, Linear optional |
+| `atelier-commit` | Atomic commits (one logical change per commit) | `git-commit-messages` role |
+| `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
+| `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
+| `atelier-format` | Formats only the changed files | swiftformat, ktlint |
+| `atelier-finish-feature` | Tests, review, push with your permission and PR | `code-review` and `pr-description` roles, `gh` |
+| `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `android` CLI |
 
 ### Version 2 (once v1 works)
 
 | Skill | What it does |
 |---|---|
-| `release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store |
-| `ci-check` | Reads failures from GitHub Actions and Xcode Cloud. How to read Xcode Cloud is still to be defined |
-| `record-demo` | Screenshots and video with a simulator or emulator and ffmpeg |
-| `verify-feature` | Walks through a feature and writes a pass or fail report |
-| `figma-screen` | SwiftUI or Compose screen from Figma. Optional |
-| `firebase` | Remote config and Crashlytics |
+| `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store |
+| `atelier-ci-check` | Reads failures from GitHub Actions and Xcode Cloud. How to read Xcode Cloud is still to be defined |
+| `atelier-record-demo` | Screenshots and video with a simulator or emulator and ffmpeg |
+| `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
+| `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional |
+| `atelier-firebase` | Remote config and Crashlytics |
 
-To clean up branches or review PRs, use your rules and the `babysit` agent first. Do not create a skill yet.
+To clean up branches or review PRs, use your rules and the `babysit` role first. Do not create a skill yet.
 
 Adding a project is a script (`add-project.sh`), not a skill.
 
@@ -168,7 +165,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 ## 9. Memory
 
 - **Knowledge:** in Atelier's `memories/knowledge/<project>/`. Git ignores it, so it needs a separate backup. If a note helps anyone who opens the project, it goes in the project's `docs/`.
-- **Your preferences:** the general ones stay in your global configuration. The workspace ones go in Atelier's `AGENTS.md`.
+- **Your preferences:** the general ones stay in your global configuration. The workspace ones go in `config/rules.local.md`.
 - **Per-ticket notes and journal:** not in v1. They are added if you miss them.
 - Session startup must be short. Target: Atelier's `AGENTS.md` under 100 lines.
 
@@ -197,7 +194,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | 0 | Create the repo | New repo with README, `.gitignore` and the first ADR (option B) |
 | 1 | `AGENTS.md`, adapters, `setup.sh`, registry, `add-project.sh`, `doctor.sh` | Claude Code and Cursor load the rules, and a test project is cloned and registered |
 | 2 | Three hooks with tests | The tests pass and each hook blocks a real case in both tools |
-| 3 | v1 skills on iOS | A real feature goes from `start-task` to the PR |
+| 3 | v1 skills on iOS | A real feature goes from `atelier-start-task` to the PR |
 | 4 | Android and KMP support | The same on an Android project and on a KMP one |
 | 5 | v2 and optional skills | Each one was used on a real task |
 
