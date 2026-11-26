@@ -20,6 +20,11 @@ class DoctorAgentsTests(test_doctor.DoctorFixture):
 
         self.assertEqual(self.assert_healthy().stderr, "")
 
+    def test_accepts_the_agents_in_this_repository(self):
+        self.install("agents")
+
+        self.assertEqual(self.assert_healthy().stderr, "")
+
     def test_reports_a_name_that_differs_from_the_file_name(self):
         self.define(AGENT.replace("name: atelier-commit-message", "name: other"))
 

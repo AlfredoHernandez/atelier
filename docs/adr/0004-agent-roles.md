@@ -1,6 +1,6 @@
 # 0004. Atelier ships its own agents, chosen by role
 
-Date: 2026-11-25. Status: accepted, partly built (steps 1 to 3 of "Order of work"). Tool behavior comes from the docs, except what "Verified" lists.
+Date: 2026-11-25. Status: accepted, partly built (steps 1 to 3 of "Order of work", and step 4 in progress). Tool behavior comes from the docs, except what "Verified" lists.
 
 Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works.
 
@@ -131,6 +131,11 @@ Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI versi
 - The Cursor app version was not recorded. Its list is what its agent answered.
 - Again, only listing was tested.
 
+`atelier-commit-message` through the project links, run once in Claude Code and once in the Cursor CLI on a throwaway repository with two unrelated changes:
+
+- Both proposed two commits, and the repository did not change.
+- The Cursor CLI said the agent did not start with `model: haiku`, and that it ran with another model. This is what its agent reported.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
@@ -139,6 +144,7 @@ Links in the home folder, with Claude Code 2.1.332 and the same Cursor CLI versi
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules must point to Atelier's rules and the project's `AGENTS.md`.
 - Some agents save memory in the home folder (`memory: user`). In Atelier each one either has no memory or uses `memory: local`, in a folder that git ignores. Old memory is not moved.
 - A replacement from the home folder may not be offered by the Cursor CLI.
+- A `model` that only Claude Code knows may not start in Cursor. Check it for each agent.
 
 ## Order of work
 
