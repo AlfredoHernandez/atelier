@@ -38,7 +38,7 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 ## Agents
 
-Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. The ones that are not here yet live in `~/.claude/agents/`. If a workflow asks for an agent and your tool does not offer it, read `agents/<name>.md`, or else `~/.claude/agents/<name>.md`, and follow its instructions.
+Atelier's agents are in `agents/`. They come in unchanged from their author: edit one only if the user asks. If a workflow asks for an agent and your tool does not offer it, read `agents/<name>.md` and follow its instructions.
 
 ## Map
 

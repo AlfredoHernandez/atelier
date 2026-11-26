@@ -2,7 +2,7 @@
 
 Date: 2026-11-25. Status: accepted, partly built (steps 1 to 3 of "Order of work", and step 4 in progress). Tool behavior comes from the docs, except what "Verified" lists.
 
-Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that agents are already coming into `agents/` and are linked.
+Replaces the "Agents" and "Global rules" decisions in [ADR 0002](0002-sharing-rules.md), and what sections 5 and 9 of the [plan](../plan.md) say about agents and global rules. Until it is built, those still describe how Atelier works, except that the agents are now in `agents/` and are linked.
 
 ## Context
 
@@ -12,7 +12,7 @@ Atelier should be useful to anyone. Today it depends on agents in `~/.claude/age
 
 ### Source
 
-- The author's agents move into Atelier, in `agents/`, one at a time. Atelier's copy is the source of truth.
+- The author's agents move into Atelier, in `agents/`. Atelier's copy is the source of truth. Bringing them one at a time, to review and edit each, was dropped once they were to come in unchanged.
 - Each file comes in exactly as the author has it: same file name, same content. Atelier does not edit it. A change is made only when the author asks for it.
 - Each one is checked before it comes in: no personal, employer or client data, and the author can publish it. Content that cannot be redistributed is not copied; Atelier explains how to install it.
 - Atelier's scripts change nothing in the user's home folder, with one exception: the links below, only when the user accepts them. They never touch agent memory. An agent with `memory: user` still writes its own notes there (see "Consequences").
@@ -40,7 +40,7 @@ The user wants these agents in every project too, without a second copy that wou
 ### Roles
 
 - Skills and agents ask for a **role**, such as `code-review`, not for a specific agent. This also covers agents that hand work to another agent.
-- The default for a role is the agent with the same name. When Atelier has it, its file wins over a user's. Until Atelier has it, it is any agent with that name that the tool offers. `doctor.sh` does not check a default, and such an agent may not respect the contract.
+- The default for a role is Atelier's agent with the same name. Inside Atelier, its file wins over a user's agent with that name. A test requires an agent for every role.
 - A local file ignored by git, `config/roles.local.json`, holds only the user's replacements:
 
 ```json
@@ -138,6 +138,11 @@ An edited version of `git-commit-messages`, later replaced by the original file,
 - Both proposed two commits, and the repository did not change. The original has the same model and tools. It has not been run through these links.
 - The Cursor CLI said the agent did not start with `model: haiku`, and that it ran with another model. This is what its agent reported.
 
+The 13 agents through the project links, listing only:
+
+- Claude Code 2.1.332, with user settings off (`--setting-sources project,local`): it listed the 13 in Atelier, and none of them in an empty folder.
+- Cursor CLI 2026.11.22: it listed the 13 in Atelier. It does not list home agents, so they come from the links.
+
 ## Consequences
 
 - The skills are renamed, so the way to call them changes.
@@ -147,13 +152,13 @@ An edited version of `git-commit-messages`, later replaced by the original file,
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
 - Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.
 - A replacement from the home folder may not be offered by the Cursor CLI.
-- A `model` that only Claude Code knows may not start in Cursor. Check it for each agent.
+- A `model` that only Claude Code knows may not start in Cursor. The agents keep theirs.
 
 ## Order of work
 
 1. This ADR.
 2. Roles file, `setup.sh --choose` and `doctor.sh` checks. Test the links in both tools.
 3. Write the shared rules in Atelier.
-4. Check and bring the agents, unchanged. Then add the install in the home folder.
+4. Check and bring the agents, unchanged (done). Then add the install in the home folder.
 5. Change the skills, the platform rules, `AGENTS.md`, the README and the plan to use roles and the new skill names.
 6. Create `commit`, `finish-feature` and `device`.
