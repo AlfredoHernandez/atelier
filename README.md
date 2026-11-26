@@ -6,10 +6,12 @@ Status: phase 3 in progress. It has rules, scripts, hooks and the first skills.
 
 ## Skills
 
-- `start-task`: picks a project from the registry, reads its `AGENTS.md`, updates the default branch and creates the task branch.
-- `build`: builds a project and fixes compile errors.
-- `test`: runs the fast tests first. The slow ones, only before the PR.
-- `format`: formats only the changed files.
+- `atelier-start-task`: picks a project from the registry, reads its `AGENTS.md`, updates the default branch and creates the task branch.
+- `atelier-build`: builds a project and fixes compile errors.
+- `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
+- `atelier-format`: formats only the changed files.
+
+The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
 
 Each project's commands come from its `AGENTS.md`.
 
