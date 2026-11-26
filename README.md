@@ -49,7 +49,7 @@ Atelier's rules and hooks load in sessions opened at its root. This script opens
 | Name | Opens | Needs |
 |---|---|---|
 | `claude` | Claude Code in the terminal | The `claude` command |
-| `claude-desktop` | The Claude desktop app | Claude Code 2.1.285 or later, signed in with a Claude subscription. It runs [`claude --desktop`](https://code.claude.com/docs/en/cli-reference) |
+| `claude-desktop` | A new session in the Claude desktop app | macOS and the [Claude desktop app](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link). The app asks you to confirm the folder |
 | `cursor` | The Cursor app | The `cursor` command. In the app, run "Shell Command: Install 'cursor' command" |
 | `cursor-agent` | Cursor in the terminal | The `cursor-agent` command |
 

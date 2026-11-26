@@ -21,7 +21,7 @@ usage="usage: atelier [${OPENERS// /|}]"
 install_hint() {
   case "$1" in
   claude) echo "Install Claude Code" ;;
-  claude-desktop) echo "Install Claude Code 2.1.285 or later" ;;
+  claude-desktop) echo "This opener works only on macOS" ;;
   cursor) echo "Install the Cursor app, then run \"Shell Command: Install 'cursor' command\" from its command palette" ;;
   cursor-agent) echo "Install the Cursor CLI" ;;
   esac
@@ -38,15 +38,28 @@ launch() {
   exec "$@"
 }
 
+desktop_link() {
+  local folder
+  folder="$(jq -rn --arg folder "$ATELIER_ROOT" '$folder | @uri')"
+  echo "claude://code/new?folder=$folder"
+}
+
+# `claude --desktop` did not open a session in this folder, so use the app's link.
+open_desktop_app() {
+  require_opener claude-desktop open
+  require_tool jq
+  open "$(desktop_link)" || fail "could not open the Claude desktop app. Check that it is installed"
+}
+
 open_atelier() {
-  if [ "$1" = cursor ]; then
-    launch "$1" cursor "$ATELIER_ROOT"
-  fi
-  cd "$ATELIER_ROOT"
-  if [ "$1" = claude-desktop ]; then
-    launch "$1" claude --desktop
-  fi
-  launch "$1" "$1"
+  case "$1" in
+  claude-desktop) open_desktop_app ;;
+  cursor) launch "$1" cursor "$ATELIER_ROOT" ;;
+  *)
+    cd "$ATELIER_ROOT"
+    launch "$1" "$1"
+    ;;
+  esac
 }
 
 if [ "$#" -eq 0 ]; then

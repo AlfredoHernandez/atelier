@@ -13,7 +13,7 @@ Atelier's rules and hooks load in sessions opened at its root. Opening one meant
 - With a name, it opens that one. Without a name, it opens the favorite.
 - `setup.sh` asks for the favorite in a terminal when there is none. `./setup.sh --favorite [name]` changes it. It is saved in `config/open.local.json`, which git ignores.
 - There is no default favorite. Without one, the script says how to choose it.
-- `claude-desktop` runs `claude --desktop` in the Atelier root.
+- `claude-desktop` opens the link `claude://code/new?folder=<Atelier root>` with the macOS `open` command. The folder is URL-encoded with `jq`.
 - The script adds no other options to the tools, such as `--trust` or `--force`. Extra arguments are an error.
 
 The short command `atelier` is optional, because it changes the user's home folder.
@@ -26,7 +26,7 @@ The short command `atelier` is optional, because it changes the user's home fold
 ## Discarded
 
 - An alias in `~/.zshrc`: `setup.sh` would edit a user file, and it works only in zsh.
-- A `claude://code/new?folder=` link to open the desktop app: Claude's help says it always asks to confirm the folder, and the path must be URL-encoded.
+- `claude --desktop`, for `claude-desktop`: in a trial on 2026-11-26 with Claude Code 2.1.332, it did not open a session in the Atelier folder. The cause is not known.
 - Only printing a line to copy: more manual work, and nothing to test or undo.
 - A command named `ide`: it was considered, and `atelier` says what it opens.
 
@@ -34,6 +34,6 @@ The short command `atelier` is optional, because it changes the user's home fold
 
 - The link has a fixed path. If you move the Atelier folder, it breaks. Delete `~/.local/bin/atelier` and install again.
 - `doctor.sh` does not check the link or the favorite.
-- `claude-desktop` depends on what `claude --desktop` supports. Its documentation asks for Claude Code 2.1.285 or later on macOS or x64 Windows, with a Claude subscription, not an API key. The script does not check this. This repo's tests use a fake `claude`.
+- `claude-desktop` works only on macOS. Claude's [help](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link) says the app always asks to confirm a folder that comes from a link. It does not show how to use the link from a terminal. Using it with `open` worked in a trial on 2026-11-26. This repo's tests use a fake `open`.
 - The `cursor` opener needs Cursor's `cursor` shell command.
 - It does not choose the folder of the Claude or Cursor desktop sessions that are already open.

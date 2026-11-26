@@ -2,12 +2,13 @@ import os
 import shutil
 import subprocess
 import unittest
+from urllib.parse import quote
 
 from support import WorkspaceTestCase
 
-TOOLS = ["claude", "cursor", "cursor-agent"]
+TOOLS = ["claude", "cursor", "cursor-agent", "open"]
 OPENERS = ["claude", "claude-desktop", "cursor", "cursor-agent"]
-BINARIES = dict(zip(OPENERS, ["claude", "claude", "cursor", "cursor-agent"]))
+BINARIES = dict(zip(OPENERS, ["claude", "open", "cursor", "cursor-agent"]))
 
 
 class OpenFixture(WorkspaceTestCase):
@@ -16,10 +17,13 @@ class OpenFixture(WorkspaceTestCase):
         self.install("scripts")
         self.fake_bin = self.tmp / "bin"
         self.fake_bin.mkdir()
-        (self.fake_bin / "jq").symlink_to(shutil.which("jq"))
+        for name, path in [("bash", "/bin/bash"), ("jq", shutil.which("jq"))]:
+            (self.fake_bin / name).symlink_to(path)
+        for name in ["chmod", "dirname", "readlink"]:
+            (self.fake_bin / name).symlink_to(shutil.which(name, path="/usr/bin:/bin"))
         self.launches = self.tmp / "launches"
-        # Without the user's folders, so that a test never starts a real tool.
-        self.env["PATH"] = os.pathsep.join([str(self.fake_bin), "/usr/bin", "/bin"])
+        # No system folder, so that a test never starts a real tool, such as `open`.
+        self.env["PATH"] = str(self.fake_bin)
         for tool in TOOLS:
             self.add_fake_tool(tool)
 
@@ -31,11 +35,15 @@ class OpenFixture(WorkspaceTestCase):
     def launched(self):
         return self.launches.read_text().splitlines() if self.launches.exists() else []
 
+    def desktop_link(self):
+        return "claude://code/new?folder=" + quote(str(self.root), safe="")
+
     def expected_launch(self, opener):
         if opener == "cursor":
             return "|".join(["cursor", str(self.tmp), str(self.root)])
-        arguments = "--desktop" if opener == "claude-desktop" else ""
-        return "|".join([BINARIES[opener], str(self.root), arguments])
+        if opener == "claude-desktop":
+            return "|".join(["open", str(self.tmp), self.desktop_link()])
+        return "|".join([opener, str(self.root), ""])
 
     def write_favorite(self, content):
         path = self.root / "config/open.local.json"
@@ -101,8 +109,29 @@ class OpenTests(OpenFixture):
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("missing tool '" + binary + "'", result.stderr)
-                self.assertIn("Install", result.stderr)
+                hint = "only on macOS" if opener == "claude-desktop" else "Install"
+                self.assertIn(hint, result.stderr)
                 self.assertEqual(self.launched(), [])
+
+    def test_the_desktop_link_encodes_the_folder(self):
+        renamed = self.tmp / "my apps & ñ?#" / "atelier"
+        renamed.parent.mkdir()
+        self.root.rename(renamed)
+        self.root = renamed
+
+        result = self.run_script("open.sh", "claude-desktop")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.launched(), [self.expected_launch("claude-desktop")])
+        self.assertNotIn(" ", self.desktop_link())
+
+    def test_says_when_the_desktop_app_cannot_be_opened(self):
+        (self.fake_bin / "open").write_text("#!/bin/sh\nexit 1\n")
+
+        result = self.run_script("open.sh", "claude-desktop")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("could not open the Claude desktop app", result.stderr)
 
     def test_rejects_unknown_names_and_extra_arguments(self):
         for arguments in [["vim"], [""], ["claude", "--force"], ["--desktop"], ["--trust"], ["claude cursor"]]:
