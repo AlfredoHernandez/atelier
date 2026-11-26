@@ -25,7 +25,7 @@ is_known_role() {
 }
 
 default_for() {
-  echo "atelier-$1"
+  echo "$1"
 }
 
 name_or() {

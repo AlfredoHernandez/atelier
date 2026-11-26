@@ -38,6 +38,8 @@ is_valid_registry() {
 
 expected_links() {
   local rule file
+  echo ".claude/agents ../agents"
+  echo ".cursor/agents ../agents"
   echo ".claude/skills ../skills"
   echo ".cursor/skills ../skills"
   for rule in "$ATELIER_ROOT"/rules/*.md; do

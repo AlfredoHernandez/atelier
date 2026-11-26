@@ -1,7 +1,7 @@
 {
   "roles": [
     "code-review",
-    "commit-message",
+    "git-commit-messages",
     "pr-description",
     "release-notes",
     "design-patterns",

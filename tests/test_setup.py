@@ -6,6 +6,8 @@ import unittest
 from support import WorkspaceTestCase
 
 LINKS = {
+    ".claude/agents": "../agents",
+    ".cursor/agents": "../agents",
     ".claude/skills": "../skills",
     ".cursor/skills": "../skills",
     ".claude/rules/swift.md": "../../rules/swift.md",

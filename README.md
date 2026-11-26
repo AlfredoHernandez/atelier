@@ -17,7 +17,7 @@ Each project's commands come from its `AGENTS.md`.
 
 You need `git`, `jq` and `python3`.
 
-`AGENTS.md`, the platform rules and the plan also refer to agents in `~/.claude/agents/`. They are not in this repo yet, so you need your own (see [ADR 0004](docs/adr/0004-agent-roles.md)).
+Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a session opened in Atelier. Installing them for your other projects is not built yet (see [ADR 0004](docs/adr/0004-agent-roles.md)).
 
 ```bash
 ./setup.sh
@@ -44,7 +44,7 @@ Cursor may ask before a commit even though Atelier's default is to commit withou
 
 ## Roles
 
-A role is a job that needs an agent, such as `code-review`. By default each one will use Atelier's own agent. To use your own agent or skill instead:
+A role is a job that needs an agent, such as `code-review`. By default each one uses Atelier's agent with the same name. To use your own agent or skill instead:
 
 ```bash
 ./setup.sh --choose
@@ -52,7 +52,7 @@ A role is a job that needs an agent, such as `code-review`. By default each one 
 
 Press Enter to keep a role as it is, or type a name. Only your replacements are saved, in `config/roles.local.json`, which git ignores. `doctor.sh` warns when it cannot find one. It does not search plugins.
 
-This is not finished: Atelier's agents are not here yet, and the skills do not use roles. See [ADR 0004](docs/adr/0004-agent-roles.md).
+This is not finished: the skills and the platform rules do not use roles yet. See [ADR 0004](docs/adr/0004-agent-roles.md).
 
 ## Hooks
 
