@@ -56,6 +56,8 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, and its limit: it does not create the PR.
 
+Do this again after any new commit, also on a follow-up request: the old text may now be wrong. In step 6, show the new text, never the old one.
+
 Check the text:
 
 - Every claim comes from the diff or from something that ran. Say what did not run, what failed and what was not reviewed.
@@ -81,7 +83,7 @@ git -C <path> push -u origin <branch>
 
 If the push is rejected, stop and say so.
 
-If there is already a PR, report its URL: the push adds the commits to it, so the question before it is whether to push them. Ask before you change its title or body. If there is none, create it. Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title, backticks or `$` would run as commands.
+If there is already a PR, report its URL: the push adds the commits to it, so the question before it is whether to push them. Show the new text as a proposal, and ask before you change the PR's title or body. If there is none, create it. Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title, backticks or `$` would run as commands.
 
 ```bash
 (cd <path> && gh pr create --base <default_branch> --head <branch> --assignee @me --title "$(cat <title-file>)" --body-file <body-file> --label '<label>')
