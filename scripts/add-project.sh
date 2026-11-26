@@ -27,6 +27,10 @@ parse_arguments() {
     esac
   done
   [ -n "$remote" ] || usage
+  # git guarda como origin la ruta que recibe; una relativa solo vale desde esta carpeta.
+  if [ -d "$remote" ]; then
+    remote="$(cd "$remote" && pwd -P)"
+  fi
   if [ -z "$name" ]; then
     name="$(basename "${remote##*:}" .git)"
   fi

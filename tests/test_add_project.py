@@ -36,6 +36,16 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.read_registry()[0]["default_branch"], "develop")
 
+    def test_records_a_relative_local_remote_as_an_absolute_path(self):
+        remote = self.make_remote("demo")
+
+        result = self.add("remotes/demo.git")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_registry()[0]["remote"], remote)
+        origin = self.git("-C", str(self.root / "repositories/demo"), "remote", "get-url", "origin")
+        self.assertEqual(origin, remote)
+
     def test_keeps_existing_entries(self):
         self.add(self.make_remote("first"))
 
