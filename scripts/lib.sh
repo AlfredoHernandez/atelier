@@ -27,3 +27,19 @@ is_valid_registry() {
       [.name, .remote, .path, .default_branch] | all(type == "string")))' \
     "$1" >/dev/null 2>&1
 }
+
+expected_links() {
+  local rule file
+  echo ".claude/skills ../skills"
+  echo ".cursor/skills ../skills"
+  for rule in "$ATELIER_ROOT"/rules/*.md; do
+    [ -f "$rule" ] || continue
+    file="$(basename "$rule")"
+    echo ".claude/rules/$file ../../rules/$file"
+    echo ".cursor/rules/${file%.md}.mdc ../../rules/$file"
+  done
+}
+
+link_points_to() {
+  [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]
+}
