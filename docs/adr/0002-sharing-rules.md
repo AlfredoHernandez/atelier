@@ -2,7 +2,7 @@
 
 Date: 2026-11-25. Status: accepted. Verified in Claude Code and in the Cursor CLI. The Cursor app, only in part.
 
-[ADR 0004](0004-agent-roles.md) replaces the decisions about agents and global rules. The one about global rules is already built, and `CLAUDE.md` now imports `config/rules.local.md` too. The one about agents is partly built: the agents are in `agents/` and linked, but the install in the home folder is not built yet.
+[ADR 0004](0004-agent-roles.md) replaces the decisions about agents and global rules. The one about global rules is already built, and `CLAUDE.md` now imports `config/rules.local.md` too. The one about agents is built: the agents are in `agents/`, linked, and can be installed in the home folder.
 
 ## Context
 

@@ -4,6 +4,8 @@ set -euo pipefail
 . "$(dirname "$0")/scripts/lib.sh"
 # shellcheck source=scripts/hooks-config.sh
 . "$(dirname "$0")/scripts/hooks-config.sh"
+# shellcheck source=scripts/install-agents.sh
+. "$(dirname "$0")/scripts/install-agents.sh"
 
 create_local_folders() {
   mkdir -p "$ATELIER_ROOT/repositories" "$ATELIER_ROOT/memories/knowledge"
@@ -45,12 +47,18 @@ install_hooks() {
 }
 
 case "$*" in
-"" | --choose) ;;
-*) fail "usage: ./setup.sh [--choose]" ;;
+"" | --choose | --install-agents | --uninstall-agents) ;;
+*) fail "usage: ./setup.sh [--choose | --install-agents | --uninstall-agents]" ;;
 esac
 
-require_tool git
 require_tool jq
+require_usable_install_record
+if [ "$*" = "--uninstall-agents" ]; then
+  uninstall_agents
+  exit 0
+fi
+
+require_tool git
 require_tool python3
 is_safe_hook_root || fail "the Atelier path cannot contain quotes, \\ or \$"
 create_local_folders
@@ -63,6 +71,11 @@ while read -r file template; do
 done < <(hook_configs)
 if [ "$*" = "--choose" ]; then
   "$ATELIER_ROOT/scripts/choose-roles.sh"
+fi
+if [ "$*" = "--install-agents" ]; then
+  install_agents
+else
+  offer_agents
 fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"

@@ -8,6 +8,8 @@ LOCAL_FILES = [
     "config/roles.local.json",
     "config/roles.local.json.a1b2c3",
     "config/repositories.local.json",
+    "config/installed-agents.local.json",
+    "config/installed-agents.local.json.AbC123",
 ]
 SHARED_FILES = ["config/roles.json", "config/repositories.template.json", "AGENTS.md"]
 
