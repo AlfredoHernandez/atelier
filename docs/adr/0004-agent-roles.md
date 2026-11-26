@@ -170,6 +170,7 @@ The seven skills of version 1, with Claude Code and the Cursor CLI:
 - Claude Code (`sonnet`) ran `atelier-commit` once on a throwaway copy of Atelier with a demo project, on its default branch, with two unrelated changes and an `.env` file with a fake key. Headless, and allowed to run only `git` commands. It created a branch, made one commit per change with messages from the `git-commit-messages` agent, left `.env` out and said it was not ignored. Nothing could be pushed: there was no remote.
 - Claude Code (`sonnet`) followed steps 1 to 3 of `atelier-device` once for a real project. It picked the simulator in the project's command and booted nothing.
 - `atelier-finish-feature` and the steps of `atelier-device` that boot a device were not run. The Cursor CLI ran no skill.
+- These runs came before the fixes from the code review, which changed the three new skills. The skills were not run again.
 
 ## Consequences
 
