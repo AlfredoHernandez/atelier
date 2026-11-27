@@ -11,6 +11,8 @@ Format the files you changed, and no others.
 
 Follow "Working on a project" in Atelier's `AGENTS.md`. Use the `Format` command in `## Project commands`.
 
+For Swift files, use the command in `rules/swift.md` instead, also when `Format` is `none` or missing: it matches what the commit applies. Give it only the files of the two lists in step 2. The other steps stay the same.
+
 If it is missing, ask. If it is `none`, say so and stop. Do not use another formatter or format the whole project.
 
 If the project folder has no `.git`, stop: git would act on the Atelier repo.

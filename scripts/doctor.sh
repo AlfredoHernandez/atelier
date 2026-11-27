@@ -22,6 +22,10 @@ set -euo pipefail
 . "$(dirname "$0")/checks/projects.sh"
 # shellcheck source=scripts/checks/roles.sh
 . "$(dirname "$0")/checks/roles.sh"
+# shellcheck source=scripts/swift-hook-install.sh
+. "$(dirname "$0")/swift-hook-install.sh"
+# shellcheck source=scripts/checks/swift-hook.sh
+. "$(dirname "$0")/checks/swift-hook.sh"
 
 errors=0
 
@@ -38,6 +42,7 @@ check_links
 check_rules
 check_skills
 check_projects
+check_swift_hooks
 check_roles
 check_agents
 check_installed_agents

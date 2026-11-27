@@ -2,6 +2,8 @@
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
+# shellcheck source=scripts/swift-hook-install.sh
+. "$(dirname "$0")/swift-hook-install.sh"
 
 usage() {
   echo "Usage: add-project.sh <remote> [--name <name>]" >&2
@@ -78,6 +80,10 @@ git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'
 register "$(default_branch_of "$destination")"
 
 echo "Project '$name' cloned and registered in repositories/$name"
+if has_swift_files "$destination"; then
+  # In a subshell, so that a hook that cannot be installed does not undo the add.
+  (install_swift_hook "$destination") || warn "Swift files will not be formatted on commit"
+fi
 if [ ! -f "$destination/AGENTS.md" ]; then
   warn "the project has no AGENTS.md; create it before editing code"
 fi

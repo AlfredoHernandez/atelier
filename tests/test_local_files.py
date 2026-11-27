@@ -12,8 +12,15 @@ LOCAL_FILES = [
     "config/installed-agents.local.json.AbC123",
     "config/open.local.json",
     "config/open.local.json.Xy12Z9",
+    "config/swift.local.swiftformat",
 ]
-SHARED_FILES = ["config/roles.json", "config/repositories.template.json", "AGENTS.md"]
+SHARED_FILES = [
+    "config/roles.json",
+    "config/repositories.template.json",
+    "config/swift/.swiftformat",
+    "config/swift/.swift-version",
+    "AGENTS.md",
+]
 
 
 class LocalFilesTests(WorkspaceTestCase):
