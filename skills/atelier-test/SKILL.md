@@ -25,18 +25,20 @@ If `Slow tests` is `none`, say so when it would be time to run them.
 
 ### Ask before a run that removes the app
 
-Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the app when they finish, and its data is lost. Before every such run on a device that was already running when the task started:
+Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the app when they finish, and its data is lost. An emulator keeps that data when it is off, so this also applies to one that you booted. Without `ANDROID_SERIAL`, these tests run on every connected device: set it. Before every such run:
 
-1. Check whether the app is installed. Run this as a command on its own, and read its result before you run anything else:
+1. Check whether the app is installed on the device. Run this as a command on its own, and read its result before you run anything else:
 
    ```bash
    adb -s <serial> shell pm list packages <application-id>
    ```
 
-   The app is installed if a line is exactly `package:<application-id>`. The ID is the `applicationId` of the module, plus the suffix of the variant, if it has one.
+   The app is installed if a line is exactly `package:<application-id>`. The ID is the one of the variant that the tests install: the `applicationId` of its flavor, if it sets one, or else of the module, then the `applicationIdSuffix` of its flavors and of its build type. The build type is `debug`, unless `testBuildType` names another. If you are not sure of the ID, any line that starts with `package:` and the `applicationId` of the module or flavor counts as installed.
 2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
 
-An agent that cannot ask the user does not run those tests while the app is installed. It tells its caller. When you ask an agent to write or run tests, pass it this section.
+An agent that cannot ask the user does not run those tests while the app is installed. It tells its caller. The caller asks the user and, after a yes, runs them itself.
+
+When you ask an agent to write or run tests, pass it this section. Also ask it to list in its report the gaps in the tests, as step 5 of the `atelier-finish-feature` skill defines them, and each command it ran that installed, uninstalled or tested on a device.
 
 ## 3. Run
 

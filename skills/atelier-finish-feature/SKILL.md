@@ -56,7 +56,7 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, and its limit: it does not create the PR.
 
-A gap is a behavior whose code was written before a test that failed, such as a screen tested only afterwards, or a behavior with no automated test. Include the gaps that an agent you called reported.
+A gap is a behavior with no automated test, or whose code was written before a test for it had failed, such as a screen whose tests came afterwards. Include the gaps that an agent you called reported.
 
 Do this again after any new commit, also when the user asks for another change: the old text may now be wrong. In step 6, show the new text, never the old one.
 
@@ -110,7 +110,7 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 
 - What the format did, also when the project has no format command.
 - The gaps in the tests, as in step 5.
-- Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents and check the commands that changed a device.
+- Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
 When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
 
