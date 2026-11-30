@@ -43,11 +43,12 @@ The log says how many tests ran. There may be one summary per test framework. Ch
 
 ### Gradle
 
-- When nothing changed since its last run, Gradle skips a test task and the build still succeeds. The log marks the task `UP-TO-DATE`. Put `--rerun` after each task that runs tests. It applies only to the task right before it, and after a task that only groups others, such as `test`, the tests are still skipped. If the project's command lacks it, add it to the command you run.
-- To limit which unit tests run, put `--tests '<package>.<Class>'` after the task that runs them, such as `testDebugUnitTest`. Grouping tasks, such as `test`, and `connectedDebugAndroidTest` reject this option.
+- When nothing changed since its last run, Gradle skips a test task and the build still succeeds. The log marks the task `UP-TO-DATE`. Put `--rerun` after each task that runs tests. It applies only to the task right before it. If the project's command lacks it, add it to the command you run.
+- In an Android module, `test` and `check` only group other tasks: with `--rerun` after them, the tests can still be skipped. To find the test tasks they run, add `--dry-run`, which lists the tasks without running them. Then run those test tasks instead, each followed by `--rerun`. If the command also did other work, such as the checks of `check`, run it too.
+- To limit which unit tests run, put `--tests '<package>.<Class>'` after the task that runs them, such as `testDebugUnitTest`. In an Android module, `test` rejects this option, and so does `connectedDebugAndroidTest`.
 - A successful log does not say how many tests ran. Read the XML results:
   - Unit tests: `<module>/build/test-results/<task>/`
-  - Instrumented tests: `<module>/build/outputs/androidTest-results/connected/<variant>/`
+  - Instrumented tests: `<module>/build/outputs/androidTest-results/connected/`, in a folder for each variant
 - XML files from an earlier run can stay, for example when a compile error stops the build before the tests. Before you run, `touch <marker>`, a file in the temporary folder. After the run, this lists the files written since then:
 
   ```bash
@@ -55,7 +56,7 @@ The log says how many tests ran. There may be one summary per test framework. Ch
   ```
 
   Count only those, and none from a task that the log marks `UP-TO-DATE` or `FROM-CACHE`: with the build cache, Gradle can restore old results as new files.
-- In each `<testsuite>` of those files, the tests that ran are `tests` minus `skipped`. Add them up for every module and test task in the command. With no such file or a total of 0, no tests ran, even if the build succeeded.
+- In each `<testsuite>` of those files, the tests that ran are `tests` minus `skipped`, and the ones that failed are `failures` plus `errors`. Instrumented files wrap them in a `<testsuites>` element with the same totals: do not count it too. Add them up for every module and test task in the command. With no such file or a total of 0, no tests ran, even if the build succeeded.
 
 ## 4. If something fails
 
