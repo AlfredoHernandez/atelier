@@ -50,17 +50,20 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
 - If a finding needs a choice by the user, such as a change in design or in what the app does, ask.
 - After the fixes, repeat step 3, with the slow tests too, and commit with `atelier-commit`.
-- If the fixes are large, ask for another review of them. If not, say that the fixes were not reviewed again.
+- Fixes are large if they add a file or a class, or change how a part of the code works. Ask for another review of large fixes before step 5. If that review asks for large fixes again, make them and then ask the user whether to review once more. For other fixes, say that they were not reviewed again.
 
 ## 5. Write the PR
 
-Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, and its limit: it does not create the PR.
+Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, and its limit: it does not create the PR.
+
+A gap is a behavior whose code was written before a test that failed, such as a screen tested only afterwards, or a behavior with no automated test. Include the gaps that an agent you called reported.
 
 Do this again after any new commit, also when the user asks for another change: the old text may now be wrong. In step 6, show the new text, never the old one.
 
 Check the text:
 
 - Every claim comes from the diff or from something that ran. Say what did not run, what failed and what was not reviewed.
+- The text names the gaps in the tests.
 - If the project has a PR template, follow it.
 - Use only labels that exist in the repo: `gh label list --limit 500`. Without `--limit` it shows only some. Do not create labels.
 - No attribution text.
@@ -103,7 +106,13 @@ Repeat `--label` for each label, and leave it out if none fits.
 
 ## 7. Report
 
-Say the PR URL, what ran and its result, who did the job of each role as "Roles" in Atelier's `AGENTS.md` asks, what the review found and what you fixed, and what is still pending. When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
+Say the PR URL, what ran and its result, who did the job of each role as "Roles" in Atelier's `AGENTS.md` asks, what the review found and what you fixed, and what is still pending. Say too:
+
+- What the format did, also when the project has no format command.
+- The gaps in the tests, as in step 5.
+- Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents and check the commands that changed a device.
+
+When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR. If it has failing checks, review comments or conflicts, suggest the `babysit` role. Do not start it on your own.
 
