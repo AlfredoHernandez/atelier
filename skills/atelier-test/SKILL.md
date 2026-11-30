@@ -35,9 +35,28 @@ From the project root, with the output in a log in the temporary folder, outside
 
 The parentheses leave your terminal in the folder it was in. `pipefail` keeps the failure when the command has a pipe (`|`). Do not add pipes after it: the exit code must be the command's.
 
-Exit code 0 is not enough. Look in the log for how many tests ran: with a wrong filter, a command can succeed without running any. If none ran, do not accept it.
+Exit code 0 is not enough. Find how many tests ran: a command can succeed without running any, for example with a wrong filter. If none ran, do not accept it.
 
-There may be one summary per test framework. Check them all: in `xcodebuild`, "Executed 0 tests" is the XCTest one and does not count Swift Testing tests, which appear in "Test run with N tests".
+### Xcode
+
+The log says how many tests ran. There may be one summary per test framework. Check them all: "Executed 0 tests" is the XCTest one and does not count Swift Testing tests, which appear in "Test run with N tests".
+
+### Gradle
+
+- When nothing changed since its last run, Gradle skips a test task and the build still succeeds. The log marks the task `UP-TO-DATE`. Put `--rerun` after each task that runs tests. It applies only to the task right before it. If the project's command lacks it, add it to the command you run.
+- In an Android module, `test` and `check` only group other tasks: with `--rerun` after them, the tests can still be skipped. To find the test tasks they run, add `--dry-run`, which lists the tasks without running them. Then run those test tasks instead, each followed by `--rerun`. If the command also did other work, such as the checks of `check`, run it too.
+- To limit which unit tests run, put `--tests '<package>.<Class>'` after the task that runs them, such as `testDebugUnitTest`. In an Android module, `test` rejects this option, and so does `connectedDebugAndroidTest`.
+- A successful log does not say how many tests ran. Read the XML results:
+  - Unit tests: `<module>/build/test-results/<task>/`
+  - Instrumented tests: `<module>/build/outputs/androidTest-results/connected/`, in a folder for each variant
+- XML files from an earlier run can stay, for example when a compile error stops the build before the tests. Before you run, `touch <marker>`, a file in the temporary folder. After the run, this lists the files written since then:
+
+  ```bash
+  find <results folder> -name '*.xml' -newer <marker>
+  ```
+
+  Count only those, and none from a task that the log marks `UP-TO-DATE` or `FROM-CACHE`: with the build cache, Gradle can restore old results as new files.
+- In each `<testsuite>` of those files, the tests that ran are `tests` minus `skipped`, and the ones that failed are `failures` plus `errors`. Instrumented files wrap them in a `<testsuites>` element with the same totals: do not count it too. Add them up for every module and test task in the command. With no such file or a total of 0, no tests ran, even if the build succeeded.
 
 ## 4. If something fails
 
@@ -50,4 +69,4 @@ Fix the code only if the user asked for the tests to pass or if the failure come
 
 ## 5. Report
 
-Say which commands you ran, how many tests ran, how many failed and why, and what you did not run.
+Say which commands you ran, how many tests ran, how many failed or were skipped and why, and what you did not run.
