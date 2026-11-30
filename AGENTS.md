@@ -79,7 +79,7 @@ Whoever calls a role finds who does it:
 2. Before editing, read `repositories/<name>/AGENTS.md` with the file read tool, not with a shell command. Do not count on it loading by itself.
 3. The project's commands and platform are in that file. If they are missing, ask.
 4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`.
-5. Write and change the project's files with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters, code generators, and moving, deleting or restoring files with commands are fine, within the rules that apply to them. This also applies to an agent that you ask to edit files, so tell it.
+5. Write and change the project's files with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters and code generators are fine. So is moving, deleting or restoring files of this task with commands, such as `git mv`, `git rm` or `git restore <file>`. Before you delete or restore a file with changes that you did not make, ask: they would be lost. This also applies to an agent that you ask to edit files, so tell it.
 6. The project's own skills, hooks and settings may not load in a session opened at the root.
 
 ## Do not mix repos
