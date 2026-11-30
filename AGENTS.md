@@ -29,7 +29,7 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 ### Code
 
-- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR. A test checks behavior. Comparing a constant with its own value is not a test, unless something outside the code relies on that exact value, such as a key saved on disk: do not add code only for such a check. If only a slow test, such as a UI test, can check a behavior, write that one. If a change only alters how something looks, do not invent a test. Use the project's screenshot tests if it has them, and look at each image that they record. If not, say so, and check it on screen or say that nobody saw it.
+- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR. A test checks behavior. Comparing a constant with its own value is not a test, unless something outside the code relies on that exact value, such as a key saved on disk: do not add code only for such a check. If only a slow test, such as a UI test, can check a behavior, write that one. If the project has no slow tests, ask before you add them. If a change only alters how something looks, do not invent a test. Use the project's screenshot tests if it has them, and look at each image that they record. If not, say so, and check it on screen or say that nobody saw it.
 - To fix a bug, write a failing test first. For a bug only in how something looks, the end of the rule above applies instead.
 - Tests are deterministic: no real `sleep`. The test controls time and concurrency.
 - Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
