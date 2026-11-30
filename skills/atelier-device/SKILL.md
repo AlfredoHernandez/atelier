@@ -90,7 +90,7 @@ While it boots, `adb` may fail or print nothing. Check again after a moment. Set
 
 - Always name the device: the UDID in `-destination 'platform=iOS Simulator,id=<udid>'` or in `simctl`, and the serial in `adb -s <serial>`. For Gradle, set `ANDROID_SERIAL=<serial>`. Do not use `booted` when more than one simulator is running.
 - To use another device than the one in a project's command, change it only in the command you run. Ask before you change the project's `AGENTS.md`.
-- A device that was already running may be in use. Ask before you shut it down, erase it, wipe its data or uninstall an app. Do not stop the `adb` server. Gradle's connected tests can uninstall the app too: the `atelier-test` skill says what to check first.
+- A device can hold the user's data, even one that you booted: simulators and emulators keep it when they are off. Ask before you erase it, wipe its data or uninstall an app, unless you created the device in this task. A device that was already running may be in use: ask before you shut it down. Do not stop the `adb` server. Gradle's connected tests can uninstall the app too: the `atelier-test` skill says what to check first.
 
 ## 6. Report
 

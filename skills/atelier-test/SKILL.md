@@ -30,15 +30,15 @@ Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the
 1. Check whether the app is installed on the device. Run this as a command on its own, and read its result before you run anything else:
 
    ```bash
-   adb -s <serial> shell pm list packages <application-id>
+   adb -s <serial> shell pm list packages <base-id>
    ```
 
-   The app is installed if a line is exactly `package:<application-id>`. The ID is the one of the variant that the tests install: the `applicationId` of its flavor, if it sets one, or else of the module, then the `applicationIdSuffix` of its flavors and of its build type. The build type is `debug`, unless `testBuildType` names another. If you are not sure of the ID, any line that starts with `package:` and the `applicationId` of the module or flavor counts as installed.
+   `<base-id>` is an `applicationId` without suffixes. Run the check for the one of each application module and flavor that the command tests. The app is installed if a line starts with `package:<base-id>`: this also finds IDs with a suffix, such as `.debug`.
 2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
 
-An agent that cannot ask the user does not run those tests while the app is installed. It tells its caller. The caller asks the user and, after a yes, runs them itself.
+An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user and, after a yes, runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
-When you ask an agent to write or run tests, pass it this section. Also ask it to list in its report the gaps in the tests, as step 5 of the `atelier-finish-feature` skill defines them, and each command it ran that installed, uninstalled or tested on a device.
+When you ask an agent to write or run tests, pass it this section.
 
 ## 3. Run
 
