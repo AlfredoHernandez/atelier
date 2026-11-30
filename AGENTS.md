@@ -56,7 +56,7 @@ Whoever calls a role finds who does it:
 3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
 - Do not pass a model to the called agent, not even the one in its file, unless the user asks. Read all of an agent's or skill's file when you follow it yourself.
-- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`.
+- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it writes code or tests, ask it to report the gaps in the tests (behaviors with no automated test, or whose code was written before a test for it had failed) and each command it ran that changed a device: install, uninstall, tests on it, wipe, erase or shutdown.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
 - Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, the main agent starts a general agent, again with no model, that reads all of `agents/<name>.md` and follows it. Give it the role's limits and the `tools` in that file as the only ones it may use, read-only if your tool can and the role edits no files. If in this session the error showed that one of these agents did not start because of its model, you may skip the attempt for another whose file names the same model and start the general agent: say that you did not try it, and why. Only if the general agent fails, follow the file yourself. A review that you do yourself is not independent.
@@ -76,10 +76,11 @@ Whoever calls a role finds who does it:
 ## Working on a project
 
 1. Find the project in the registry. To add one: `./scripts/add-project.sh <remote>`.
-2. Before editing, read `repositories/<name>/AGENTS.md`. Do not count on it loading by itself.
+2. Before editing, read `repositories/<name>/AGENTS.md` with the file read tool, not with a shell command. Do not count on it loading by itself.
 3. The project's commands and platform are in that file. If they are missing, ask.
 4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`.
-5. The project's own skills, hooks and settings may not load in a session opened at the root.
+5. Write and change the project's files with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters and code generators are fine. So is moving, deleting or restoring files of this task with commands, such as `git mv`, `git rm` or `git restore <file>`, unless a permission rule asks first. Before you delete, restore or overwrite a file with uncommitted changes that you did not make in this task, or when you are not sure who made them, ask: they would be lost. An agent that cannot ask leaves the file and tells its caller. This also applies to an agent that you ask to edit files, so tell it.
+6. The project's own skills, hooks and settings may not load in a session opened at the root.
 
 ## Do not mix repos
 
