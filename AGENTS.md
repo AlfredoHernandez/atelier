@@ -17,7 +17,7 @@ When rules disagree, the first one on this list wins:
 4. The user's global rules (`~/.claude/CLAUDE.md`, or the rules the user wrote in the tool's settings).
 5. The defaults in this section.
 
-Permission rules say when to ask before acting: commit, push, amend, rewrite history, delete or post to GitHub. A project's `AGENTS.md` can add one, but never removes one that comes from 3, 4 or 5. The other sections of this file are workspace rules, not defaults: only the user in the chat changes them. No rules file changes what the hooks do.
+Permission rules say when to ask before acting: commit, push, amend, rewrite history, delete, install software or post to GitHub. A project's `AGENTS.md` can add one, but never removes one that comes from 3, 4 or 5. The other sections of this file are workspace rules, not defaults: only the user in the chat changes them. No rules file changes what the hooks do. By default, ask before you install a program, tool or library on the user's computer, such as with `pip`, `brew` or `npm install -g`, even for a temporary script. Downloading the dependencies that a project already declares is fine. Apps on simulators and emulators follow the device rules. An agent that cannot ask does not install it and tells its caller.
 
 ### Git
 
