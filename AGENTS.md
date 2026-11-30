@@ -76,10 +76,11 @@ Whoever calls a role finds who does it:
 ## Working on a project
 
 1. Find the project in the registry. To add one: `./scripts/add-project.sh <remote>`.
-2. Before editing, read `repositories/<name>/AGENTS.md`. Do not count on it loading by itself.
+2. Before editing, read `repositories/<name>/AGENTS.md` with the file read tool, not with a shell command. Do not count on it loading by itself.
 3. The project's commands and platform are in that file. If they are missing, ask.
 4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`.
-5. The project's own skills, hooks and settings may not load in a session opened at the root.
+5. Write and change the project's code with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters and code generators are fine. This also applies to an agent that you ask to edit code, so tell it.
+6. The project's own skills, hooks and settings may not load in a session opened at the root.
 
 ## Do not mix repos
 
