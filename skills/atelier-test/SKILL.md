@@ -23,6 +23,21 @@ To write or change tests, follow the platform rule.
 
 If `Slow tests` is `none`, say so when it would be time to run them.
 
+### Ask before a run that removes the app
+
+Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the app when they finish, and its data is lost. Before every such run on a device that was already running when the task started:
+
+1. Check whether the app is installed. Run this as a command on its own, and read its result before you run anything else:
+
+   ```bash
+   adb -s <serial> shell pm list packages <application-id>
+   ```
+
+   The app is installed if a line is exactly `package:<application-id>`. The ID is the `applicationId` of the module, plus the suffix of the variant, if it has one.
+2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
+
+An agent that cannot ask the user does not run those tests while the app is installed. It tells its caller. When you ask an agent to write or run tests, pass it this section.
+
 ## 3. Run
 
 If the device in the command is not installed, pick another one with the `atelier-device` skill and say so.
