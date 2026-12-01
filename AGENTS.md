@@ -17,7 +17,7 @@ When rules disagree, the first one on this list wins:
 4. The user's global rules (`~/.claude/CLAUDE.md`, or the rules the user wrote in the tool's settings).
 5. The defaults in this section.
 
-Permission rules say when to ask before acting: commit, push, amend, rewrite history, delete or post to GitHub. A project's `AGENTS.md` can add one, but never removes one that comes from 3, 4 or 5. The other sections of this file are workspace rules, not defaults: only the user in the chat changes them. No rules file changes what the hooks do.
+Permission rules say when to ask before acting: commit, push, amend, rewrite history, delete, install software or post to GitHub. A project's `AGENTS.md` can add one, but never removes one that comes from 3, 4 or 5. The other sections of this file are workspace rules, not defaults: only the user in the chat changes them. No rules file changes what the hooks do. By default, ask before you install a program, tool or library on the user's computer, such as with `pip`, `brew` or `npm install -g`, even for a temporary script. This includes tools that download a program and run it, such as `npx`, `uvx` or `curl | sh`. A project's build may download the dependencies that it declares into the project or the build tool's caches. Ask before a setup that installs tools for the whole computer, such as `brew bundle`. Apps on simulators and emulators follow the device rules. An agent that cannot ask does not install it and tells its caller.
 
 ### Git
 
@@ -29,8 +29,8 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 ### Code
 
-- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR.
-- To fix a bug, write a failing test first.
+- TDD with fast tests: run the new ones first, then all of them. Run slow tests before the PR. A test checks behavior. Comparing a constant with its own value is not a test, unless something outside the code relies on that exact value, such as a key saved on disk: do not add code only for such a check. If only a slow test, such as a UI test, can check a behavior, write that one. If the project has no slow tests, ask before you add them. If a change only alters how something looks, do not invent a test. Use the project's screenshot tests if it has them, and look at each image that they record. If not, say so, and check it on screen or say that nobody saw it.
+- To fix a bug, write a failing test first. For a bug only in how something looks, the end of the rule above applies instead.
 - Tests are deterministic: no real `sleep`. The test controls time and concurrency.
 - Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
 - No comments by default. Add one only to explain a reason that is not obvious.
@@ -55,8 +55,8 @@ Whoever calls a role finds who does it:
 2. If the file or the role's entry is missing, use the agent with the role's name. Here, `agents/<role>.md` wins over a user's agent with that name.
 3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
-- Do not pass a model to the called agent, not even the one in its file, unless the user asks. Read all of an agent's or skill's file when you follow it yourself.
-- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it writes code or tests, ask it to report the gaps in the tests (behaviors with no automated test, or whose code was written before a test for it had failed) and each command it ran that changed a device: install, uninstall, tests on it, wipe, erase or shutdown.
+- Do not pass a model to the called agent, not even the one in its file, unless the user asks.
+- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it can run commands, pass it the rule to ask before installing software, and ask it to report what it could not install. If it writes code or tests, pass it the test rules in "Code" and ask it to report the gaps in the tests (behaviors with no automated test, or whose code was written before a test for it had failed, and changes only in how something looks, with whether someone saw them on screen or in a screenshot) and each command it ran that changed a device: install, uninstall, tests on it, wipe, erase or shutdown.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
 - Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, the main agent starts a general agent, again with no model, that reads all of `agents/<name>.md` and follows it. Give it the role's limits and the `tools` in that file as the only ones it may use, read-only if your tool can and the role edits no files. If in this session the error showed that one of these agents did not start because of its model, you may skip the attempt for another whose file names the same model and start the general agent: say that you did not try it, and why. Only if the general agent fails, follow the file yourself. A review that you do yourself is not independent.
@@ -69,7 +69,7 @@ Whoever calls a role finds who does it:
 - `agents/`: Atelier's agents, one file per role.
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
-- `skills/`: Atelier's own skills.
+- `skills/`: Atelier's own skills. When you follow a skill, an agent's file or a rules file yourself, read all of it: do not set a line limit. If your tool returns only a part, read the rest.
 - `memories/knowledge/<project>/`: notes about each project. Git ignores them. A note that helps anyone who opens the project goes in the project's `docs/` instead.
 - `docs/plan.md`: design plan. `docs/adr/`: decisions.
 
