@@ -1,6 +1,6 @@
 # Atelier
 
-Personal workspace for iOS, Android and KMP apps.
+Personal workspace for iOS and Android apps.
 
 ## Working rules
 
