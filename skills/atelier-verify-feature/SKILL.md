@@ -20,7 +20,7 @@ Make the list of cases:
 
 For each case, read the code that shows it. Find what the case needs: a demo mode or a real account, the network, a language, a time of day, or a state that only a failure creates. Find what makes the state appear. For example, an offline banner may need a failed fetch, not only a lost network.
 
-For a bug fix, check whether the data you will use would make the old code fail. If the old code would show the same screen, the case shows that nothing broke, but it does not prove the fix. Look for data that does, such as a real account or another date. If there is none, say so in the report.
+For a bug fix, check whether the data you will use would make the old code fail. If the old code would show the same screen, the case shows that nothing broke, but it does not prove the fix. Look for data that does, such as a real account or a record with another date. If there is none, say so in the report.
 
 If a case needs something you cannot get, mark it "not verified" now, with the reason. Do not wait for time to pass: no `sleep`.
 
