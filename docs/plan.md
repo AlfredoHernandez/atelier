@@ -90,7 +90,7 @@ atelier/
     workspace.template.json
     repositories.template.json
     *.local.json       ignored by git
-  templates/           AGENTS.md for a project (ios, android, kmp)
+  templates/           AGENTS.md for a project (ios, android)
   scripts/doctor.sh    checks that everything is fine
   scripts/add-project.sh   clones a project and registers it
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
@@ -109,7 +109,7 @@ Each project declares its own values. This keeps the skills generic.
 
 ```markdown
 ## Project commands
-- Platform: ios | android | kmp
+- Platform: ios | android
 - Build: <command>
 - Fast tests: <command>
 - Slow tests: <command>
@@ -256,4 +256,4 @@ All made on 2026-11-25:
 6. Everything in the repo is written in English, so that anyone can use it.
 
 Made on 2026-12-02:
-7. KMP is left out of the first stable version. Phase 4 covers Android only. Mentions of KMP elsewhere in the repo stay until KMP is brought back.
+7. KMP is left out of the first stable version. Phase 4 covers Android only. The rules, the skills and this plan no longer offer it as a platform. Only `agents/kotlin-testing.md` still has a hint about `kotlin.test` for multiplatform tests, because agent files are edited only when the user asks.

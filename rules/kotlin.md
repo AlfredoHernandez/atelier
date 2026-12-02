@@ -1,5 +1,5 @@
 ---
-description: Rules for Kotlin, Android and KMP code
+description: Rules for Kotlin and Android code
 globs: "**/*.kt,**/*.kts"
 alwaysApply: false
 paths:

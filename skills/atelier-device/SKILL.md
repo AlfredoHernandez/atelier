@@ -11,7 +11,7 @@ Do not create or download simulators, emulators or system images without permiss
 
 ## 1. Know what you need
 
-For a project, follow "Working on a project" in Atelier's `AGENTS.md`. `Platform` is in `## Project commands`. For `kmp`, the target of the task decides between iOS and Android.
+For a project, follow "Working on a project" in Atelier's `AGENTS.md`. `Platform` is in `## Project commands`.
 
 Look at the commands: they may already name a device.
 
