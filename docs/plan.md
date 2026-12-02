@@ -214,6 +214,15 @@ Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
 
 See "Verified" in ADR 0004 for the trials.
 
+Phase 4 is not done: the KMP project has not been tried. Trials on Android so far (2026-12-02):
+
+- A first Android project went through the flow in Claude Code, and then in the Cursor app. The Cursor run broke rules: it installed a library with `pip` without asking and did not report it, it wrote a test that only compared a constant with its own value, and a general agent approved that test in review. Rules for these cases were added and reviewed, but they were not tried in Cursor again.
+- Two real apps, one iOS and one Android, went through the flow in Claude Code with two tasks each: removing a shared contract, and a periodic refresh of the home screen. From the plain request to the question about the push, the flow ran with the right roles. The agents reported that each test failed first, listed the gaps, and installed nothing. The reviews found real bugs, and each was fixed with a failing test first. A review of a task was also reported as not repeated after its last fix.
+- Both runs checked whether failing tests also failed on the default branch before blaming the change, and said so in the PR.
+- The Android project's `AGENTS.md`, written before the first task, said that CI runs on pull requests, but that workflow was disabled on GitHub. The run found it and ran the checks by hand. When writing `AGENTS.md` for a project, check whether its CI is enabled.
+- Small slips: the first PR text came before the CI check and was wrong until fixed. The final report of the first task did not say what the formatter did. To compare tests with the default branch, the run switched branches in the project's checkout without first checking that it was clean.
+- Not tried: KMP, the Cursor app with the latest rules, a rule for a slow test that must fail first, and a check by eye of a change in how something looks. The home screen refresh was not seen on screen.
+
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
 ### How to test Atelier
