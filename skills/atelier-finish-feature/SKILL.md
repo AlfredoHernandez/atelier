@@ -45,7 +45,7 @@ Commit what changed with `atelier-commit`. Do not continue with a failing test. 
 
 ## 4. Review
 
-Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, and its limits: it edits no files and posts nothing to GitHub.
+Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, with the comment rules in "Code", and its limits: it edits no files and posts nothing to GitHub. Ask it to report each comment that breaks those rules, whatever its strictness.
 
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
 - If a finding needs a choice by the user, such as a change in design or in what the app does, ask.

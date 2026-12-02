@@ -14,7 +14,7 @@ Each tool reads rules in its own format. We do not want two editable copies. The
 - **Platform rules:** one file in `rules/`, with `paths` (Claude Code) and `globs` (Cursor). It is connected with symlinks: `.claude/rules/<n>.md` and `.cursor/rules/<n>.mdc`.
 - **Global rules:** not copied. `AGENTS.md` asks to read `~/.claude/CLAUDE.md` if it is not in context.
 - **Agents:** neither copied nor linked. `AGENTS.md` asks to read `~/.claude/agents/<name>.md` if the tool does not offer the agent.
-- **Comments:** there is no `rules/comments.md`. The rule is already in the global rules.
+- **Comments:** there is no `rules/comments.md`. The rule is already in the global rules. Since then, it is also a default in `AGENTS.md`, because other users do not share the author's global rules.
 - `AGENTS.md` also asks to read the platform rule, in case the tool does not load it by itself.
 
 ## Consequences
