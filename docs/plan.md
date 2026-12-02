@@ -224,6 +224,14 @@ Phase 4 was marked done on 2026-12-02. It covers Android only: KMP is left out o
 - The two apps then went through the flow in the Cursor app (Grok 4.7, medium effort), with one task each: show when the dashboard report was updated. It asked for no extra permission, because the request asked for the PRs. It used general agents for the roles whose models were not available, added almost no comments, and looked at the screenshots it recorded. On Android it wrote the test and the code together and never saw the test fail. It also ran a script that would `pip install` a library without asking, though the library was already there. Cursor added a "Made with Cursor" line to the Android PR text by itself, so a hook cannot catch it. The rule about a failing test first was made clearer after this run, and was not tried again.
 - Not tried: the Cursor app with the latest rules, a rule for a slow test that must fail first, and a check by eye of a change in how something looks. The home screen refresh was not seen on screen.
 
+Phase 5 started on 2026-12-02 with `atelier-verify-feature`, after three checks by hand in Claude Code (Android and iOS):
+
+- An Android app, a merged PR that adds a caption: English, Spanish and offline passed, in a demo mode and with a real account. Comparing it with the iOS app found a name that was not translated. It was fixed with a failing test first.
+- The iOS app, the same caption: English and Spanish passed. The offline case was not verified: a simulator uses the Mac's network.
+- A second iOS app, a bottom sheet with a search: 9 cases passed, including some that its PR had not checked. Dark mode showed labels that may have low contrast.
+
+The skill was written from those checks and has not run yet. Phase 5 counts it only after it is used on a real task.
+
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
 ### How to test Atelier
