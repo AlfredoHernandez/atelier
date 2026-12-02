@@ -256,4 +256,4 @@ All made on 2026-11-25:
 6. Everything in the repo is written in English, so that anyone can use it.
 
 Made on 2026-12-02:
-7. KMP is left out of the first stable version. Phase 4 covers Android only. The rules, skills and templates no longer mention it. Only `agents/kotlin-testing.md` still has a generic hint about `kotlin.test`, because agent files are not edited.
+7. KMP is left out of the first stable version. Phase 4 covers Android only. The rules, the skills and this plan no longer offer it as a platform. Only `agents/kotlin-testing.md` still has a hint about `kotlin.test` for multiplatform tests, because agent files are edited only when the user asks.
