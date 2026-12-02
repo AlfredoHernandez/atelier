@@ -20,6 +20,8 @@ Make the list of cases:
 
 For each case, read the code that shows it. Find what the case needs: a demo mode or a real account, the network, a language, a time of day, or a state that only a failure creates. Find what makes the state appear. For example, an offline banner may need a failed fetch, not only a lost network.
 
+For a bug fix, check whether the data you will use would make the old code fail. If the old code would show the same screen, the case shows that nothing broke, but it does not prove the fix. Look for data that does, such as a real account or another date. If there is none, say so in the report.
+
 If a case needs something you cannot get, mark it "not verified" now, with the reason. Do not wait for time to pass: no `sleep`.
 
 ## 2. Get the build
@@ -83,7 +85,8 @@ Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and 
 - A table: case, result (pass, fail or not verified), evidence (screenshot file or what you saw).
 - For each case not verified: why, and what would be needed.
 - Bugs or doubts you saw outside the cases, such as low contrast or text that is not translated.
+- For a bug fix: whether the run proves the fix, or only shows that nothing broke.
 - Each command that changed the device: the install, and the version it replaced. Each change you asked for, and that you put it back.
 - The branch the project is on now.
 
-If a case failed or you found a bug, ask the user whether to fix it. A fix follows "Changing a project's code" in Atelier's `AGENTS.md`.
+If a case failed or you found a bug, ask the user whether to fix it. For a doubt, ask whether to look into it, even if it may be on purpose. A fix follows "Changing a project's code" in Atelier's `AGENTS.md`.
