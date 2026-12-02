@@ -5,7 +5,7 @@ Repo name: `atelier`.
 
 ## 1. Goal
 
-A small repo that teaches the agent your way of working on personal projects: iOS, Android and KMP.
+A small repo that teaches the agent your way of working on personal projects: iOS and Android. KMP is left out of the first stable version.
 
 It works with Claude Code and Cursor.
 
@@ -200,7 +200,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | 1 | `AGENTS.md`, adapters, `setup.sh`, registry, `add-project.sh`, `doctor.sh` | Claude Code and Cursor load the rules, and a test project is cloned and registered |
 | 2 | Three hooks with tests | The tests pass and each hook blocks a real case in both tools |
 | 3 | v1 skills on iOS | A plain request for a code change, with no skill names, runs from the new branch to the question about the PR, in Claude Code and in Cursor |
-| 4 | Android and KMP support | The same on an Android project and on a KMP one |
+| 4 | Android support | The same on an Android project |
 | 5 | v2 and optional skills | Each one was used on a real task |
 
 Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
@@ -214,14 +214,14 @@ Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
 
 See "Verified" in ADR 0004 for the trials.
 
-Phase 4 is not done: the KMP project has not been tried. Trials on Android so far (2026-12-02):
+Phase 4 covers Android only: KMP is left out of the first stable version (see "Decisions"). It is not marked done yet, because the Cursor app was not tried on Android with the latest rules. Trials on Android so far (2026-12-02):
 
 - A first Android project went through the flow in Claude Code, and then in the Cursor app. The Cursor run broke rules: it installed a library with `pip` without asking and did not report it, it wrote a test that only compared a constant with its own value, and a general agent approved that test in review. Rules for these cases were added and reviewed, but they were not tried in Cursor again.
 - Two real apps, one iOS and one Android, went through the flow in Claude Code with two tasks each: removing a shared contract, and a periodic refresh of the home screen. From the plain request to the question about the push, the flow ran with the right roles. The agents reported what failed first, listed the gaps, and installed nothing. Some of those first failures were only compile errors, and some changes made after a review had no failing test, because they changed no behavior. The reviews found real bugs, and each was fixed with a failing test first. A review of a task was also reported as not repeated after its last fix.
 - When tests failed, the run checked whether they also failed on the default branch before blaming the change. The first task said so in its PR text. The second task said it in its final report, and its PR text was not written yet.
 - The Android project's `AGENTS.md`, written before the first task, said that CI runs on pull requests, but that workflow was disabled on GitHub. The run found it and ran the checks by hand. When writing `AGENTS.md` for a project, check whether its CI is enabled.
 - Small slips: the first PR text came before the CI check and was wrong until fixed. The final report of the first task did not say what the formatter did. To compare tests with the default branch, the run switched branches in the project's checkout without first checking that it was clean.
-- Not tried: KMP, the Cursor app with the latest rules, a rule for a slow test that must fail first, and a check by eye of a change in how something looks. The home screen refresh was not seen on screen.
+- Not tried: the Cursor app with the latest rules, a rule for a slow test that must fail first, and a check by eye of a change in how something looks. The home screen refresh was not seen on screen.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
@@ -253,3 +253,6 @@ All made on 2026-11-25:
 4. Hooks in Python, without external libraries.
 5. The repo starts as private.
 6. Everything in the repo is written in English, so that anyone can use it.
+
+Made on 2026-12-02:
+7. KMP is left out of the first stable version. Phase 4 covers Android only. Mentions of KMP elsewhere in the repo stay until KMP is brought back.
