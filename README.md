@@ -2,7 +2,7 @@
 
 Personal workspace for building iOS and Android apps with AI agents: Claude Code and Cursor.
 
-Status: phase 3 done. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model: see "Phases" in `docs/plan.md`. Phase 4, Android support, is in progress.
+Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model: see "Phases" in `docs/plan.md`. Phase 4 added Android support.
 
 ## Skills
 

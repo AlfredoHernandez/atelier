@@ -214,7 +214,7 @@ Phase 3 was marked done on 2026-11-26. What its trials on an iOS project showed:
 
 See "Verified" in ADR 0004 for the trials.
 
-Phase 4 covers Android only: KMP is left out of the first stable version (see "Decisions"). It is not marked done yet, because the Cursor app was not tried on Android with the latest rules. Trials on Android so far (2026-12-02):
+Phase 4 was marked done on 2026-12-02. It covers Android only: KMP is left out of the first stable version (see "Decisions"). The flow ran on Android in Claude Code and in the Cursor app (Grok 4.7). The rules added after the last Cursor run, such as the failing test first, were not tried again. Trials on Android (2026-12-02):
 
 - A first Android project went through the flow in Claude Code, and then in the Cursor app. The Cursor run broke rules: it installed a library with `pip` without asking and did not report it, it wrote a test that only compared a constant with its own value, and a general agent approved that test in review. Rules for these cases were added and reviewed, but they were not tried in Cursor again.
 - Two real apps, one iOS and one Android, went through the flow in Claude Code with two tasks each: removing a shared contract, and a periodic refresh of the home screen. From the plain request to the question about the push, the flow ran with the right roles. The agents reported what failed first, listed the gaps, and installed nothing. Some of those first failures were only compile errors, and some changes made after a review had no failing test, because they changed no behavior. The reviews found real bugs, and each was fixed with a failing test first. A review of a task was also reported as not repeated after its last fix.
