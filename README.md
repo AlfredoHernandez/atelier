@@ -2,7 +2,7 @@
 
 Personal workspace for building iOS and Android apps with AI agents: Claude Code and Cursor.
 
-Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model: see "Phases" in `docs/plan.md`. Phase 4 added Android support.
+Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model: see "Phases" in `docs/plan.md`. Phase 4 added Android support. Phase 5 started with `atelier-verify-feature`, which has not run on a real task yet.
 
 ## Skills
 
@@ -13,6 +13,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-format`: formats only the changed files.
 - `atelier-finish-feature`: formats, tests and reviews, then pushes and opens the PR with your permission. It never merges it.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
+- `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
 
 The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
 
