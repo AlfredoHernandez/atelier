@@ -13,6 +13,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-format`: formats only the changed files.
 - `atelier-finish-feature`: formats, tests and reviews, then pushes and opens the PR with your permission. It never merges it.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
+- `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
 
 The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
 
