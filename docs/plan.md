@@ -230,7 +230,14 @@ Phase 5 started on 2026-12-02 with `atelier-verify-feature`, after three checks 
 - The iOS app, the same caption: English and Spanish passed. The offline case was not verified: a simulator uses the Mac's network.
 - A second iOS app, a bottom sheet with a search: 9 cases passed, including some that its PR had not checked. Dark mode showed labels that may have low contrast.
 
-The skill was written from those checks and has not run yet. Phase 5 counts it only after it is used on a real task.
+The skill was written from those checks. It first ran on a real task the same day, in Claude Code on iOS, from a plain request to check a merged PR on the simulator, with no skill names:
+
+- It loaded `atelier-verify-feature` and `atelier-device`, built the merge commit, used a demo mode, said which app version it replaced, and left the project on its default branch. 4 cases passed and 3 were not verified, each with its reason.
+- It said that the demo data would give the same result with the old code, so the run did not prove the fix. The skill now asks for that check.
+- It saw a doubt outside the cases and did not ask whether to look into it. The skill now asks for that too.
+- Not tried: these two changes, Cursor, and Android.
+
+Phase 5 counts `atelier-verify-feature` as used on a real task.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
