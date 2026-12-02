@@ -24,52 +24,58 @@ If a case needs something you cannot get, mark it "not verified" now, with the r
 
 ## 2. Get the build
 
-Verify the code the user means: the PR's branch, its merge commit or the default branch. Say which commit you built.
+Verify the code the user means: an open PR, a merged one, or the default branch. Every git command uses `git -C <path>`.
 
-- If you switch branches in the project, the working tree must be clean first. If it is not, ask.
-- Do not switch branches in a project whose current branch is not the default one without asking: it may be work in progress.
+1. Note the branch you are on. You switch back to it at the end.
+2. Before you switch, the working tree must be clean. If it is not, ask. If the current branch is not the default one, ask before you leave it: it may be work in progress.
+3. Get the code:
+   - The default branch: `git -C <path> fetch origin`, then switch to it and `git -C <path> pull --ff-only`.
+   - An open PR: `git -C <path> fetch origin pull/<number>/head`, then `git -C <path> switch --detach <headRefOid>`.
+   - A merged PR: `git -C <path> fetch origin`, then `git -C <path> switch --detach <mergeCommit>`.
+4. Say which commit you built.
 
-Pick the device with the `atelier-device` skill.
+Pick the device with the `atelier-device` skill. Its rules about the user's data on the device apply here too.
 
-Build with the project's commands, for that device:
+Build and install for that device:
 
-- iOS: `xcodebuild build` with the project's workspace or project and scheme, `-destination 'platform=iOS Simulator,id=<udid>'` and `-derivedDataPath` in the temporary folder, outside Atelier. Install and launch the `.app` from there. If your tool has a simulator panel, open it before you build, so the user can watch.
-- Android: the install task of the app module, such as `./gradlew :app:installDebug`, with `ANDROID_SERIAL=<serial>`.
+- iOS: `xcodebuild build` with the project's workspace or project and scheme, `-destination 'platform=iOS Simulator,id=<udid>'` and `-derivedDataPath` in the temporary folder, outside Atelier. The same command with `-showBuildSettings` shows the app's folder (`TARGET_BUILD_DIR`) and its `PRODUCT_BUNDLE_IDENTIFIER`. Install it with `xcrun simctl install <udid> <app>` and launch it with `xcrun simctl launch --terminate-running-process <udid> <bundle-id>`. If your tool has a simulator panel, open it before you build, so the user can watch.
+- Android: the install task of the app module, such as `./gradlew :app:installDebug`, with `ANDROID_SERIAL=<serial>`. Launch it with `adb -s <serial> shell monkey -p <package> -c android.intent.category.LAUNCHER 1`.
 
-Installing replaces the version of the app on the device, but keeps its data. Never uninstall the app or wipe its data without asking.
+Installing replaces the version of the app that was on the device. It keeps the app's data, but a newer build may change that data so an older build cannot read it. Before you install, check whether the app is there and its version: `xcrun simctl listapps <udid>`, or `adb -s <serial> shell dumpsys package <package> | grep versionName`. Say which version you replace. If the installed app looks newer than your build, or holds data the user cares about, ask before you install.
 
 ## 3. Walk through each case
 
 For each case: act, take a screenshot, look at it, and write the result.
 
 - Look at every screenshot before you write a result. If it shows a transition, with two screens mixed, take another one.
-- iOS: read the screen from screenshots. Save them with `xcrun simctl io <udid> screenshot <file>`.
-- Android: read the texts on screen with `adb -s <serial> shell uiautomator dump /sdcard/ui.xml` and `adb -s <serial> shell cat /sdcard/ui.xml`. Tap the center of an element's `bounds` with `adb -s <serial> shell input tap <x> <y>`. Save screenshots with `adb -s <serial> exec-out screencap -p > <file>`.
+- iOS: read the screen from screenshots. Save them with `xcrun simctl io <udid> screenshot <file>`. `simctl` cannot tap: use your tool's simulator panel or screen control if it has one, or ask the user to do the step. Do not install a tool to tap, such as `idb`, without asking.
+- Android: read the texts on screen with `adb -s <serial> shell uiautomator dump /data/local/tmp/ui.xml` and `adb -s <serial> shell cat /data/local/tmp/ui.xml`. Tap the center of an element's `bounds` with `adb -s <serial> shell input tap <x> <y>`. Save screenshots with `adb -s <serial> exec-out screencap -p > <file>`.
 - If a gesture does not work, try once more, slower. If it still fails, mark the case as failed, and say whether the cause may be the tool.
 - When the feature exists in another app of the registry, such as the same app on the other platform, compare the two. A difference may be a bug.
 
-### Change the device only with permission
+### Ask first
 
-Ask before each change to the device, and put it back as it was when you finish:
+Ask before each of these, and put the device back as it was when you finish:
 
 - Network: Android `adb -s <serial> shell svc wifi disable` and `svc data disable`, then `enable`. An iOS simulator uses the Mac's network: do not cut it. Mark the case "not verified" or ask the user to check it on a real iPhone.
 - Appearance (dark mode), and any other system setting.
 - Signing out of an account, or signing in.
+- With a real account, any action that creates, changes, deletes or sends data, or that moves money: it cannot be undone. Use a demo mode when the case allows it.
 
-Change the language for the app only, never for the whole device. This needs no permission:
+These need no permission:
 
-- Android: `adb -s <serial> shell cmd locale set-app-locales <package> --locales es-ES`. To restore it: `--locales ""`.
-- iOS: launch the app with `-AppleLanguages "(es)" -AppleLocale es_ES`, for example with `xcrun simctl launch <udid> <bundle-id> -AppleLanguages "(es)" -AppleLocale es_ES`. It is not saved.
-
-Turning the device, for a rotation case, needs no permission. Turn it back at the end.
+- The language of the app only, never of the whole device. Android: `adb -s <serial> shell cmd locale set-app-locales <package> --locales es-ES`, and `--locales ""` to restore it. iOS: `xcrun simctl launch --terminate-running-process <udid> <bundle-id> -AppleLanguages "(es)" -AppleLocale es_ES`. It is not saved.
+- Turning the device, for a rotation case: on an emulator with `adb -s <serial> emu rotate`, on iOS with your tool's simulator panel, or ask the user. Each `emu rotate` turns it a quarter turn: repeat it until the device is upright again. If the screen does not turn, auto-rotate is off, and turning it on is a system setting: ask first.
 
 ## 4. Keep personal data private
 
 A screen with a real account shows the user's name, photo and money. Do not send those screenshots anywhere, and do not attach them to a PR or an issue.
 
-Save every screenshot in `memories/knowledge/<project>/verify-<name>/`, where `<name>` is short, such as `pr53`. Git ignores that folder.
+Save every screenshot in `memories/knowledge/<project>/verify-<name>/`, where `<name>` is short, such as `pr12`. Git ignores that folder, but it may be copied to a backup. At the end, ask whether to delete the screenshots with personal data.
 
-## 5. Report
+## 5. Finish and report
+
+Switch the project back to the branch you noted in step 2.
 
 Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and show it to the user:
 
@@ -77,6 +83,7 @@ Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and 
 - A table: case, result (pass, fail or not verified), evidence (screenshot file or what you saw).
 - For each case not verified: why, and what would be needed.
 - Bugs or doubts you saw outside the cases, such as low contrast or text that is not translated.
-- Each change you made to the device, and that you put it back.
+- Each command that changed the device: the install, and the version it replaced. Each change you asked for, and that you put it back.
+- The branch the project is on now.
 
 If a case failed or you found a bug, ask the user whether to fix it. A fix follows "Changing a project's code" in Atelier's `AGENTS.md`.
