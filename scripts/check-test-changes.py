@@ -53,7 +53,7 @@ def is_test_folder(name):
     return (
         name.endswith(("Test", "Tests"))
         or name.lower().endswith("testkit")
-        or TEST_SOURCE_SET.fullmatch(name) is not None
+        or any(TEST_SOURCE_SET.fullmatch(part) for part in re.split(r"[-_.]", name))
     )
 
 
@@ -77,7 +77,7 @@ def git(project, *args):
 
 def read_diff(project, base):
     top = git(project, "rev-parse", "--show-toplevel")
-    if top.returncode != 0 or os.path.realpath(top.stdout.strip()) != os.path.realpath(project):
+    if top.returncode != 0 or not os.path.samefile(top.stdout.strip(), project):
         fail(f"not the root of a git repository: {project}")
     if git(project, "rev-parse", "--verify", "--quiet", base + "^{commit}").returncode != 0:
         fail(f"unknown base '{base}' in {project}")
@@ -126,7 +126,7 @@ def line_problems(change):
 
 
 def count_tests_and_assertions(text):
-    return Counter(test=len(TEST_DECLARATION.findall(text)), assertion=len(ASSERTION.findall(text)))
+    return Counter(test=1 if TEST_DECLARATION.search(text) else 0, assertion=len(ASSERTION.findall(text)))
 
 
 def loss_problems(changes):

@@ -216,6 +216,8 @@ class CheckTestChangesTests(WorkspaceTestCase):
             "app/src/testDebug/kotlin/Fakes.kt",
             "shared/src/commonTest/kotlin/Fakes.kt",
             "Domain/Sources/DomainTestKit/FakeStore.swift",
+            "core/test-utils/src/main/kotlin/Fakes.kt",
+            "core/test_helpers/src/main/kotlin/Fakes.kt",
         ]
         self.branch_with({"README.md": "demo\n"}, {path: "fun wait() {\n  Thread.sleep(10)\n}\n" for path in files})
         result = self.check()
@@ -252,8 +254,31 @@ class CheckTestChangesTests(WorkspaceTestCase):
         self.assert_finding(result, "AppTests/CartTests.swift: 1 fewer test")
         self.assert_finding(result, "AppTests/CartTests.swift: 1 fewer assertion")
 
+    def test_passes_a_swift_test_that_drops_the_test_prefix(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "@Test func testAdds() {\n  #expect(a)\n}\n"},
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n"},
+        )
+        self.assert_clean(self.check())
+
+    def test_flags_a_test_lost_while_moving_to_swift_testing(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "func testAdds() {\n  XCTAssert(a)\n}\n\nfunc testRemoves() {\n  XCTAssert(b)\n}\n"},
+            {"AppTests/CartTests.swift": "@Test func testAdds() {\n  #expect(a)\n  #expect(b)\n}\n"},
+        )
+        self.assert_finding(self.check(), "AppTests/CartTests.swift: 1 fewer test")
+
+    def test_accepts_the_project_path_written_in_another_case(self):
+        self.commit({"README.md": "demo\n"})
+        other_case = self.project.parent / self.project.name.upper()
+        if not other_case.exists():
+            self.skipTest("the file system is case-sensitive")
+
+        self.assert_clean(self.run_script(SCRIPT, str(other_case), "main"))
+
     def test_ignores_app_folders_whose_names_start_with_test(self):
         self.added_test_lines("app/src/main/kotlin/com/shop/testimonials/Clock.kt", "val now = System.currentTimeMillis()")
+        self.commit({"feature/contest-ui/src/main/kotlin/Clock.kt": "val now = System.currentTimeMillis()\n"})
         self.assert_clean(self.check())
 
     def test_fails_on_a_folder_inside_another_repo(self):
