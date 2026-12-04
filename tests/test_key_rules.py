@@ -30,6 +30,10 @@ KEY_PHRASES = {
         "_Atelier version: `<version>`_",
         "scripts/check-test-changes.py",
         "Do not merge the PR",
+        "under `## Unreleased` in `CHANGELOG.md`",
+    ],
+    "CHANGELOG.md": [
+        "## Unreleased",
     ],
     "skills/atelier-start-task/SKILL.md": [
         "Do not merge, rebase or reset on your own",
@@ -104,6 +108,7 @@ class KeyRuleTests(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
         shutil.copy(REPO_ROOT / "AGENTS.md", folder / "AGENTS.md")
+        shutil.copy(REPO_ROOT / "CHANGELOG.md", folder / "CHANGELOG.md")
         shutil.copytree(REPO_ROOT / "skills", folder / "skills")
         shutil.copytree(REPO_ROOT / "agents", folder / "agents")
         return folder
