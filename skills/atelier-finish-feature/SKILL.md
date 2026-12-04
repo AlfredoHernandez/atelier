@@ -61,7 +61,7 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 ## 5. Write the PR
 
-Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, and its limit: it does not create the PR.
+Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, the findings of `check-test-changes.py` that stay and why, and its limit: it does not create the PR.
 
 A gap is a behavior with no automated test, or whose code was written before a test for it had failed, such as a screen whose tests came afterwards. A change only in how something looks is a gap too, even with screenshot tests: say whether someone saw it, on screen or in a screenshot. Include the gaps that an agent you called reported.
 
