@@ -132,7 +132,20 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 
 When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
 
-Do not merge the PR. If it has failing checks, review comments or conflicts, suggest the `babysit` role. Do not start it on your own.
+Do not merge the PR. Do not start the `babysit` role on your own. After the push, end the report with a question instead:
+
+- When you opened the PR, ask whether to start the `babysit` role for this PR. Say that one run fixes failing checks, review comments and conflicts. Say that it merges the PR when its checks pass and no review asks for changes, also with no approval. Say that `/loop` or a scheduled task repeats it.
+- When you pushed to an open PR, check it:
+
+  ```bash
+  (cd <path> && gh pr view <number> --json statusCheckRollup,reviewDecision,reviews,mergeable)
+  (cd <path> && gh api graphql -F owner='{owner}' -F repo='{repo}' -F number=<number> -f query='query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}}}}}')
+  ```
+
+  If a check failed, a review thread is not resolved, a review asks for changes or `mergeable` is `CONFLICTING`, ask the same question. If checks still run or `mergeable` is `UNKNOWN`, say so: GitHub has not finished.
+- Do not ask when a `/loop` or scheduled task that you know of in this session already runs `babysit` on this PR.
+
+Only the user's answer in the chat starts it. To start it, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks.
 
 ## After the merge
 

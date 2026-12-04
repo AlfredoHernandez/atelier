@@ -31,6 +31,7 @@ KEY_PHRASES = {
         "scripts/check-test-changes.py",
         "Do not merge the PR",
         "under `## Unreleased` in `CHANGELOG.md`",
+        "ask whether to start the `babysit` role for this PR",
     ],
     "CHANGELOG.md": [
         "## Unreleased",
