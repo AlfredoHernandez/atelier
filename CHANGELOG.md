@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-finish-feature` asks whether to start `babysit` when it opens a PR, and after a push when the PR has failing checks, review comments or conflicts.
+
 ## 0.2.0 - 2026-12-04
 
 The first version published as a tag on GitHub, so `./scripts/update.sh` can find it.
