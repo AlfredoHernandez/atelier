@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- This changelog. `atelier-finish-feature` adds a line here for each change to Atelier that you would notice.
 - GitHub runs the tests, a clean `./setup.sh` and `./scripts/doctor.sh` on Ubuntu for each pull request and each push to `main`.
 - Tests fail when an edit drops a key rule from `AGENTS.md` or a skill, or when the text that loads in every session grows past its budget.
 - `scripts/check-test-changes.py` lists risky changes to a project's tests: real sleeps and clocks, skipped tests, and fewer tests or assertions. `atelier-finish-feature` runs it before the review.
