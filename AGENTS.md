@@ -25,7 +25,7 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 - When a logical change is complete, commit it without asking: one logical change per commit. Stage files by path, never `git add -A`. This is for the main agent: an agent called by another one commits only if its role allows it.
 - Never push, amend or rewrite commits without permission. A permission covers only what the user approved, not the next time.
 - `babysit` is the exception: it runs only when the user asks for it. That request lets it commit, push, merge, rerun CI, resolve the threads it fixed and delete merged local branches, in that run. A `/loop` or scheduled task that the user sets up covers each of its runs until they stop it. The hooks still ask before each push. Never start it on your own. When an open PR has failing checks, review comments or conflicts, suggest it.
-- No attribution text in commits or PRs, such as `Co-Authored-By`.
+- No attribution text in commits or PRs, such as `Co-Authored-By`. The one exception is the line with Atelier's version that `atelier-finish-feature` adds at the end of a PR.
 
 ### Code
 
