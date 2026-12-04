@@ -21,7 +21,7 @@ Each project's commands come from its `AGENTS.md`.
 
 ## How a code change works
 
-Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it asks you before it pushes and opens the PR. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it asks you before it pushes and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v1.0.0`, or `v1.0.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
 
 ## Getting started
 

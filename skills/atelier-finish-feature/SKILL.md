@@ -66,7 +66,17 @@ Check the text:
 - The text names the gaps in the tests.
 - If the project has a PR template, follow it.
 - Use only labels that exist in the repo: `gh label list --limit 500`. Without `--limit` it shows only some. Do not create labels.
-- No attribution text.
+- No attribution text. If your tool adds a line about itself, remove it.
+
+End the body with the version of Atelier that was used. It is not attribution. Put an empty line and a `---` line before it, or Markdown turns the text above into a heading:
+
+```markdown
+
+---
+_Atelier version: `<version>`_
+```
+
+`<version>` is what `git -C <Atelier root> describe --tags --always` prints, run in Atelier and not in the project. If the command fails, the last line is `_Atelier version: unknown_`. The line appears once, as the last line, also when you write the text again.
 
 ## 6. Push and open the PR
 
