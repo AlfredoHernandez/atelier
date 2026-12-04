@@ -60,15 +60,15 @@ For each case: act, take a screenshot, look at it, and write the result.
 Ask before each of these, and put the device back as it was when you finish:
 
 - Network: Android `adb -s <serial> shell svc wifi disable` and `svc data disable`, then `enable`. An iOS simulator uses the Mac's network: do not cut it. Mark the case "not verified" or ask the user to check it on a real iPhone.
-- Any other system setting.
+- Any system setting that does not change how the device shows things.
 - Signing out of an account, or signing in.
 - With a real account, any action that creates, changes, deletes or sends data, or that moves money: it cannot be undone. Use a demo mode when the case allows it.
 
 These need no permission:
 
-- How the device shows things: light or dark mode, and the text size. Before you change one, note the value the device shows, and set that value again at the end. If it shows a value that you cannot set back, ask first.
+- How the device shows things, such as light or dark mode or the text size. Before you change one, note the value the device shows, and set that value again at the end. If it shows a value that you cannot set back, ask first.
   - iOS: `xcrun simctl ui <udid> appearance` shows the mode (`light` or `dark`), and `xcrun simctl ui <udid> appearance <value>` sets it. `xcrun simctl ui <udid> content_size` shows the text size, such as `large`, and `xcrun simctl ui <udid> content_size <value>` sets it.
-  - Android: `adb -s <serial> shell cmd uimode night` shows the mode (`no`, `yes`, `auto` or a custom one), and `adb -s <serial> shell cmd uimode night <value>` sets it. `adb -s <serial> shell settings get system font_scale` shows the text size, and `adb -s <serial> shell settings put system font_scale <value>` sets it. If it shows `null`, put it back with `adb -s <serial> shell settings delete system font_scale`.
+  - Android: `adb -s <serial> shell cmd uimode night` shows the mode (`no`, `yes`, `auto` or a custom one), and `adb -s <serial> shell cmd uimode night <value>` sets it. `adb -s <serial> shell settings get system font_scale` shows the text size, such as `1.0`, and `adb -s <serial> shell settings put system font_scale <value>` sets it. If it shows `null`, put it back with `adb -s <serial> shell settings delete system font_scale`.
 - The language of the app only, never of the whole device. Android: `adb -s <serial> shell cmd locale set-app-locales <package> --locales es-ES`, and `--locales ""` to restore it. iOS: `xcrun simctl launch --terminate-running-process <udid> <bundle-id> -AppleLanguages "(es)" -AppleLocale es_ES`. It is not saved.
 - Turning the device, for a rotation case: on an emulator with `adb -s <serial> emu rotate`, on iOS with your tool's simulator panel, or ask the user. Each `emu rotate` turns it a quarter turn: repeat it until the device is upright again. If the screen does not turn, auto-rotate is off, and turning it on is a system setting: ask first.
 
