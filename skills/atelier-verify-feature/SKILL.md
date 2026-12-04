@@ -66,7 +66,7 @@ Ask before each of these, and put the device back as it was when you finish:
 
 These need no permission:
 
-- The appearance, light or dark mode. Before you change it, note which one the device has, and put it back at the end. iOS: `xcrun simctl ui <udid> appearance` shows it, and `xcrun simctl ui <udid> appearance dark` changes it. Android: `adb -s <serial> shell cmd uimode night` shows it, and `adb -s <serial> shell cmd uimode night yes` changes it.
+- The appearance, light or dark mode. Before you change it, note the value the device shows, and set that value again at the end. iOS: `xcrun simctl ui <udid> appearance` shows it (`light` or `dark`), and `xcrun simctl ui <udid> appearance <value>` sets it. Android: `adb -s <serial> shell cmd uimode night` shows it (`no`, `yes`, `auto` or a custom one), and `adb -s <serial> shell cmd uimode night <value>` sets it. If it shows a value that you cannot set back, ask first.
 - The language of the app only, never of the whole device. Android: `adb -s <serial> shell cmd locale set-app-locales <package> --locales es-ES`, and `--locales ""` to restore it. iOS: `xcrun simctl launch --terminate-running-process <udid> <bundle-id> -AppleLanguages "(es)" -AppleLocale es_ES`. It is not saved.
 - Turning the device, for a rotation case: on an emulator with `adb -s <serial> emu rotate`, on iOS with your tool's simulator panel, or ask the user. Each `emu rotate` turns it a quarter turn: repeat it until the device is upright again. If the screen does not turn, auto-rotate is off, and turning it on is a system setting: ask first.
 
