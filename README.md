@@ -163,6 +163,14 @@ Details and limits are in [ADR 0003](docs/adr/0003-hooks.md).
 python3 -m unittest discover -s tests
 ```
 
+To see the risky changes to the tests of a project's branch, such as real sleeps, skipped tests or fewer assertions:
+
+```bash
+python3 scripts/check-test-changes.py repositories/<name> origin/main
+```
+
+`atelier-finish-feature` runs it before the review.
+
 ## Documents
 
 - [Design plan](docs/plan.md)

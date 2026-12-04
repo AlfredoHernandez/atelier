@@ -40,6 +40,13 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 
 1. Format with the `atelier-format` skill.
 2. Test with the `atelier-test` skill: all the fast tests, and now the slow ones too.
+3. For a project, check the changes to its tests:
+
+   ```bash
+   python3 <Atelier root>/scripts/check-test-changes.py <path> origin/<default_branch>
+   ```
+
+   It lists the real sleeps and clocks, the skipped tests, and the files with fewer tests or assertions than before. Fix each one, or say in the PR why it is right. If it could not run (exit 2), say so in the PR.
 
 Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR.
 
@@ -54,7 +61,7 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 ## 5. Write the PR
 
-Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, and its limit: it does not create the PR.
+Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, the findings of `check-test-changes.py` that stay and why, and its limit: it does not create the PR.
 
 A gap is a behavior with no automated test, or whose code was written before a test for it had failed, such as a screen whose tests came afterwards. A change only in how something looks is a gap too, even with screenshot tests: say whether someone saw it, on screen or in a screenshot. Include the gaps that an agent you called reported.
 
