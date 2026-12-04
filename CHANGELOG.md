@@ -15,9 +15,10 @@ First version.
 
 - A central workspace: open the agent at the Atelier root, and keep each project in `repositories/` as its own git repo.
 - `./setup.sh` installs the links and hooks, `./scripts/doctor.sh` checks the workspace, `./scripts/add-project.sh` clones and registers a project, and `./scripts/open.sh` opens Atelier in Claude Code or Cursor.
-- Working rules in `AGENTS.md`, with your own changes in `config/rules.local.md`.
+- Working rules in `AGENTS.md`, with your own changes in `config/rules.local.md`, and platform rules for Swift (iOS) and Kotlin (Android).
+- An optional `atelier` command (`./setup.sh --install-command`) and a favorite tool to open (`./setup.sh --favorite`).
 - Skills for each step of a code change: `atelier-start-task`, `atelier-test`, `atelier-build`, `atelier-format`, `atelier-commit`, `atelier-finish-feature` and `atelier-device`, plus `atelier-verify-feature` to check a feature on a simulator or emulator. It may change light or dark mode and the text size without asking, and puts them back.
-- 13 agents, chosen by role, with an option to install them for all your projects.
-- Hooks that block risky git commands, ask before a push or a PR, reject attribution text, and require reading a project's `AGENTS.md` before editing it.
+- 13 agents, one per role. `./setup.sh --choose` lets you give a role to your own agent or skill, and you can install Atelier's agents for all your projects.
+- Hooks that ask before risky git commands, a push or a PR, reject attribution text, and require reading a project's `AGENTS.md` before editing it.
 - Swift files are formatted on each commit.
 - Each PR ends with the version of Atelier that was used.
