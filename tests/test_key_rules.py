@@ -1,0 +1,204 @@
+import re
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from support import REPO_ROOT
+
+KEY_PHRASES = {
+    "AGENTS.md": [
+        "Never push, amend or rewrite commits without permission",
+        "Work on a task branch, never on the default branch",
+        "ask before you install",
+        "Before you delete, restore or overwrite a file with uncommitted changes",
+        "A change to Atelier and a change to a project never go in the same commit",
+        "No names, URLs, IDs or data from employers or clients",
+        "Do not pass a model to the called agent",
+        "it must fail on what it checks",
+        "write a failing test first",
+        "no real `sleep`",
+    ],
+    "skills/atelier-commit/SKILL.md": [
+        "Never use `git add -A`",
+        "Do not use `--no-verify`",
+        "It must also add no secret",
+    ],
+    "skills/atelier-finish-feature/SKILL.md": [
+        "never merges the PR and never force pushes",
+        "--assignee @me",
+        "_Atelier version: `<version>`_",
+        "scripts/check-test-changes.py",
+        "Do not merge the PR",
+    ],
+    "skills/atelier-start-task/SKILL.md": [
+        "Do not merge, rebase or reset on your own",
+    ],
+    "skills/atelier-test/SKILL.md": [
+        "Do not change, disable or delete a test just to make it pass",
+        "Do not keep rerunning it until it passes",
+    ],
+    "skills/atelier-device/SKILL.md": [
+        "Do not create or download simulators, emulators or system images without permission",
+        "Ask before you erase it",
+    ],
+    "skills/atelier-verify-feature/SKILL.md": [
+        "never of the whole device",
+        "Do not send those screenshots anywhere",
+    ],
+}
+
+MAX_AGENTS_BYTES = 12_288
+MAX_SKILL_DESCRIPTION_BYTES = 2_048
+MAX_AGENT_DESCRIPTION_BYTES = 5_120
+
+FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+LOADED_FIELDS = re.compile(r"^(?:description|when_to_use):(.*(?:\n(?:[ \t]*\n)*[ \t]+.*)*)", re.MULTILINE)
+REWORD_HINT = "If you reworded a rule on purpose, update KEY_PHRASES in this file."
+
+
+def missing_key_phrases(root):
+    missing = []
+    for path, phrases in KEY_PHRASES.items():
+        file = root / path
+        text = file.read_text() if file.exists() else ""
+        missing += [(path, phrase) for phrase in phrases if phrase not in text]
+    return missing
+
+
+def frontmatter(text):
+    match = FRONTMATTER.match(text)
+    return match.group(1) if match else ""
+
+
+def loaded_bytes(files):
+    return sum(
+        len(value.strip().encode())
+        for file in files
+        for value in LOADED_FIELDS.findall(frontmatter(file.read_text()))
+    )
+
+
+def loaded_files(root):
+    return sorted(root.glob("skills/*/SKILL.md")) + sorted(root.glob("agents/*.md"))
+
+
+def files_without_description(root):
+    return [file for file in loaded_files(root) if not LOADED_FIELDS.findall(frontmatter(file.read_text()))]
+
+
+def over_budget(name, size, limit):
+    return [f"{name}: {size} bytes, more than {limit}"] if size > limit else []
+
+
+def budget_problems(root):
+    return (
+        over_budget("AGENTS.md", len((root / "AGENTS.md").read_bytes()), MAX_AGENTS_BYTES)
+        + over_budget("skill descriptions", loaded_bytes(root.glob("skills/*/SKILL.md")), MAX_SKILL_DESCRIPTION_BYTES)
+        + over_budget("agent descriptions", loaded_bytes(root.glob("agents/*.md")), MAX_AGENT_DESCRIPTION_BYTES)
+    )
+
+
+class KeyRuleTests(unittest.TestCase):
+    def copy_of_atelier(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        shutil.copy(REPO_ROOT / "AGENTS.md", folder / "AGENTS.md")
+        shutil.copytree(REPO_ROOT / "skills", folder / "skills")
+        shutil.copytree(REPO_ROOT / "agents", folder / "agents")
+        return folder
+
+    def test_every_key_phrase_is_still_in_its_file(self):
+        self.assertEqual(missing_key_phrases(REPO_ROOT), [], REWORD_HINT)
+
+    def test_files_that_load_in_every_session_stay_within_budget(self):
+        self.assertEqual(budget_problems(REPO_ROOT), [])
+
+    def test_reports_a_key_phrase_removed_by_an_edit(self):
+        copy = self.copy_of_atelier()
+        commit_skill = copy / "skills/atelier-commit/SKILL.md"
+        commit_skill.write_text(commit_skill.read_text().replace("Never use `git add -A`", "Use `git add -A`"))
+
+        self.assertEqual(missing_key_phrases(copy), [("skills/atelier-commit/SKILL.md", "Never use `git add -A`")])
+
+    def test_reports_a_deleted_skill_as_missing_all_its_phrases(self):
+        copy = self.copy_of_atelier()
+        shutil.rmtree(copy / "skills/atelier-test")
+
+        self.assertEqual(
+            missing_key_phrases(copy),
+            [("skills/atelier-test/SKILL.md", phrase) for phrase in KEY_PHRASES["skills/atelier-test/SKILL.md"]],
+        )
+
+    def add_skill(self, copy, fields, body=""):
+        skill = copy / "skills/atelier-extra/SKILL.md"
+        skill.parent.mkdir()
+        skill.write_text(f"---\nname: atelier-extra\n{fields}\n---\n{body}")
+        return skill
+
+    def skill_budget_problem(self, copy):
+        size = loaded_bytes(copy.glob("skills/*/SKILL.md"))
+        return [f"skill descriptions: {size} bytes, more than {MAX_SKILL_DESCRIPTION_BYTES}"]
+
+    def test_every_skill_and_agent_has_a_description_the_budget_can_read(self):
+        self.assertEqual(files_without_description(REPO_ROOT), [])
+
+    def test_reports_an_agents_file_over_budget(self):
+        copy = self.copy_of_atelier()
+        (copy / "AGENTS.md").write_text("x" * (MAX_AGENTS_BYTES + 1))
+
+        self.assertEqual(budget_problems(copy), [f"AGENTS.md: {MAX_AGENTS_BYTES + 1} bytes, more than {MAX_AGENTS_BYTES}"])
+
+    def test_reports_skill_descriptions_over_budget(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: " + "x" * MAX_SKILL_DESCRIPTION_BYTES)
+
+        self.assertEqual(budget_problems(copy), self.skill_budget_problem(copy))
+
+    def test_counts_a_description_written_on_several_lines(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: >\n  " + "x" * MAX_SKILL_DESCRIPTION_BYTES + "\n  more")
+
+        self.assertEqual(budget_problems(copy), self.skill_budget_problem(copy))
+
+    def test_counts_the_paragraphs_after_a_blank_line(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: >\n  Short.\n\n  " + "x" * MAX_SKILL_DESCRIPTION_BYTES + "\nname_again: x")
+
+        self.assertEqual(budget_problems(copy), self.skill_budget_problem(copy))
+        self.assertGreater(loaded_bytes(copy.glob("skills/*/SKILL.md")), MAX_SKILL_DESCRIPTION_BYTES)
+
+    def test_counts_when_to_use_as_loaded_text(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: Short.\nwhen_to_use: " + "x" * MAX_SKILL_DESCRIPTION_BYTES)
+
+        self.assertEqual(budget_problems(copy), self.skill_budget_problem(copy))
+
+    def test_ignores_description_lines_in_the_body(self):
+        copy = self.copy_of_atelier()
+        before = loaded_bytes(copy.glob("skills/*/SKILL.md"))
+        self.add_skill(copy, "description: Short.", "description: " + "x" * MAX_SKILL_DESCRIPTION_BYTES + "\n")
+
+        self.assertEqual(loaded_bytes(copy.glob("skills/*/SKILL.md")), before + len("Short."))
+
+    def test_reports_a_file_whose_description_the_budget_cannot_read(self):
+        copy = self.copy_of_atelier()
+        skill = self.add_skill(copy, "description: Short.")
+        skill.write_text(skill.read_text().replace("\n---\n", "\n--- \n"))
+
+        self.assertEqual(files_without_description(copy), [skill])
+
+    def test_reports_agent_descriptions_over_budget(self):
+        copy = self.copy_of_atelier()
+        (copy / "agents/extra.md").write_text(
+            "---\nname: extra\ndescription: " + "x" * MAX_AGENT_DESCRIPTION_BYTES + "\n---\n"
+        )
+        size = loaded_bytes(copy.glob("agents/*.md"))
+
+        self.assertEqual(
+            budget_problems(copy), [f"agent descriptions: {size} bytes, more than {MAX_AGENT_DESCRIPTION_BYTES}"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
