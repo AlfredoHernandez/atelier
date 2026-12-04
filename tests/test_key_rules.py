@@ -18,6 +18,7 @@ KEY_PHRASES = {
         "it must fail on what it checks",
         "write a failing test first",
         "no real `sleep`",
+        "./scripts/update.sh --status",
     ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",

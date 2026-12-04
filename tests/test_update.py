@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 import unittest
 
 from support import REPO_ROOT, WorkspaceTestCase
@@ -185,6 +186,162 @@ class UpdateCheckTests(UpdateFixture):
         for args in (["--check", "--yes"], ["--yes", "--check"]):
             with self.subTest(args=args):
                 result = self.update(*args)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("usage: ./scripts/update.sh", result.stderr)
+
+
+class UpdateStatusTests(UpdateFixture):
+    def test_prints_one_line_when_a_new_release_exists(self):
+        before = self.head()
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertIn("v0.2.0", result.stdout)
+        self.assertIn("./scripts/update.sh", result.stdout)
+        self.assertEqual(self.head(), before)
+
+    def test_prints_nothing_when_up_to_date(self):
+        result = self.update("--status")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_uses_the_refs_it_has_when_origin_cannot_be_reached(self):
+        self.release_empty("v0.2.0")
+        self.git("-C", str(self.root), "fetch", "-q", "--tags", "origin")
+        self.git("-C", str(self.root), "remote", "set-url", "origin", str(self.tmp / "missing"))
+
+        result = self.update("--status")
+
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("v0.2.0", result.stdout)
+        self.assertEqual(result.stderr, "")
+
+    def test_is_silent_when_it_cannot_tell(self):
+        self.git("-C", str(self.root), "remote", "set-url", "origin", str(self.tmp / "missing"))
+        self.git("-C", str(self.root), "update-ref", "-d", "refs/remotes/origin/main")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_is_silent_on_another_branch(self):
+        self.git("-C", str(self.root), "switch", "-q", "-c", "feature/mine")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_main_channel_reports_new_commits_on_main(self):
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--status", "--main")
+
+        self.assertIn("origin/main", result.stdout)
+
+    def test_is_silent_when_main_cannot_move_forward(self):
+        self.commit_locally("NOTES.md")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_is_silent_on_a_detached_head(self):
+        self.git("-C", str(self.root), "switch", "-q", "--detach")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_skips_the_fetch_when_the_last_one_is_recent(self):
+        self.git("-C", str(self.root), "fetch", "-q", "origin")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_fetches_again_when_the_last_fetch_is_old(self):
+        self.git("-C", str(self.root), "fetch", "-q", "origin")
+        seven_hours_ago = time.time() - 7 * 3600
+        os.utime(self.root / ".git/FETCH_HEAD", (seven_hours_ago, seven_hours_ago))
+        self.release_empty("v0.2.0")
+
+        result = self.update("--status")
+
+        self.assertIn("v0.2.0", result.stdout)
+
+    def test_fetches_over_ssh_in_batch_mode(self):
+        self.use_ssh_remote()
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertIn("BatchMode=yes", self.ssh_log.read_text())
+
+    def test_keeps_the_users_own_ssh_command(self):
+        for name, value in (("GIT_SSH_COMMAND", "own-ssh"), ("GIT_SSH", "own-ssh"), ("core.sshCommand", "own-ssh")):
+            with self.subTest(name=name):
+                self.use_ssh_remote()
+                own_log = self.tmp / "own.log"
+                self.write_recorder("own-ssh", own_log)
+                if name.startswith("core."):
+                    self.git("-C", str(self.root), "config", name, value)
+                else:
+                    self.env[name] = value
+
+                self.update("--status")
+
+                self.assertTrue(own_log.exists())
+                self.assertFalse(self.ssh_log.exists())
+
+    def test_turns_off_password_helpers(self):
+        self.use_ssh_remote()
+        askpass_log = self.tmp / "askpass.log"
+        self.write_recorder("askpass", askpass_log)
+        self.env["GIT_ASKPASS"] = "askpass"
+
+        self.update("--status")
+
+        self.assertIn("GIT_ASKPASS=\n", self.ssh_log.read_text())
+        self.assertIn("SSH_ASKPASS_REQUIRE=never\n", self.ssh_log.read_text())
+
+    def use_ssh_remote(self):
+        self.env = {k: v for k, v in self.env.items() if k not in ("GIT_SSH", "GIT_SSH_COMMAND")}
+        (self.root / ".git/FETCH_HEAD").unlink(missing_ok=True)
+        self.ssh_log = self.tmp / "ssh.log"
+        self.ssh_log.unlink(missing_ok=True)
+        self.write_recorder("ssh", self.ssh_log)
+        self.git("-C", str(self.root), "remote", "set-url", "origin", "ssh://example.invalid/atelier.git")
+
+    def write_recorder(self, name, log):
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        log.unlink(missing_ok=True)
+        recorder = bin_dir / name
+        recorder.write_text(
+            "#!/bin/sh\n"
+            f'echo "$@" >> "{log}"\n'
+            f'echo "GIT_ASKPASS=$GIT_ASKPASS" >> "{log}"\n'
+            f'echo "SSH_ASKPASS_REQUIRE=$SSH_ASKPASS_REQUIRE" >> "{log}"\n'
+            "exit 255\n"
+        )
+        recorder.chmod(0o755)
+        if str(bin_dir) not in self.env["PATH"]:
+            self.env["PATH"] = f"{bin_dir}:{self.env['PATH']}"
+
+    def test_rejects_status_with_check_or_yes(self):
+        for other in ("--check", "--yes"):
+            with self.subTest(other=other):
+                result = self.update("--status", other)
 
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("usage: ./scripts/update.sh", result.stderr)

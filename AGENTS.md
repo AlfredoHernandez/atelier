@@ -9,6 +9,8 @@ These are Atelier's defaults. Before working, read these files if they exist and
 - `config/rules.local.md`: what this user changes or adds.
 - `~/.claude/CLAUDE.md`: the user's global rules.
 
+The main agent only: once per session, before your first answer, run `./scripts/update.sh --status` from the Atelier root. If it prints a line, show it to the user once. Update only if they ask.
+
 When rules disagree, the first one on this list wins:
 
 1. What the user asks in the chat.
