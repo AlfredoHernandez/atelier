@@ -9,13 +9,15 @@ from support import REPO_ROOT
 KEY_PHRASES = {
     "AGENTS.md": [
         "Never push, amend or rewrite commits without permission",
-        "Stage files by path, never `git add -A`",
+        "Work on a task branch, never on the default branch",
         "ask before you install",
-        "No attribution text in commits or PRs",
+        "Before you delete, restore or overwrite a file with uncommitted changes",
+        "A change to Atelier and a change to a project never go in the same commit",
+        "No names, URLs, IDs or data from employers or clients",
+        "Do not pass a model to the called agent",
         "it must fail on what it checks",
         "write a failing test first",
         "no real `sleep`",
-        "Do not run `git clean -fdx` in Atelier",
     ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
@@ -24,7 +26,6 @@ KEY_PHRASES = {
     ],
     "skills/atelier-finish-feature/SKILL.md": [
         "never merges the PR and never force pushes",
-        "push, never with force",
         "--assignee @me",
         "_Atelier version: `<version>`_",
         "scripts/check-test-changes.py",
@@ -47,11 +48,13 @@ KEY_PHRASES = {
     ],
 }
 
-# Every session loads these, so each byte costs tokens every time.
 MAX_AGENTS_BYTES = 12_288
 MAX_SKILL_DESCRIPTION_BYTES = 2_048
+MAX_AGENT_DESCRIPTION_BYTES = 5_120
 
-DESCRIPTION = re.compile(r"^description: (.*)$", re.MULTILINE)
+FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+LOADED_FIELDS = re.compile(r"^(?:description|when_to_use):(.*(?:\n[ \t]+.*)*)", re.MULTILINE)
+REWORD_HINT = "If you reworded a rule on purpose, update KEY_PHRASES in this file."
 
 
 def missing_key_phrases(root):
@@ -63,23 +66,30 @@ def missing_key_phrases(root):
     return missing
 
 
-def skill_description_bytes(root):
+def frontmatter(text):
+    match = FRONTMATTER.match(text)
+    return match.group(1) if match else ""
+
+
+def loaded_bytes(files):
     return sum(
-        len(match.encode())
-        for skill in (root / "skills").glob("*/SKILL.md")
-        for match in DESCRIPTION.findall(skill.read_text())
+        len(value.strip().encode())
+        for file in files
+        for value in LOADED_FIELDS.findall(frontmatter(file.read_text()))
     )
 
 
+def over_budget(name, size, limit):
+    return [f"{name} have {size} bytes, more than {limit}"] if size > limit else []
+
+
 def budget_problems(root):
-    problems = []
     agents_bytes = len((root / "AGENTS.md").read_bytes())
-    if agents_bytes > MAX_AGENTS_BYTES:
-        problems.append(f"AGENTS.md has {agents_bytes} bytes, more than {MAX_AGENTS_BYTES}")
-    descriptions = skill_description_bytes(root)
-    if descriptions > MAX_SKILL_DESCRIPTION_BYTES:
-        problems.append(f"skill descriptions have {descriptions} bytes, more than {MAX_SKILL_DESCRIPTION_BYTES}")
-    return problems
+    return (
+        ([f"AGENTS.md has {agents_bytes} bytes, more than {MAX_AGENTS_BYTES}"] if agents_bytes > MAX_AGENTS_BYTES else [])
+        + over_budget("skill descriptions", loaded_bytes(root.glob("skills/*/SKILL.md")), MAX_SKILL_DESCRIPTION_BYTES)
+        + over_budget("agent descriptions", loaded_bytes(root.glob("agents/*.md")), MAX_AGENT_DESCRIPTION_BYTES)
+    )
 
 
 class KeyRuleTests(unittest.TestCase):
@@ -88,10 +98,11 @@ class KeyRuleTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, folder)
         shutil.copy(REPO_ROOT / "AGENTS.md", folder / "AGENTS.md")
         shutil.copytree(REPO_ROOT / "skills", folder / "skills")
+        shutil.copytree(REPO_ROOT / "agents", folder / "agents")
         return folder
 
     def test_every_key_phrase_is_still_in_its_file(self):
-        self.assertEqual(missing_key_phrases(REPO_ROOT), [])
+        self.assertEqual(missing_key_phrases(REPO_ROOT), [], REWORD_HINT)
 
     def test_files_that_load_in_every_session_stay_within_budget(self):
         self.assertEqual(budget_problems(REPO_ROOT), [])
@@ -128,6 +139,40 @@ class KeyRuleTests(unittest.TestCase):
 
         self.assertEqual(len(problems), 1)
         self.assertIn("skill descriptions have", problems[0])
+
+    def add_skill(self, copy, frontmatter, body=""):
+        skill = copy / "skills/atelier-extra/SKILL.md"
+        skill.parent.mkdir()
+        skill.write_text(f"---\nname: atelier-extra\n{frontmatter}\n---\n{body}")
+
+    def test_counts_a_description_written_on_several_lines(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: >\n  " + "x" * MAX_SKILL_DESCRIPTION_BYTES + "\n  more")
+
+        self.assertEqual(len(budget_problems(copy)), 1)
+
+    def test_counts_when_to_use_as_loaded_text(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: Short.\nwhen_to_use: " + "x" * MAX_SKILL_DESCRIPTION_BYTES)
+
+        self.assertEqual(len(budget_problems(copy)), 1)
+
+    def test_ignores_description_lines_in_the_body(self):
+        copy = self.copy_of_atelier()
+        self.add_skill(copy, "description: Short.", "description: " + "x" * MAX_SKILL_DESCRIPTION_BYTES + "\n")
+
+        self.assertEqual(budget_problems(copy), [])
+
+    def test_reports_agent_descriptions_over_budget(self):
+        copy = self.copy_of_atelier()
+        (copy / "agents/extra.md").write_text(
+            "---\nname: extra\ndescription: " + "x" * MAX_AGENT_DESCRIPTION_BYTES + "\n---\n"
+        )
+
+        problems = budget_problems(copy)
+
+        self.assertEqual(len(problems), 1)
+        self.assertIn("agent descriptions have", problems[0])
 
 
 if __name__ == "__main__":
