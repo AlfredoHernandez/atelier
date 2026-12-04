@@ -55,6 +55,15 @@ class UpdateFixture(WorkspaceTestCase):
         path = self.upstream / "CHANGELOG.md"
         path.write_text(path.read_text() + line + "\n")
 
+    def release_empty(self, tag):
+        self.git("-C", str(self.upstream), "commit", "-q", "--allow-empty", "-m", "Release " + tag)
+        self.git("-C", str(self.upstream), "tag", tag)
+
+    def commit_locally(self, relative):
+        (self.root / relative).write_text("mine\n")
+        self.git("-C", str(self.root), "add", relative)
+        self.git("-C", str(self.root), "commit", "-q", "-m", "Local work")
+
     def head(self, repo=None):
         return self.git("-C", str(repo or self.root), "rev-parse", "HEAD")
 
@@ -111,11 +120,74 @@ class UpdateCheckTests(UpdateFixture):
         self.assertIn("origin/main", result.stdout)
         self.assertIn("Work after the release", result.stdout)
 
+    def test_follows_an_annotated_release_tag(self):
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.commit_upstream("Add the Kotlin rule")
+        self.git("-C", str(self.upstream), "tag", "-a", "v0.2.0", "-m", "Version 0.2.0")
+
+        result = self.update("--check")
+
+        self.assertIn("Add the Kotlin rule", result.stdout)
+
+    def test_prefers_the_final_release_to_its_release_candidate(self):
+        self.release_empty("v0.2.0-rc1")
+        self.git("-C", str(self.upstream), "tag", "v0.2.0", "v0.1.0")
+
+        result = self.update("--check")
+
+        self.assertIn("up to date with v0.2.0", result.stdout)
+
+    def test_ignores_a_release_tag_that_is_not_on_main(self):
+        self.git("-C", str(self.upstream), "switch", "-q", "-c", "release/0.2.0")
+        self.release_empty("v0.2.0")
+        self.git("-C", str(self.upstream), "switch", "-q", "main")
+
+        result = self.update("--check")
+
+        self.assertIn("up to date with v0.1.0", result.stdout)
+
+    def test_check_fails_when_main_cannot_move_forward(self):
+        self.commit_locally("NOTES.md")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git log --oneline v0.2.0..main", result.stderr)
+
+    def test_check_fails_when_tracked_files_have_changes(self):
+        (self.root / "setup.sh").write_text("mine\n")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("setup.sh", result.stderr)
+        self.assertEqual((self.root / "setup.sh").read_text(), "mine\n")
+
+    def test_shows_why_the_fetch_failed(self):
+        self.git("-C", str(self.root), "tag", "v0.2.0")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--check")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("would clobber existing tag", result.stderr)
+        self.assertIn("git tag -d", result.stderr)
+
     def test_rejects_an_unknown_option(self):
         result = self.update("--force")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("usage: ./scripts/update.sh", result.stderr)
+
+    def test_rejects_check_with_yes(self):
+        for args in (["--check", "--yes"], ["--yes", "--check"]):
+            with self.subTest(args=args):
+                result = self.update(*args)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("usage: ./scripts/update.sh", result.stderr)
 
 
 class UpdateApplyTests(UpdateFixture):
@@ -149,15 +221,42 @@ class UpdateApplyTests(UpdateFixture):
         self.assertEqual(os.readlink(self.root / ".claude/rules/kotlin.md"), "../../rules/kotlin.md")
         self.assertIn("./scripts/doctor.sh", result.stdout)
 
-    def test_asks_for_yes_outside_a_terminal(self):
+    def test_can_replace_its_own_script(self):
+        self.write_upstream("scripts/update.sh", "#!/usr/bin/env bash\necho replaced\n")
+        self.release("v0.2.0", "Rewrite the update script")
+
+        result = self.update("--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("v0.2.0"))
+        self.assertNotIn("replaced", result.stdout)
+
+    def test_does_not_run_setup_when_up_to_date(self):
+        result = self.update("--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("./scripts/doctor.sh", result.stdout)
+
+    def test_fails_without_yes_outside_a_terminal(self):
         before = self.head()
         self.release_with_a_change()
 
         result = self.update()
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("--yes", result.stdout)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--yes", result.stderr)
         self.assertEqual(self.head(), before)
+
+    def test_shows_why_git_could_not_move_main(self):
+        self.release_with_a_change()
+        (self.root / "rules/kotlin.md").write_text("mine\n")
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("untracked working tree files would be overwritten", result.stderr)
+        self.assertNotIn("git log --oneline", result.stderr)
+        self.assertEqual((self.root / "rules/kotlin.md").read_text(), "mine\n")
 
     def test_keeps_uncommitted_changes_and_changes_nothing(self):
         before = self.head()
@@ -172,9 +271,7 @@ class UpdateApplyTests(UpdateFixture):
         self.assertEqual(self.head(), before)
 
     def test_stops_when_main_has_its_own_commits(self):
-        (self.root / "NOTES.md").write_text("mine\n")
-        self.git("-C", str(self.root), "add", "NOTES.md")
-        self.git("-C", str(self.root), "commit", "-q", "-m", "Local work")
+        self.commit_locally("NOTES.md")
         before = self.head()
         self.release_with_a_change()
 

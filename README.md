@@ -45,9 +45,9 @@ The project is cloned into `repositories/`. Anything not committed and pushed do
 ./scripts/update.sh [--check | --yes] [--main]
 ```
 
-It fetches from `origin` and shows what the latest release (the newest `v*` tag) brings: the new lines of `CHANGELOG.md`, or the commits, and the changed folders. In a terminal it asks before it applies them. Then it moves `main` forward to that release and runs `./setup.sh`, which adds the links of new rules.
+It fetches from `origin` and shows what the latest release (the newest `v*` tag on `main`) brings: the new lines of `CHANGELOG.md`, or the commits, and the changed folders. It asks before it applies them. Then it moves `main` forward to that release and runs `./setup.sh`, which adds the links of new rules.
 
-- `--check` only shows what is new. `--yes` applies it without asking, for agents and other places with no terminal.
+- `--check` only shows what is new. `--yes` applies it without asking, for agents and other places with no terminal. Without a terminal and without `--yes`, it fails and changes nothing.
 - `--main` follows the tip of `origin/main` instead of the latest release.
 - It only moves `main` forward. It stops and changes nothing when you are on another branch, when tracked files have uncommitted changes, or when your `main` has commits that the release does not have. Your own settings are in files that git ignores, so an update keeps them.
 
