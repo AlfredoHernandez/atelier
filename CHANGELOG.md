@@ -1,0 +1,22 @@
+# Changelog
+
+What changed for people who use Atelier. Versions stay below 1.0.0 until the first stable one.
+
+## Unreleased
+
+- GitHub runs the tests, a clean `./setup.sh` and `./scripts/doctor.sh` on Ubuntu for each pull request and each push to `main`.
+- Tests fail when an edit drops a key rule from `AGENTS.md` or a skill, or when the text that loads in every session grows past its budget.
+- `scripts/check-test-changes.py` lists risky changes to a project's tests: real sleeps and clocks, skipped tests, and fewer tests or assertions. `atelier-finish-feature` runs it before the review.
+
+## 0.1.0 - 2026-12-04
+
+First version.
+
+- A central workspace: open the agent at the Atelier root, and keep each project in `repositories/` as its own git repo.
+- `./setup.sh` installs the links and hooks, `./scripts/doctor.sh` checks the workspace, `./scripts/add-project.sh` clones and registers a project, and `./scripts/open.sh` opens Atelier in Claude Code or Cursor.
+- Working rules in `AGENTS.md`, with your own changes in `config/rules.local.md`.
+- Skills for each step of a code change: `atelier-start-task`, `atelier-test`, `atelier-build`, `atelier-format`, `atelier-commit`, `atelier-finish-feature` and `atelier-device`, plus `atelier-verify-feature` to check a feature on a simulator or emulator. It may change light or dark mode and the text size without asking, and puts them back.
+- 13 agents, chosen by role, with an option to install them for all your projects.
+- Hooks that block risky git commands, ask before a push or a PR, reject attribution text, and require reading a project's `AGENTS.md` before editing it.
+- Swift files are formatted on each commit.
+- Each PR ends with the version of Atelier that was used.

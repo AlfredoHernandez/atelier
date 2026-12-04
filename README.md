@@ -175,5 +175,6 @@ python3 scripts/check-test-changes.py repositories/<name> origin/main
 
 ## Documents
 
+- [Changelog](CHANGELOG.md)
 - [Design plan](docs/plan.md)
 - [Decisions](docs/adr/)
