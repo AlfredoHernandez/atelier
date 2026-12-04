@@ -40,6 +40,13 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 
 1. Format with the `atelier-format` skill.
 2. Test with the `atelier-test` skill: all the fast tests, and now the slow ones too.
+3. For a project, check the changes to its tests:
+
+   ```bash
+   python3 <Atelier root>/scripts/check-test-changes.py <path> origin/<default_branch>
+   ```
+
+   It lists the real sleeps and clocks, the skipped tests, and the files with fewer tests or assertions than before. Fix each one, or say in the PR why it is right. If it could not run (exit 2), say so in the PR.
 
 Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR.
 
