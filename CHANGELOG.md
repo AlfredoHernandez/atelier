@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `./scripts/update.sh` updates Atelier to the latest release: it shows what is new, asks, moves `main` forward and runs `./setup.sh`. `--check` only shows, `--yes` does not ask and `--main` follows the tip of `main`.
 - This changelog. `atelier-finish-feature` adds a line here for each change to Atelier that you would notice.
 - GitHub runs the tests, a clean `./setup.sh` and `./scripts/doctor.sh` on Ubuntu for each pull request and each push to `main`.
 - Tests fail when an edit drops a key rule from `AGENTS.md` or a skill, or when the text that loads in every session grows past its budget.

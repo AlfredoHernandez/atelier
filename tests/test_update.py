@@ -1,0 +1,204 @@
+import os
+import shutil
+import unittest
+
+from support import REPO_ROOT, WorkspaceTestCase
+
+INSTALLED = [
+    ".gitignore",
+    "setup.sh",
+    "scripts",
+    "config/repositories.template.json",
+    "config/roles.json",
+    "config/hooks",
+    "hooks",
+    "rules/swift.md",
+]
+
+
+class UpdateFixture(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.upstream = self.tmp / "upstream"
+        self.git("init", "-q", str(self.upstream))
+        self.git("-C", str(self.upstream), "symbolic-ref", "HEAD", "refs/heads/main")
+        for relative in INSTALLED:
+            self.copy_into_upstream(relative)
+        self.write_upstream("CHANGELOG.md", "# Changelog\n")
+        self.release("v0.1.0", "First version")
+        self.root.rmdir()
+        self.git("clone", "-q", str(self.upstream), str(self.root))
+
+    def copy_into_upstream(self, relative):
+        source = REPO_ROOT / relative
+        target = self.upstream / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_dir():
+            shutil.copytree(source, target, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copy2(source, target)
+
+    def write_upstream(self, relative, content):
+        path = self.upstream / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def commit_upstream(self, message):
+        self.git("-C", str(self.upstream), "add", ".")
+        self.git("-C", str(self.upstream), "commit", "-q", "-m", message)
+
+    def release(self, tag, message):
+        self.commit_upstream(message)
+        self.git("-C", str(self.upstream), "tag", tag)
+
+    def add_changelog_line(self, line):
+        path = self.upstream / "CHANGELOG.md"
+        path.write_text(path.read_text() + line + "\n")
+
+    def head(self, repo=None):
+        return self.git("-C", str(repo or self.root), "rev-parse", "HEAD")
+
+    def commit_of(self, ref):
+        return self.git("-C", str(self.upstream), "rev-parse", ref + "^{commit}")
+
+    def update(self, *args):
+        return self.run_script("update.sh", *args)
+
+
+class UpdateCheckTests(UpdateFixture):
+    def test_says_it_is_up_to_date_when_there_is_no_new_release(self):
+        result = self.update("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("up to date with v0.1.0", result.stdout)
+
+    def test_shows_the_new_release_and_its_changelog_without_changing_anything(self):
+        before = self.head()
+        self.add_changelog_line("- A new skill.")
+        self.release("v0.2.0", "Add a skill")
+
+        result = self.update("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("v0.2.0", result.stdout)
+        self.assertIn("- A new skill.", result.stdout)
+        self.assertIn("CHANGELOG.md", result.stdout)
+        self.assertEqual(self.head(), before)
+
+    def test_lists_the_commits_when_the_changelog_did_not_change(self):
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+
+        result = self.update("--check")
+
+        self.assertIn("Add the Kotlin rule", result.stdout)
+
+    def test_counts_a_version_with_more_digits_as_newer(self):
+        self.git("-C", str(self.upstream), "tag", "v0.9.0", "v0.1.0")
+        self.git("-C", str(self.upstream), "commit", "-q", "--allow-empty", "-m", "Release v0.10.0")
+        self.git("-C", str(self.upstream), "tag", "v0.10.0")
+
+        result = self.update("--check")
+
+        self.assertIn("v0.10.0", result.stdout)
+
+    def test_main_channel_follows_the_tip_of_main(self):
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--check", "--main")
+
+        self.assertIn("origin/main", result.stdout)
+        self.assertIn("Work after the release", result.stdout)
+
+    def test_rejects_an_unknown_option(self):
+        result = self.update("--force")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("usage: ./scripts/update.sh", result.stderr)
+
+
+class UpdateApplyTests(UpdateFixture):
+    def test_moves_main_to_the_latest_release_and_not_past_it(self):
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("v0.2.0"))
+
+    def test_main_channel_moves_main_to_the_tip(self):
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--yes", "--main")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("main"))
+
+    def test_runs_setup_so_new_rules_get_their_links(self):
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+
+        result = self.update("--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.readlink(self.root / ".claude/rules/kotlin.md"), "../../rules/kotlin.md")
+        self.assertIn("./scripts/doctor.sh", result.stdout)
+
+    def test_asks_for_yes_outside_a_terminal(self):
+        before = self.head()
+        self.release_with_a_change()
+
+        result = self.update()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--yes", result.stdout)
+        self.assertEqual(self.head(), before)
+
+    def test_keeps_uncommitted_changes_and_changes_nothing(self):
+        before = self.head()
+        (self.root / "setup.sh").write_text("mine\n")
+        self.release_with_a_change()
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("setup.sh", result.stderr)
+        self.assertEqual((self.root / "setup.sh").read_text(), "mine\n")
+        self.assertEqual(self.head(), before)
+
+    def test_stops_when_main_has_its_own_commits(self):
+        (self.root / "NOTES.md").write_text("mine\n")
+        self.git("-C", str(self.root), "add", "NOTES.md")
+        self.git("-C", str(self.root), "commit", "-q", "-m", "Local work")
+        before = self.head()
+        self.release_with_a_change()
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git log --oneline v0.2.0..main", result.stderr)
+        self.assertEqual(self.head(), before)
+
+    def test_stops_on_another_branch(self):
+        self.git("-C", str(self.root), "switch", "-q", "-c", "feature/mine")
+        before = self.head()
+        self.release_with_a_change()
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git switch main", result.stderr)
+        self.assertEqual(self.head(), before)
+
+    def release_with_a_change(self):
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+
+
+if __name__ == "__main__":
+    unittest.main()
