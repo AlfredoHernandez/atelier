@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lists risky changes to the tests of a branch: real sleeps and clocks, skipped tests,
 and fewer tests or assertions than before. Exit 0: none. Exit 1: some. Exit 2: it could not run."""
+import os
 import re
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import PurePosixPath
 
 USAGE = "usage: check-test-changes.py <project-path> <base-ref>"
 SOURCE_SUFFIXES = {".swift", ".kt", ".java"}
+TEST_SOURCE_SET = re.compile(r"(?:test|androidTest)(?:s|ing|[A-Z]\w*)?")
 
 LINE_CHECKS = [
     (
@@ -31,7 +33,7 @@ LINE_CHECKS = [
 ]
 TEST_DECLARATION = re.compile(r"@Test\b|\bfunc\s+test\w*\s*\(")
 ASSERTION = re.compile(
-    r"\bXCTAssert\w*|\bXCTFail\b|#expect\b|#require\b|\bassert\w*\s*[(<{]|\bfail\s*\(|\bassertFailure\b"
+    r"\bXCTAssert\w*|\bXCTFail\b|#expect\b|#require\b|\bassert\w*\s*[(<{]|\bfail\s*\("
 )
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
@@ -48,8 +50,11 @@ def is_test_file(path):
 
 
 def is_test_folder(name):
-    lower = name.lower()
-    return name.endswith(("Test", "Tests")) or lower.endswith("testkit") or name.startswith(("test", "androidTest"))
+    return (
+        name.endswith(("Test", "Tests"))
+        or name.lower().endswith("testkit")
+        or TEST_SOURCE_SET.fullmatch(name) is not None
+    )
 
 
 def is_comment(text):
@@ -71,8 +76,9 @@ def git(project, *args):
 
 
 def read_diff(project, base):
-    if git(project, "rev-parse", "--git-dir").returncode != 0:
-        fail(f"not a git repository: {project}")
+    top = git(project, "rev-parse", "--show-toplevel")
+    if top.returncode != 0 or os.path.realpath(top.stdout.strip()) != os.path.realpath(project):
+        fail(f"not the root of a git repository: {project}")
     if git(project, "rev-parse", "--verify", "--quiet", base + "^{commit}").returncode != 0:
         fail(f"unknown base '{base}' in {project}")
     result = git(
@@ -131,10 +137,11 @@ def loss_problems(changes):
             balance[kind][change.path] += step * count
     problems = []
     for kind, by_path in balance.items():
-        fewer = -sum(by_path.values())
-        if fewer > 0:
-            losing = ", ".join(sorted(path for path, count in by_path.items() if count < 0))
-            problems.append(f"{fewer} fewer {kind}{'s' if fewer > 1 else ''} than before, in {losing}")
+        gained = sum(count for count in by_path.values() if count > 0)
+        note = f" ({gained} added in other test files)" if gained else ""
+        for path, count in sorted(by_path.items()):
+            if count < 0:
+                problems.append(f"{path}: {-count} fewer {kind}{'s' if count < -1 else ''} than before{note}")
     return problems
 
 

@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import unittest
 
 from support import WorkspaceTestCase
@@ -228,7 +230,7 @@ class CheckTestChangesTests(WorkspaceTestCase):
         )
         self.assert_clean(self.check())
 
-    def test_passes_tests_moved_to_another_file(self):
+    def test_flags_a_file_that_lost_tests_and_names_the_gain_elsewhere(self):
         self.branch_with(
             {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n\n@Test func removes() {\n  #expect(b)\n}\n"},
             {
@@ -236,7 +238,47 @@ class CheckTestChangesTests(WorkspaceTestCase):
                 "AppTests/CartRemovalTests.swift": "@Test func removes() {\n  #expect(b)\n}\n",
             },
         )
+        self.assert_finding(self.check(), "AppTests/CartTests.swift: 1 fewer test", "1 added in other test files")
+
+    def test_flags_a_removed_test_when_another_file_adds_tests(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n\n@Test func removes() {\n  #expect(b)\n}\n"},
+            {
+                "AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n",
+                "AppTests/LoginTests.swift": "@Test func logs() {\n  #expect(c)\n  #expect(d)\n}\n\n@Test func fails() {\n  #expect(e)\n}\n",
+            },
+        )
+        result = self.check()
+        self.assert_finding(result, "AppTests/CartTests.swift: 1 fewer test")
+        self.assert_finding(result, "AppTests/CartTests.swift: 1 fewer assertion")
+
+    def test_ignores_app_folders_whose_names_start_with_test(self):
+        self.added_test_lines("app/src/main/kotlin/com/shop/testimonials/Clock.kt", "val now = System.currentTimeMillis()")
         self.assert_clean(self.check())
+
+    def test_fails_on_a_folder_inside_another_repo(self):
+        (self.project / "sub").mkdir()
+        self.commit({"README.md": "demo\n"})
+
+        result = self.run_script(SCRIPT, str(self.project / "sub"), "main")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not the root of a git repository", result.stderr)
+
+    def test_fails_when_git_cannot_run(self):
+        self.commit({"README.md": "demo\n"})
+        bin_folder = self.tmp / "bin"
+        bin_folder.mkdir()
+        (bin_folder / "python3").symlink_to(sys.executable)
+
+        result = subprocess.run(
+            [str(self.root / "scripts" / SCRIPT), str(self.project), "main"],
+            env=dict(self.env, PATH=str(bin_folder)),
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
 
     def test_flags_a_removed_assertion_on_errors(self):
         self.branch_with(
@@ -271,7 +313,7 @@ class CheckTestChangesTests(WorkspaceTestCase):
         result = self.run_script(SCRIPT, str(self.tmp / "missing"), "main")
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("not a git repository", result.stderr)
+        self.assertIn("not the root of a git repository", result.stderr)
 
     def test_fails_on_an_unknown_base(self):
         self.commit({"README.md": "demo\n"})
