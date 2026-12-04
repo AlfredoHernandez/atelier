@@ -60,12 +60,13 @@ For each case: act, take a screenshot, look at it, and write the result.
 Ask before each of these, and put the device back as it was when you finish:
 
 - Network: Android `adb -s <serial> shell svc wifi disable` and `svc data disable`, then `enable`. An iOS simulator uses the Mac's network: do not cut it. Mark the case "not verified" or ask the user to check it on a real iPhone.
-- Appearance (dark mode), and any other system setting.
+- Any system setting other than the appearance.
 - Signing out of an account, or signing in.
 - With a real account, any action that creates, changes, deletes or sends data, or that moves money: it cannot be undone. Use a demo mode when the case allows it.
 
 These need no permission:
 
+- The appearance, light or dark mode. Before you change it, note the value the device shows, and set that value again at the end. iOS: `xcrun simctl ui <udid> appearance` shows it (`light` or `dark`), and `xcrun simctl ui <udid> appearance <value>` sets it. Android: `adb -s <serial> shell cmd uimode night` shows it (`no`, `yes`, `auto` or a custom one), and `adb -s <serial> shell cmd uimode night <value>` sets it. If it shows a value that you cannot set back, ask first.
 - The language of the app only, never of the whole device. Android: `adb -s <serial> shell cmd locale set-app-locales <package> --locales es-ES`, and `--locales ""` to restore it. iOS: `xcrun simctl launch --terminate-running-process <udid> <bundle-id> -AppleLanguages "(es)" -AppleLocale es_ES`. It is not saved.
 - Turning the device, for a rotation case: on an emulator with `adb -s <serial> emu rotate`, on iOS with your tool's simulator panel, or ask the user. Each `emu rotate` turns it a quarter turn: repeat it until the device is upright again. If the screen does not turn, auto-rotate is off, and turning it on is a system setting: ask first.
 
@@ -86,7 +87,7 @@ Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and 
 - For each case not verified: why, and what would be needed.
 - Bugs or doubts you saw outside the cases, such as low contrast or text that is not translated.
 - For a bug fix: whether the run proves the fix, or only shows that nothing broke.
-- Each command that changed the device: the install, and the version it replaced. Each change you asked for, and that you put it back.
+- Each command that changed the device: the install, and the version it replaced. Each setting you changed, with or without asking, and that you put it back.
 - The branch the project is on now.
 
 If a case failed or you found a bug, ask the user whether to fix it. For a doubt, ask whether to look into it, even if it may be on purpose. A fix follows "Changing a project's code" in Atelier's `AGENTS.md`.

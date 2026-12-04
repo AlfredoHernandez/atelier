@@ -237,6 +237,8 @@ The skill was written from those checks. It first ran on a real task the same da
 - It saw a doubt outside the cases and did not ask whether to look into it. The skill now asks for that too.
 - Not tried: these two changes, Cursor, and Android.
 
+A change in how something looks then went through the flow in Claude Code on iOS. It wrote no test, said that the project has no screenshot tests, and looked at the screen before and after. It switched the simulator to dark mode without asking and did not note which mode it had. Switching the appearance now needs no permission, but the agent notes it and puts it back. Not tried: this new rule, and Android.
+
 Phase 5 counts `atelier-verify-feature` as used on a real task.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
