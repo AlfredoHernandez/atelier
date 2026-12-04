@@ -237,7 +237,9 @@ The skill was written from those checks. It first ran on a real task the same da
 - It saw a doubt outside the cases and did not ask whether to look into it. The skill now asks for that too.
 - Not tried: these two changes, Cursor, and Android.
 
-A change in how something looks then went through the flow in Claude Code on iOS. It wrote no test, said that the project has no screenshot tests, and looked at the screen before and after. It switched the simulator to dark mode without asking and did not note which mode it had. Switching the appearance now needs no permission, but the agent notes it and puts it back. Not tried: this new rule, and Android.
+A change in how something looks then went through the flow in Claude Code on iOS. It wrote no test, said that the project has no screenshot tests, and looked at the screen before and after. It switched the simulator to dark mode without asking and did not note which mode it had. Switching the appearance now needs no permission, but the agent notes it and puts it back.
+
+A second change in the same session, after the PR was open, stayed on the same branch and asked for a new PR text. To see large text, it changed the simulator's text size without asking. The rule now covers the text size too. Not tried: this rule, and Android.
 
 Phase 5 counts `atelier-verify-feature` as used on a real task.
 
