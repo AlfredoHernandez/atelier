@@ -34,6 +34,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If the branch has no commits of its own and there are no changes, say so and stop.
 - If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
 - If the default branch has new commits, say so. Do not merge or rebase without permission.
+- For Atelier, if a user of Atelier would notice the change, add a line for it under `## Unreleased` in `CHANGELOG.md`.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
 ## 3. Format and test
