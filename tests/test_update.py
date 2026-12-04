@@ -214,6 +214,7 @@ class UpdateStatusTests(UpdateFixture):
         self.release_empty("v0.2.0")
         self.git("-C", str(self.root), "fetch", "-q", "--tags", "origin")
         self.git("-C", str(self.root), "remote", "set-url", "origin", str(self.tmp / "missing"))
+        (self.root / ".git/FETCH_HEAD").unlink()
 
         result = self.update("--status")
 
@@ -305,14 +306,20 @@ class UpdateStatusTests(UpdateFixture):
 
     def test_turns_off_password_helpers(self):
         self.use_ssh_remote()
-        askpass_log = self.tmp / "askpass.log"
-        self.write_recorder("askpass", askpass_log)
         self.env["GIT_ASKPASS"] = "askpass"
 
         self.update("--status")
 
-        self.assertIn("GIT_ASKPASS=\n", self.ssh_log.read_text())
-        self.assertIn("SSH_ASKPASS_REQUIRE=never\n", self.ssh_log.read_text())
+        seen = self.ssh_log.read_text()
+        for line in (
+            "GIT_ASKPASS=",
+            "SSH_ASKPASS_REQUIRE=never",
+            "GIT_TERMINAL_PROMPT=0",
+            "GCM_INTERACTIVE=never",
+            "GIT_HTTP_LOW_SPEED=1000/5",
+        ):
+            with self.subTest(line=line):
+                self.assertIn(line + "\n", seen)
 
     def use_ssh_remote(self):
         self.env = {k: v for k, v in self.env.items() if k not in ("GIT_SSH", "GIT_SSH_COMMAND")}
@@ -332,6 +339,9 @@ class UpdateStatusTests(UpdateFixture):
             f'echo "$@" >> "{log}"\n'
             f'echo "GIT_ASKPASS=$GIT_ASKPASS" >> "{log}"\n'
             f'echo "SSH_ASKPASS_REQUIRE=$SSH_ASKPASS_REQUIRE" >> "{log}"\n'
+            f'echo "GIT_TERMINAL_PROMPT=$GIT_TERMINAL_PROMPT" >> "{log}"\n'
+            f'echo "GCM_INTERACTIVE=$GCM_INTERACTIVE" >> "{log}"\n'
+            f'echo "GIT_HTTP_LOW_SPEED=$GIT_HTTP_LOW_SPEED_LIMIT/$GIT_HTTP_LOW_SPEED_TIME" >> "{log}"\n'
             "exit 255\n"
         )
         recorder.chmod(0o755)

@@ -49,7 +49,7 @@ It fetches from `origin` and shows what the latest release (the newest `v*` tag 
 
 - `--check` only shows what is new. `--yes` applies it without asking, for agents and other places with no terminal. Without a terminal and without `--yes`, it fails and changes nothing.
 - `--main` follows the tip of `origin/main` instead of the latest release.
-- `--status` prints one line only when there is an update that it can apply, and never fails. `AGENTS.md` asks the agent to run it once per session and tell you. It fetches at most once every 6 hours, with no password prompts. Over SSH it gives up after a few seconds; over https it stops when the transfer stalls. Then it uses what git already has. It is quiet on any branch but `main`.
+- `--status` prints one line only when `main` can move forward to a newer version, and never fails. `AGENTS.md` asks the agent to run it once per session and tell you. It fetches at most once every 6 hours, with no password prompts from git. Over SSH it gives up after a few seconds; over https it stops when the transfer stalls. If you set your own SSH command, it uses it as it is, so ssh may still ask. Then it uses what git already has. It is quiet on any branch but `main`.
 - It only moves `main` forward. It stops and changes nothing when you are on another branch, when tracked files have uncommitted changes, or when your `main` has commits that the release does not have. Your own settings are in files that git ignores, so an update keeps them.
 
 ## Opening Atelier
