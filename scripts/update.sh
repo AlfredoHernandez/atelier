@@ -6,7 +6,7 @@ set -euo pipefail
 DEFAULT_BRANCH=main
 
 usage() {
-  fail "usage: ./scripts/update.sh [--check | --yes] [--main]"
+  fail "usage: ./scripts/update.sh [--check | --yes | --status] [--main]"
 }
 
 repo() {
@@ -18,6 +18,44 @@ fetch_releases() {
   output="$(repo fetch --tags origin 2>&1)" ||
     fail "could not fetch from origin. If git says a tag would be clobbered, delete your tag with: git tag -d <tag>
 $output"
+}
+
+ssh_is_customized() {
+  [ -n "${GIT_SSH_COMMAND-}${GIT_SSH-}" ] || repo config core.sshCommand >/dev/null 2>&1
+}
+
+fetched_recently() {
+  local fetch_head
+  fetch_head="$(repo rev-parse --absolute-git-dir)/FETCH_HEAD"
+  [ -n "$(find "$fetch_head" -mmin -360 2>/dev/null)" ]
+}
+
+fetch_without_prompts() {
+  ssh_is_customized ||
+    export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=1"
+  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' SSH_ASKPASS_REQUIRE=never GCM_INTERACTIVE=never \
+    GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=5 \
+    repo fetch --quiet --tags origin >/dev/null 2>&1
+}
+
+target_for() {
+  if [ "$1" = main ]; then
+    echo "origin/$DEFAULT_BRANCH"
+  else
+    latest_release
+  fi
+}
+
+# Runs when a session starts: it must stay quiet and exit 0 in every case.
+print_status() {
+  local target
+  [ "$(repo branch --show-current 2>/dev/null)" = "$DEFAULT_BRANCH" ] || return 0
+  fetched_recently || fetch_without_prompts || true
+  target="$(target_for "$1" 2>/dev/null)" || return 0
+  [ -n "$target" ] || return 0
+  ! repo merge-base --is-ancestor "$target" HEAD 2>/dev/null || return 0
+  repo merge-base --is-ancestor HEAD "$target" 2>/dev/null || return 0
+  echo "Atelier $target is available. To see what is new and apply it, run ./scripts/update.sh"
 }
 
 latest_release() {
@@ -86,20 +124,21 @@ main() {
     case "$arg" in
     --check) [ "$mode" = ask ] || usage; mode=check ;;
     --yes) [ "$mode" = ask ] || usage; mode=yes ;;
+    --status) [ "$mode" = ask ] || usage; mode=status ;;
     --main) channel=main ;;
     *) usage ;;
     esac
   done
 
+  if [ "$mode" = status ]; then
+    print_status "$channel"
+    return 0
+  fi
   require_tool git
   require_default_branch
   fetch_releases
-  if [ "$channel" = main ]; then
-    target="origin/$DEFAULT_BRANCH"
-  else
-    target="$(latest_release)"
-    [ -n "$target" ] || fail "no release tag found. To follow the tip of $DEFAULT_BRANCH, add --main"
-  fi
+  target="$(target_for "$channel")"
+  [ -n "$target" ] || fail "no release tag found. To follow the tip of $DEFAULT_BRANCH, add --main"
 
   if repo merge-base --is-ancestor "$target" HEAD; then
     echo "Atelier is up to date with $target"

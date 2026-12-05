@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The agent tells you once per session when a new Atelier release is out, with `./scripts/update.sh --status`.
 - `atelier-finish-feature` asks whether to start `babysit` when it opens a PR, and after a push when the PR has failing checks, review comments or conflicts.
 
 ## 0.2.0 - 2026-12-04

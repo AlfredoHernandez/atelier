@@ -4,7 +4,7 @@ Personal workspace for iOS and Android apps.
 
 ## Working rules
 
-These are Atelier's defaults. Before working, read these files if they exist and are not in your context:
+These are Atelier's defaults. The main agent only: once per session, before your first answer, run `./scripts/update.sh --status` from the Atelier root. If it prints a line, show it to the user once. Update only if they ask. Before working, read these files if they exist and are not in your context:
 
 - `config/rules.local.md`: what this user changes or adds.
 - `~/.claude/CLAUDE.md`: the user's global rules.
