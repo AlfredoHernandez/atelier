@@ -1,6 +1,6 @@
 ---
 name: atelier-device
-description: Picks a simulator or emulator that is already installed to build, run or test a project in the Atelier registry, and boots it if needed. Use it when a command needs a device, when the one in a command is not installed, or when the user asks to run the app.
+description: Picks an installed simulator or emulator for a project in the Atelier registry, and boots it if needed. Use it when a command needs a device, when the one it names is not installed, or when the user asks to run the app.
 ---
 
 # Device
