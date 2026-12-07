@@ -56,6 +56,7 @@ KEY_PHRASES = {
         "Do not merge other PRs into the default branch",
         "the commit that was built for the store",
         "With no store, there is nothing to wait for",
+        "its tag goes on the squash commit of the release PR",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
