@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-release` also works for a project with no store, such as Atelier itself: it does not wait for a store before the tag.
+
 ## 0.3.0 - 2026-12-07
 
 - `atelier-release` cuts a store release of a project: the `release/X.Y.Z` branch with the changelog and the version, its PR, and the tag and GitHub release once the store publishes the version. It never merges the release PR on its own. A store release now runs this skill instead of the usual flow for a code change.

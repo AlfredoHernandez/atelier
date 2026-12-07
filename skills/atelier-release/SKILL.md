@@ -78,6 +78,8 @@ Report the PR URL, the version, the release changes, what ran and its result, an
 - Do not merge other PRs into the default branch while the release is in progress, until the release PR is merged.
 - If a push of the release branch publishes the app, any new push to it publishes again, also one from the `babysit` role.
 
+With no store, there is nothing to wait for. This is the case for Atelier itself. Say so in the report, and go on with "After the store publishes" once the CI of the release PR passes.
+
 ## After the store publishes
 
 Only when the user says the store published the version:
