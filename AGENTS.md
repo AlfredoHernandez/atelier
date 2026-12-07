@@ -38,7 +38,7 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 ### Changing a project's code
 
-A request to add, change or fix code in a project runs this flow, even if it names no skill or is phrased as a question. A question that asks for no change does not. Each new request runs it again, also on the same branch. The main agent runs it, not an agent that it calls. A store release runs the `atelier-release` skill instead of steps 1 and 4. A fix found during a release runs this flow.
+A request to add, change or fix code in a project runs this flow, even if it names no skill or is phrased as a question. A question that asks for no change does not. Each new request runs it again, also on the same branch. The main agent runs it, not an agent that it calls. A release runs the `atelier-release` skill instead of steps 1 and 4. A fix found during a release runs this flow.
 
 1. Branch: use the `atelier-start-task` skill. If you are already on the branch of this task and its PR is not merged or closed, stay on it.
 2. Code: write the tests first, as in "Code" and the platform rule. Run them with `atelier-test`.

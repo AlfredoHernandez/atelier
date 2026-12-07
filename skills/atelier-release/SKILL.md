@@ -1,11 +1,11 @@
 ---
 name: atelier-release
-description: Cuts a store release of a project, then tags it once the store publishes it. Use it when the user asks to release, ship or publish a version of an app.
+description: Cuts a release of an app or of Atelier, then tags it once the store publishes it, or after CI with no store. Use it when the user asks to release, ship or publish a version.
 ---
 
 # Release
 
-Take the default branch to a store release: a `release/X.Y.Z` branch with all the release changes, a PR, and, once the store publishes the version, a tag and a GitHub release.
+Take the default branch to a release: a `release/X.Y.Z` branch with all the release changes, a PR, and, once the store publishes the version or with no store once CI passes, a tag and a GitHub release.
 
 This skill never merges the release PR on its own and never force pushes. If a step fails or you cannot continue, stop and explain why.
 
@@ -13,7 +13,11 @@ This skill never merges the release PR on its own and never force pushes. If a s
 
 Follow "Working on a project" in Atelier's `AGENTS.md`. If the project's folder has no `.git`, stop: git would act on the Atelier repo. Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`. `<default_branch>` is `default_branch` in the registry.
 
+To release Atelier itself, `<path>` is the Atelier root and `<default_branch>` is `main`. Its tests are in "Changing Atelier" in its `AGENTS.md`, and only `CHANGELOG.md` holds the version. It has no store. It squash-merges its PRs, so its tag goes on the squash commit of the release PR on `main`, after the merge: `scripts/update.sh` only follows tags on `main` (ADR 0007).
+
 Find the project's release rules: in its `AGENTS.md`, in the files it tells you to read first, and in its `CHANGELOG.md`. They say where the version lives, what a push publishes, which commit gets the tag, and other steps, such as a "What's New" text. When they disagree with this skill, the project's rules win, as "Working rules" in Atelier's `AGENTS.md` says. If they do not say where the version lives, look for `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (iOS), or `versionName` and `versionCode` (Android), and ask before you change them. The store rejects a build number that it already has.
+
+A project has no store only when its rules, the user or the paragraph above about Atelier say so. If you are not sure, ask.
 
 Check that no release is in progress:
 
@@ -52,7 +56,7 @@ Make every release change on this branch, before the first push:
 - `README.md` and other files that name the current version.
 - Every other step in the project's release rules.
 
-Commit each logical change with the `atelier-commit` skill. Run all the tests, fast and slow, with the `atelier-test` skill: this is the code that ships. Do not continue with a failing test.
+Commit each logical change with the `atelier-commit` skill. Run all the tests, fast and slow, with the `atelier-test` skill, or for Atelier with the commands that step 1 names: this is the code that ships. Do not continue with a failing test.
 
 ## 4. Push and open the PR
 
@@ -60,7 +64,7 @@ A push of a release branch may publish the app: a workflow may build it and send
 
 You need permission to push and to open the PR. Show the commits (`git -C <path> log --oneline origin/<default_branch>..HEAD`), what the push starts, the PR title and body, and the labels, and ask. A request to release is not that permission.
 
-The PR title is `Release <version>`. The body has the changelog section of the version and a line that says not to merge until the store has approved and published the version. End it with the version line that the `atelier-finish-feature` skill describes in its step 5. Use only labels from `gh label list --limit 500`. Write the title and body to files in the temporary folder, outside Atelier. Then:
+The PR title is `Release <version>`. The body has the changelog section of the version and a line that says not to merge until the store has approved and published the version. With no store, the line says that there is no store to wait for. End it with the version line that the `atelier-finish-feature` skill describes in its step 5. Use only labels from `gh label list --limit 500`. Write the title and body to files in the temporary folder, outside Atelier. Then:
 
 ```bash
 git -C <path> push -u origin release/<version>
@@ -71,19 +75,21 @@ Repeat `--label` for each label, and leave it out if none fits.
 
 ## 5. Report and wait for the store
 
-Report the PR URL, the version, the release changes, what ran and its result, and what the push started. Then say:
+Report the PR URL, the version, the release changes, what ran and its result, and what the push started. For a store, then say:
 
 - The user uploads the build, unless a workflow does it. Upload the build of the release branch head.
 - Do not merge the release PR until the store has approved and published the version.
 - Do not merge other PRs into the default branch while the release is in progress, until the release PR is merged.
 - If a push of the release branch publishes the app, any new push to it publishes again, also one from the `babysit` role.
 
+With no store, there is nothing to wait for. Say so in the report, and go on with "After the store publishes" once the CI of the release PR passes. The rule about other PRs still applies until the release PR is merged and tagged.
+
 ## After the store publishes
 
-Only when the user says the store published the version:
+Only when the user says the store published the version or, with no store, once the CI of the release PR passes:
 
-1. Find the commit to tag. Use the one that the project's release rules name. If they name none, use the commit that was built for the store: the head of the release branch, not the default branch, which may have moved on. If you do not know which commit was built, ask.
-2. If the commit to tag is the merge commit, do steps 5 and 6 first. Then `git -C <path> fetch origin` and take the merge commit from `origin/<default_branch>`.
+1. Find the commit to tag. Use the one that step 1 or the project's release rules name. If they name none, use the commit that was built for the store: the head of the release branch, not the default branch, which may have moved on. If you do not know which commit was built, ask.
+2. If the commit to tag is the merge commit or the squash commit of the release PR, do steps 5 and 6 first. Then `git -C <path> fetch origin` and take that commit from `origin/<default_branch>`.
 3. Tagging, pushing the tag and creating the GitHub release need permission. Show the commit, the tag name and the notes, and ask. The notes are the changelog section of the version, in a file in the temporary folder.
 4. Tag and publish:
 

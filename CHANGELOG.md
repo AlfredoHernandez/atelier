@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-release` also releases Atelier itself, and any project with no store: it does not wait for a store, and it tags Atelier's squash commit on `main`, where `./scripts/update.sh` finds it.
+
 ## 0.3.0 - 2026-12-07
 
 - `atelier-release` cuts a store release of a project: the `release/X.Y.Z` branch with the changelog and the version, its PR, and the tag and GitHub release once the store publishes the version. It never merges the release PR on its own. A store release now runs this skill instead of the usual flow for a code change.
