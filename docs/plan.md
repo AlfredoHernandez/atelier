@@ -139,7 +139,7 @@ Each project declares its own values. This keeps the skills generic.
 
 | Skill | What it does |
 |---|---|
-| `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store |
+| `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store, or the commit that the project's rules name |
 | `atelier-ci-check` | Reads failures from GitHub Actions and Xcode Cloud. How to read Xcode Cloud is still to be defined |
 | `atelier-record-demo` | Screenshots and video with a simulator or emulator and ffmpeg |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
@@ -251,6 +251,8 @@ Phase 5 counts `atelier-verify-feature` as used on a real task.
 - A release PR from a feature branch was closed and opened again from a `release/` branch.
 
 Not tried: the skill on a real release, Cursor, and the step after the store publishes.
+
+On 2026-12-07 the skill released Atelier 0.3.0, in Claude Code. It read ADR 0007 before it tagged, so the tag went on the squash commit on `main`. It asked for the version, and for permission to push, merge and tag. Atelier has no store, so the skill had no step for it: the PR text said so by hand, and the wait was skipped. The skill now names Atelier's paths, tests and tag commit, and skips the wait when there is no store. Not tried: an app release, Cursor, and these new lines.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 

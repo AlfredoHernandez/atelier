@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `atelier-release` also works for a project with no store, such as Atelier itself: it does not wait for a store before the tag.
+- `atelier-release` also releases Atelier itself, and any project with no store: it does not wait for a store, and it tags Atelier's squash commit on `main`, where `./scripts/update.sh` finds it.
 
 ## 0.3.0 - 2026-12-07
 
