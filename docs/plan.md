@@ -244,6 +244,14 @@ A second change in the same session, after the PR was open, stayed on the same b
 
 Phase 5 counts `atelier-verify-feature` as used on a real task.
 
+`atelier-release` was added on 2026-12-05. It was written from releases made by hand on two apps, one iOS and one Android: four versions each, and a fifth one in progress. Those releases showed:
+
+- Each project keeps its own release rules: where the version lives, and whether a push of the release branch publishes the app. On Android, the version came from the branch name, and a second push would publish the same version code again.
+- Both projects' rules tag the merge commit on the default branch. The user's global rule tags the head of the release branch. The project's rules win, so the skill reads them first.
+- A release PR from a feature branch was closed and opened again from a `release/` branch.
+
+Not tried: the skill on a real release, Cursor, and the step after the store publishes.
+
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
 ### How to test Atelier

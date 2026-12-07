@@ -19,6 +19,7 @@ KEY_PHRASES = {
         "write a failing test first",
         "no real `sleep`",
         "./scripts/update.sh --status",
+        "A store release runs the `atelier-release` skill instead",
     ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
@@ -47,6 +48,13 @@ KEY_PHRASES = {
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
         "Ask before you erase it",
+    ],
+    "skills/atelier-release/SKILL.md": [
+        "never merges the release PR on its own",
+        "until the store has approved and published",
+        "A push of a release branch may publish the app",
+        "Do not merge other PRs into the default branch",
+        "the commit that was built for the store",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
