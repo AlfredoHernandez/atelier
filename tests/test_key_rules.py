@@ -58,6 +58,12 @@ KEY_PHRASES = {
         "With no store, there is nothing to wait for",
         "its tag goes on the squash commit of the release PR",
     ],
+    "skills/atelier-record-demo/SKILL.md": [
+        "Never upload or post the files yourself",
+        "Ask before you install `ffmpeg`",
+        "Put the status bar back",
+        "Stop every recording that you started",
+    ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
         "Do not send those screenshots anywhere",
