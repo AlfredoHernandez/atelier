@@ -19,6 +19,7 @@ KEY_PHRASES = {
         "write a failing test first",
         "no real `sleep`",
         "./scripts/update.sh --status",
+        "A store release runs the `atelier-release` skill instead",
     ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
