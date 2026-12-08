@@ -1,6 +1,6 @@
 ---
 name: atelier-remove-dead-code
-description: Removes code that nothing uses in a project in the Atelier registry, or in Atelier, in small steps guarded by tests. Use it when the user asks to remove dead or unused code, or when a change in progress leaves code unused.
+description: Removes code that nothing uses in a project in the Atelier registry, in small steps guarded by tests. Use it when the user asks to remove dead or unused code, or when a change in progress leaves code unused.
 ---
 
 # Remove dead code
@@ -11,16 +11,18 @@ This is a code change: follow "Changing a project's code" in Atelier's `AGENTS.m
 
 ## 1. Prepare
 
-Find the repo: a project in the registry, or Atelier itself. For a project, follow "Working on a project" in Atelier's `AGENTS.md`, with the platform rule. If its folder has no `.git`, stop: git would act on the Atelier repo.
+Follow "Working on a project" in Atelier's `AGENTS.md`, with the platform rule. If the project's folder has no `.git`, stop: git would act on the Atelier repo. Every git command uses `git -C <path>`.
 
 - During a feature, stay on its branch. The scope is the code that the change touched, and the code that it left unused.
 - On a request from the user, start a branch with the `atelier-start-task` skill, unless you are already on the branch of this task. The scope is what the user named: a file, a module, a feature or the whole project. If they named none, ask.
 
-Commit or put aside the changes in progress before you start, as the flow says: each removal is its own commit, and a failed step is put back with `git restore`.
+Start from a clean tree: each removal is its own commit, and a failed step is put back from the last commit. Commit the work of this task with `atelier-commit`. If other changes remain, show them and ask. Do not stash or discard them without permission.
 
 ## 2. Get a green baseline
 
-Run all the fast tests with the `atelier-test` skill, and build with the `Build` command of the project's `AGENTS.md`. If something fails before you remove anything, stop and say so: a failure later would not show which step broke it.
+Build with the `Build` command of the project's `AGENTS.md`, as step 2 of the `atelier-build` skill runs it, without its fix step. If `Build` is `none` or missing, ask. Then run all the fast tests with the `atelier-test` skill.
+
+If something fails before you remove anything, stop and say so: a failure later would not show which step broke it.
 
 ## 3. Find the candidates
 
@@ -34,11 +36,16 @@ If the project already has a tool for this, use it: its command in `AGENTS.md`, 
 
 Search for every use before you call it unused. A search for the name in code is not enough. Check too:
 
-- Uses by name in strings: storyboards, XIBs, `@objc` selectors, key paths, reflection, Android XML layouts and the manifest, ProGuard or R8 rules.
+- iOS uses by name: storyboards and XIBs, `Info.plist` and extension class names such as `UISceneDelegateClassName` and `NSExtensionPrincipalClass`, entitlements, `@objc` selectors, `NSClassFromString`, key paths and KVO, Objective-C files and the bridging header, App Intents and App Shortcuts.
+- Android uses by name: XML layouts, the manifest, navigation graphs, data binding expressions, WorkManager workers, JNI `external` functions, `@Keep`, `tools:keep`, and ProGuard or R8 rules.
+- Names built at runtime: `UIImage(named:)` or `getIdentifier` with a name made from parts, reflection, and keys that come from a server.
 - Dependency injection, annotations and code generators, such as Hilt, Dagger, Room, `Codable` keys and serialization.
 - Entry points: `@main`, app and scene delegates, activities, services, receivers, deep links, widgets, extensions and SwiftUI previews.
+- Build files: Xcode build phases, Gradle scripts, CI config and Fastlane.
 - Other targets, modules, flavors and build configurations. A `public` API of a library may have users outside the repo.
 - Keys saved on disk, remote config keys and analytics events: removing the code that reads them may lose data or break an older version of the app.
+
+The build and the fast tests do not catch most of these uses: they fail only when the app runs. Keep such a candidate as Unsure.
 
 Put each candidate in one group:
 
@@ -46,33 +53,39 @@ Put each candidate in one group:
 - Unsure: one of the checks above may use it, or it is public. Do not remove it. List it and say why.
 - Used only by tests: say so. The test may be its only user, or the code may be waiting for a feature that is not done. Ask.
 
-Ask before you remove code that the change did not touch. Show the list with the file and line of each candidate, its group and how you checked it. During a feature, you may remove without asking what the change itself made unused.
+Show the list with the file and line of each candidate, its group and how you checked it. On a request from the user, ask before you remove anything. During a feature, you may remove without asking what the change itself made unused. Ask before you remove code that the change did not touch.
 
 ## 4. Cover what stays
 
 Before you remove anything, the behavior that stays must have tests. For each candidate, find the code that used it or sits next to it, and the tests that run that code.
 
-- If a behavior that stays has no test, write one first, with the platform's testing role. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. Say so in the report, as a gap.
-- Delete a test only when all it checks is the code you removed. A test that also checks a behavior that stays is changed, not deleted. Do not change a test just to make it pass.
+- If a behavior that stays has no test, write one first, with the `swift-testing` or `kotlin-testing` role, as the platform rule says. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. To be sure it can fail, break the behavior it checks for a moment, see the test fail, then put the code back. Say in the report that it never failed on its own.
+- Plan the test changes of each candidate. Delete a test only when all it checks is the code you removed. A test that also checks a behavior that stays is changed, not deleted. These changes go in the removal step of that candidate, in step 5.
 
-Run the new tests, then all the fast tests, and commit them with `atelier-commit` before the first removal.
+Run the new tests, then all the fast tests, and commit the new tests with `atelier-commit` before the first removal.
 
 ## 5. Remove in small steps
 
-Remove one group at a time: one type, one file, one flag, or the imports of one module. After each step:
+Remove one piece at a time: one type, one file, one flag, or the imports of one module. The step also makes the test changes that step 4 planned for it. When you delete a file, change the project file too if it lists the file, such as `project.pbxproj`. After each step:
 
-1. Build with the `Build` command.
+1. Build with the `Build` command, as in step 2.
 2. Run all the fast tests with the `atelier-test` skill.
-3. If the build or a test fails, put that step back with `git restore` on the files of that step only. Do not fix the failure by changing a test. The failure shows a use that the search missed: move the candidate to Unsure, and say what used it.
+3. If the build or a test fails, put that step back from the last commit, on the files of that step only, with the project file:
+
+   ```bash
+   git -C <path> restore --source=HEAD --staged --worktree -- <file> <file>
+   ```
+
+   Do not fix the failure by changing a test that step 4 did not plan. The failure shows a use that the search missed: move the candidate to Unsure, and say what used it.
 4. If both pass, commit the step with `atelier-commit`. The message says what was removed and why nothing used it.
 
-Remove the code that becomes unused only because of a step in a later step, after the same checks.
+If a step leaves more code unused, remove it in a new step, with the same checks.
 
 ## 6. Report
 
 - What you removed, with the commit of each step.
 - What you kept as Unsure or Used only by tests, and why.
-- The tests you added, changed or deleted, and why. The `check-test-changes.py` step of `atelier-finish-feature` lists files with fewer tests: say there that those tests only checked removed code.
-- The gaps in the tests, and what could not be checked, such as uses from outside the repo.
+- The tests you added, changed or deleted, and why. The `check-test-changes.py` step of `atelier-finish-feature` lists files with fewer tests: say in the PR that those tests only checked removed code.
+- The gaps in the tests, and what could not be checked, such as uses from outside the repo or uses that only show when the app runs.
 
 Run the slow tests only before the PR, with `atelier-finish-feature`. During a feature, go back to the feature's flow.
