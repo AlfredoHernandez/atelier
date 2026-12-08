@@ -21,6 +21,12 @@ KEY_PHRASES = {
         "./scripts/update.sh --status",
         "A release runs the `atelier-release` skill instead",
     ],
+    "skills/atelier-ci-check/SKILL.md": [
+        "changes no code, makes no commits and pushes nothing",
+        "Ask before you rerun a workflow",
+        "Do not sign in to App Store Connect",
+        "suggest the `babysit` role",
+    ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
         "Do not use `--no-verify`",
