@@ -13,7 +13,7 @@ For an open PR whose GitHub Actions check fails, suggest the `babysit` role: it 
 
 ## 1. Prepare
 
-Find the repo: a project in the registry, or Atelier itself. For a project, follow "Working on a project" in Atelier's `AGENTS.md`. Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
+Find the repo: a project in the registry, or Atelier itself. For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: `git` and `gh` would act on the Atelier repo. Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
 
 Read what the project says about its CI: `.github/workflows/`, and the docs that its `AGENTS.md` names, such as a CI or release doc. They may list failures already known, and what a workflow publishes.
 
