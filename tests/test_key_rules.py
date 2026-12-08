@@ -26,6 +26,7 @@ KEY_PHRASES = {
         "Ask before you rerun a workflow",
         "Do not sign in to App Store Connect",
         "suggest the `babysit` role",
+        "`git` and `gh` would act on the Atelier repo",
     ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
