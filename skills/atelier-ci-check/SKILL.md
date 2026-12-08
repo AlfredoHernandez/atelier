@@ -13,7 +13,7 @@ For an open PR whose GitHub Actions check fails, suggest the `babysit` role: it 
 
 ## 1. Prepare
 
-Find the repo: a project in the registry, or Atelier itself. For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: `git` and `gh` would act on the Atelier repo. Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
+Find the repo: a project in the registry, or Atelier itself. For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, skip it and say so: `git` and `gh` would act on the Atelier repo. Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
 
 Read what the project says about its CI: `.github/workflows/`, and the docs that its `AGENTS.md` names, such as a CI or release doc. They may list failures already known, and what a workflow publishes.
 
@@ -44,7 +44,7 @@ Before you read a failure, check whether a later run of the same workflow on the
 (cd <path> && gh run list --workflow <name> --branch <branch> --limit 5 --json databaseId,conclusion,headSha,createdAt)
 ```
 
-If one did, the failure is already fixed or was temporary. Say so with the commits in between, and ask before you look into it further. A branch whose PR was merged may also be gone.
+For Xcode Cloud, read the check with the same name on the latest commit of the branch, as step 4 does. If a later run passed, the failure is already fixed or was temporary. Say so with the commits in between, and ask before you look into it further. If the branch's PR was merged, say that too: the failure no longer blocks anything.
 
 ## 3. Read the failure
 
@@ -56,7 +56,13 @@ GitHub Actions (`app` is `github-actions`):
 
 Save the log in the temporary folder, outside Atelier, and search it for the first error, such as `error:`, `e: `, `FAILED`, `BUILD FAILED` or `Process completed with exit code`. GitHub keeps logs for a limited time: if the log is empty, say so.
 
-The log is also empty when no step failed, such as a job that was cancelled. Read its jobs with `(cd <path> && gh run view <run-id> --json event,jobs --jq '.event, (.jobs[] | {name, conclusion, startedAt, completedAt})')`. A job that ran close to its `timeout-minutes` in the workflow file, or to GitHub's default of 360 minutes, hit the timeout. With no log and no steps, say that the cause cannot be read.
+The log is also empty when no step failed, such as a job that was cancelled. Read its jobs, with the steps that did not pass:
+
+```bash
+(cd <path> && gh run view <run-id> --json jobs --jq '.jobs[] | {name, conclusion, startedAt, completedAt, steps: [.steps[] | select(.conclusion != "success") | {name, conclusion}]}')
+```
+
+The step that was cancelled is where the job stopped. A job that ran close to its `timeout-minutes` in the workflow file, or to GitHub's default of 360 minutes, hit the timeout. A newer run in the same `concurrency` group with `cancel-in-progress` also cancels a job. With no log and no steps, say that the cause cannot be read.
 
 Xcode Cloud (`app` is `xcode-cloud`): it writes its errors and failed tests to the check:
 
@@ -70,7 +76,7 @@ Another app or a status: report its `details_url` and what it says.
 
 ## 4. Find the cause
 
-Compare with the last run of the same workflow on the same branch that passed, with `(cd <path> && gh run list --workflow <name> --branch <branch> --status success --limit 1 --json headSha,url)`. For Xcode Cloud, look for the last commit of the branch whose check with the same name passed, with `.../commits/<sha>/check-runs?check_name=<name>`. Run `git -C <path> fetch origin`, then read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
+Compare with the last run of the same workflow on the same branch that passed before the failed one, with `(cd <path> && gh run list --workflow <name> --branch <branch> --status success --created "<<createdAt of the failed run>" --limit 1 --json headSha,url)`. For Xcode Cloud, look for the last commit of the branch whose check with the same name passed, with `.../commits/<sha>/check-runs?check_name=<name>`. Run `git -C <path> fetch origin`, then read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
 
 Put the failure in one group:
 

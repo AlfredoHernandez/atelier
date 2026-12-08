@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `atelier-ci-check` first checks whether a later run of the same workflow passed, so it does not dig into a failure that is already fixed. It reads the jobs when a failed run has no log, such as a cancelled job, and stops on a project folder with no `.git`.
+- `atelier-ci-check` first checks whether a later run of the same workflow passed, so it does not dig into a failure that is already fixed. It reads the jobs when a failed run has no log, such as a cancelled job, and skips a project folder with no `.git`.
 
 ## 0.4.0 - 2026-12-08
 

@@ -262,9 +262,9 @@ The same day it ran on real failures in Claude Code, from a request to try it, w
 
 - Atelier's CI had failed on a feature branch because `AGENTS.md` reached 100 lines. The skill found the cause in the log, but the next run on that branch had passed and its PR was merged. The skill now checks for a later passing run before it reads a failure.
 - The Android internal build had last failed in October: a job cancelled after 15 minutes, with no failed step, so the failed log was empty and the cause could not be read. Every run since late November had passed. The skill now reads the jobs when the log is empty.
-- An empty folder in `repositories/`, not in the registry and with no `.git`, made `gh` list Atelier's runs as if they were that folder's. The skill now stops on a folder with no `.git`.
+- An empty folder in `repositories/`, not in the registry and with no `.git`, made `gh` list Atelier's runs as if they were that folder's. The skill now skips a folder with no `.git`, and says so.
 
-Not tried: Xcode Cloud, since no iOS project had a failing check, these new lines, and Cursor.
+Not tried: the new checks on a real run, Xcode Cloud (no iOS project had a failing check), and Cursor.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
