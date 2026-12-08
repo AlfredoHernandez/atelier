@@ -256,7 +256,15 @@ On 2026-12-07 the skill released Atelier 0.3.0, in Claude Code. It read ADR 0007
 
 `atelier-record-demo` was added on 2026-12-07. Screenshots had been added by hand to about 16 PRs of two apps, one iOS and one Android, often side by side at a width of 300. No video had been made by hand: the user asked for video and GIF anyway. `ffmpeg` is only needed for the GIF, so the skill asks before it installs it. `gh` cannot upload images, so the user drags the files into the PR. Not tried: the skill on a real task, Android, and Cursor.
 
-`atelier-ci-check` was added on 2026-12-08. An internal build workflow on Android had failed about 7 times on the default branch, and an iOS release build had failed in Xcode Cloud. The `babysit` role already fixes a failing GitHub Actions check on an open PR, so the skill only finds the cause, and covers what `babysit` does not: Xcode Cloud, runs with no PR, and a diagnosis with no change. Xcode Cloud writes its errors and failed tests to the GitHub check, where `gh api` reads them. Its full log is only in App Store Connect. The budget of skill descriptions went from 2048 to 2560 bytes, to make room for it. Not tried: the skill on a real failure, and Cursor.
+`atelier-ci-check` was added on 2026-12-08. An internal build workflow on Android had failed about 7 times on the default branch, and an iOS release build had failed in Xcode Cloud. The `babysit` role already fixes a failing GitHub Actions check on an open PR, so the skill only finds the cause, and covers what `babysit` does not: Xcode Cloud, runs with no PR, and a diagnosis with no change. Xcode Cloud writes its errors and failed tests to the GitHub check, where `gh api` reads them. Its full log is only in App Store Connect. The budget of skill descriptions went from 2048 to 2560 bytes, to make room for it.
+
+The same day it ran on real failures in Claude Code, from a request to try it, with no failure named. It listed the latest failures in each project of the registry:
+
+- Atelier's CI had failed on a feature branch because `AGENTS.md` reached 100 lines. The skill found the cause in the log, but the next run on that branch had passed and its PR was merged. The skill now checks for a later passing run before it reads a failure.
+- The Android internal build had last failed in October: a job cancelled after 15 minutes, with no failed step, so the failed log was empty and the cause could not be read. Every run since late November had passed. The skill now reads the jobs when the log is empty.
+- An empty folder in `repositories/`, not in the registry and with no `.git`, made `gh` list Atelier's runs as if they were that folder's. The skill now stops on a folder with no `.git`.
+
+Not tried: Xcode Cloud, since no iOS project had a failing check, these new lines, and Cursor.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
