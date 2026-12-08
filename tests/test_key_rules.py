@@ -71,6 +71,13 @@ KEY_PHRASES = {
         "Put the status bar back",
         "Stop every recording that you started",
     ],
+    "skills/atelier-remove-dead-code/SKILL.md": [
+        "Search for every use before you call it unused",
+        "Before you remove anything, the behavior that stays must have tests",
+        "Ask before you remove code that the change did not touch",
+        "Delete a test only when all it checks is the code you removed",
+        "If the build or a test fails, put that step back",
+    ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
         "Do not send those screenshots anywhere",

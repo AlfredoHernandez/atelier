@@ -141,6 +141,7 @@ Each project declares its own values. This keeps the skills generic.
 |---|---|
 | `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store, or the commit that the project's rules name |
 | `atelier-ci-check` | Finds why a run failed in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code |
+| `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional |
@@ -265,6 +266,8 @@ The same day it ran on real failures in Claude Code, from a request to try it, w
 - An empty folder in `repositories/`, not in the registry and with no `.git`, made `gh` list Atelier's runs as if they were that folder's. The skill now skips a folder with no `.git`, and says so.
 
 Not tried: the new checks on a real run, Xcode Cloud (no iOS project had a failing check), and Cursor.
+
+`atelier-remove-dead-code` was added on 2026-12-08, at the user's request in the chat, before the task was done by hand 2 or 3 times. It runs during a feature, for the code that the change left unused, or on a request, for a scope that the user names. A search for the name is not enough on iOS and Android: storyboards, selectors, XML layouts, dependency injection and keys saved on disk use code by name, so the skill lists those checks. Tests for the behavior that stays come first. They pass before the removal, because removing dead code changes no behavior: this is the one case where a new test does not fail first. Not tried: the skill on a real task, and Cursor.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 
