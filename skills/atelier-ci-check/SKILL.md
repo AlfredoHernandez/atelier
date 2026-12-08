@@ -56,6 +56,8 @@ GitHub Actions (`app` is `github-actions`):
 
 Save the log in the temporary folder, outside Atelier, and search it for the first error, such as `error:`, `e: `, `FAILED`, `BUILD FAILED` or `Process completed with exit code`. GitHub keeps logs for a limited time: if the log is empty, say so.
 
+The log is also empty when no step failed, such as a job that was cancelled. Read its jobs with `(cd <path> && gh run view <run-id> --json event,jobs --jq '.event, (.jobs[] | {name, conclusion, startedAt, completedAt})')`. A job that ran close to its `timeout-minutes` in the workflow file, or to GitHub's default of 360 minutes, hit the timeout. With no log and no steps, say that the cause cannot be read.
+
 Xcode Cloud (`app` is `xcode-cloud`): it writes its errors and failed tests to the check:
 
 ```bash
