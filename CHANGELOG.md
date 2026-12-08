@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-remove-dead-code` removes code that nothing uses, during a feature or when you ask. It first adds tests for the behavior that stays, then removes one piece at a time, with a build, the fast tests and a commit after each one. It asks before it removes code that the change did not touch.
 - `atelier-ci-check` first checks whether a later run of the same workflow passed, so it does not dig into a failure that is already fixed. It reads the jobs when a failed run has no log, such as a cancelled job, and skips a project folder with no `.git`.
 
 ## 0.4.0 - 2026-12-08

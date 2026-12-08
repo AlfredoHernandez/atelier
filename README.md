@@ -15,6 +15,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
 - `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`.
+- `atelier-remove-dead-code`: removes code that nothing uses, during a feature or when you ask. It adds tests for the behavior that stays first, then removes one piece at a time, with a build, the fast tests and a commit after each one. It asks before it removes code that the change did not touch.
 - `atelier-record-demo`: records screenshots, a video or a GIF of the app on a simulator or emulator, to add to a PR. You drag the files into the PR: it never uploads them.
 - `atelier-release`: makes the `release/X.Y.Z` branch with the changelog and the version, and opens its PR with your permission. Once the store publishes the version, or once its CI passes for a project with no store such as Atelier, it tags the release and creates its GitHub release. It never merges the release PR on its own.
 
