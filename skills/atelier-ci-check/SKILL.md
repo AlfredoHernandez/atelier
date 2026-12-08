@@ -32,7 +32,11 @@ That list has only GitHub Actions. To see every check of a commit, Xcode Cloud t
 (cd <path> && gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[] | select(.state != "success") | {context, state, description, target_url}')
 ```
 
-A check with `conclusion` `null` still runs: say so, and do not wait for it.
+A check with `conclusion` `null` still runs: say so, and do not wait for it. Xcode Cloud reports a failed build as `action_required`.
+
+`gh run list --status failure` leaves out runs that ended as `startup_failure`, such as a broken workflow file, or `timed_out`. List them with that `--status` if nothing else explains the failure.
+
+From a PR, get `<sha>` with `(cd <path> && gh pr view <number> --json headRefOid)`. `gh run list --commit <sha> --json databaseId,workflowName,conclusion` lists the runs of a commit. For a GitHub Actions check, `id` is a job, not a run: take `<run-id>` from its `details_url` (`/actions/runs/<run-id>/`).
 
 ## 3. Read the failure
 
@@ -56,18 +60,18 @@ Another app or a status: report its `details_url` and what it says.
 
 ## 4. Find the cause
 
-Compare with the last run of the same workflow that passed, with `gh run list --workflow <name> --status success --limit 1`, and read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
+Compare with the last run of the same workflow on the same branch that passed, with `(cd <path> && gh run list --workflow <name> --branch <branch> --status success --limit 1 --json headSha,url)`. For Xcode Cloud, look for the last commit of the branch whose check with the same name passed, with `.../commits/<sha>/check-runs?check_name=<name>`. Run `git -C <path> fetch origin`, then read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
 
 Put the failure in one group:
 
 - Known: the project's docs describe it. Follow what they say.
-- Code: a compile error or a failed test that the commits explain. To confirm it, you may run that test or build with the `atelier-test` or `atelier-build` skill on the same commit. Get the commit as step 2 of the `atelier-verify-feature` skill says, with its rules about the working tree and the branch, and switch back at the end.
+- Code: a compile error or a failed test that the commits explain. To confirm it, you may run that test with the `atelier-test` skill, or the `Build` command of the project's `AGENTS.md`, on the failed commit. Do not fix anything they find. Follow the rules of step 2 of the `atelier-verify-feature` skill about the working tree and the branch, get the commit with `git -C <path> fetch origin` and `git -C <path> switch --detach <sha>`, and switch back at the end.
 - Setup: signing, secrets, tool or system versions, the runner's image, or a workflow file.
-- Passing: a timeout, the network or the runner, with no change that explains it.
+- Temporary: a timeout, the network or the runner, with no change that explains it.
 
 ## 5. Rerun only with permission
 
-Ask before you rerun a workflow, even one that looks like a passing failure. A rerun of a release or internal build workflow may publish the app again. Say what the workflow does, from its file, and ask. Then:
+Ask before you rerun a workflow, even one that looks temporary. A rerun of a release or internal build workflow may publish the app again. Say what the workflow does, from its file, and ask. Then:
 
 ```bash
 (cd <path> && gh run rerun <run-id> --failed)
@@ -83,4 +87,4 @@ Do not cancel runs, and do not change workflows, secrets or settings.
 - What you could not read, such as an expired log or an Xcode Cloud log.
 - The fix you propose, as steps.
 
-Then ask whether to fix it. For an open PR with a GitHub Actions failure, ask whether to start the `babysit` role instead.
+Then ask whether to fix it. For an open PR with a GitHub Actions failure, ask whether to start the `babysit` role instead. Say that it reruns a check that looks temporary without asking, pushes fixes, and merges the PR when its checks pass, also with no approval. For a release PR whose workflow publishes, say that a rerun or a push from `babysit` may publish the app again.
