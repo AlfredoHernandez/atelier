@@ -38,6 +38,14 @@ A check with `conclusion` `null` still runs: say so, and do not wait for it. Xco
 
 From a PR, get `<sha>` with `(cd <path> && gh pr view <number> --json headRefOid)`. `gh run list --commit <sha> --json databaseId,workflowName,conclusion` lists the runs of a commit. For a GitHub Actions check, `id` is a job, not a run: take `<run-id>` from its `details_url` (`/actions/runs/<run-id>/`).
 
+Before you read a failure, check whether a later run of the same workflow on the same branch passed:
+
+```bash
+(cd <path> && gh run list --workflow <name> --branch <branch> --limit 5 --json databaseId,conclusion,headSha,createdAt)
+```
+
+If one did, the failure is already fixed or was temporary. Say so with the commits in between, and ask before you look into it further. A branch whose PR was merged may also be gone.
+
 ## 3. Read the failure
 
 GitHub Actions (`app` is `github-actions`):
