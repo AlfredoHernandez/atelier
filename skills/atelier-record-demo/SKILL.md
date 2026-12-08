@@ -1,0 +1,83 @@
+---
+name: atelier-record-demo
+description: Records screenshots, a video or a GIF of an app on a simulator or emulator for a PR. Use it when the user asks for a demo of a change for its PR.
+---
+
+# Record demo
+
+Record what a change looks like on a device, so the user can add it to a PR: screenshots, a video, or a GIF made from the video.
+
+This skill changes no code and makes no commits. Never upload or post the files yourself: GitHub takes images and videos only when the user drags them into the PR. If a step fails or you cannot continue, stop, still do the first paragraph of step 6, and explain why.
+
+## 1. Know what to record
+
+Follow "Working on a project" in Atelier's `AGENTS.md`.
+
+Make the list of shots with the user: from a PR, each change that shows on screen, or the screens they name. For each one, say whether it is a screenshot or a video. A video fits a flow, such as an animation or several steps. Ask whether they want a GIF of each video.
+
+Use a demo mode or test data when the app has one. A real account shows the user's name, photo and money: if a shot can only show one, say so and ask before you record it.
+
+## 2. Get the build
+
+Get the code, pick the device and install the app as step 2 of the `atelier-verify-feature` skill says, with its rules about the branch, the installed version and the user's data. Note the branch to switch back to at the end. For a PR that is not open yet, build the task branch you are on, as it is.
+
+Save every file in `memories/knowledge/<project>/demo-<name>/`, where `<name>` is short, such as `pr12`. Git ignores that folder, but it may be copied to a backup. Name each file by platform and screen, such as `ios-edit-sheet.png`.
+
+## 3. Prepare the screen
+
+These change only how the device shows things, and need no permission. Note each value before, as step 3 of `atelier-verify-feature` says, and set it back at the end:
+
+- Light or dark mode and the text size, if the user wants them.
+- iOS status bar: `xcrun simctl status_bar <udid> list` shows the overrides. If there are some, ask first: you cannot set them back. Then `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4`.
+
+Android's clean status bar is demo mode. It needs `adb -s <serial> shell settings put global sysui_demo_allowed 1`, a system setting: ask first, and note its value with `settings get` before. Then:
+
+```bash
+adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command enter
+adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
+adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
+```
+
+## 4. Record
+
+Act as step 3 of `atelier-verify-feature` says: its tools to tap, and its "Ask first" list.
+
+Screenshots:
+
+- iOS: `xcrun simctl io <udid> screenshot <file>.png`
+- Android: `adb -s <serial> exec-out screencap -p > <file>.png`
+
+Look at every screenshot. If it shows a transition, with two screens mixed, take another one.
+
+Video: start it in the background, do the steps, then stop it.
+
+- iOS: `xcrun simctl io <udid> recordVideo --codec=h264 --force <file>.mov`. It is ready when it prints `Recording started`. Stop it with `kill -INT <pid>`, where `pgrep -f "recordVideo.*<file>"` gives the pid, and wait until it exits: it writes the file last.
+- Android: `adb -s <serial> shell screenrecord /sdcard/<file>.mp4`. Stop it with `adb -s <serial> shell pkill -INT screenrecord`. When the process ends, `adb -s <serial> pull /sdcard/<file>.mp4 <file>.mp4`, then `adb -s <serial> shell rm /sdcard/<file>.mp4`. It records 3 minutes at most.
+
+`h264` plays in every browser. The iOS default, `hevc`, does not.
+
+Stop every recording that you started, also when a step fails.
+
+## 5. Make the GIF
+
+Only for the videos the user wants as a GIF. Check `command -v ffmpeg`. Ask before you install `ffmpeg`, such as with `brew install ffmpeg`. If the user says no, keep the video.
+
+```bash
+ffmpeg -y -i <video> -vf "fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 <file>.gif
+```
+
+GitHub takes images and GIFs up to 10 MB, and videos up to 10 MB, or 100 MB on a paid plan. If a file is larger, make it shorter, or lower `fps` or `scale`, and say so.
+
+## 6. Finish and report
+
+Put the status bar back: `xcrun simctl status_bar <udid> clear`, or on Android `adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command exit`, then the old value of `sysui_demo_allowed`. If it was `null`, use `adb -s <serial> shell settings delete global sysui_demo_allowed`. Set back every other value you changed. Switch the project back to the branch you noted.
+
+Report:
+
+- The project, the commit you built and the device.
+- Each file, with its path and size, and what it shows.
+- Whether a file shows personal data. Leave those files out of the PR table, warn the user, and ask whether to delete them.
+- Each command that changed the device, and each value you set back.
+- A table to paste in the PR, with one cell per file, such as `| ios-edit-sheet.png | android-edit-sheet.png |`. The user drags each file into the PR's text, where GitHub replaces it with a link. To make an image smaller, they can change that link into `<img width="300" src="<link>">`.

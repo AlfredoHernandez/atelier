@@ -1,6 +1,6 @@
 ---
 name: atelier-finish-feature
-description: Takes a finished task from its branch to a pull request, for a project in the Atelier registry or for Atelier itself. Formats, tests, reviews, and then pushes and opens the PR with the user's permission. Use it when the user says a feature or a fix is done, or asks to open its PR.
+description: Takes a finished task of a project in the Atelier registry, or of Atelier itself, to a pull request. Formats, tests, reviews, then pushes and opens the PR with the user's permission. Use it when the user says a feature or a fix is done, or asks to open its PR.
 ---
 
 # Finish feature
