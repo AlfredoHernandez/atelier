@@ -76,7 +76,7 @@ Another app or a status: report its `details_url` and what it says.
 
 ## 4. Find the cause
 
-Compare with the last run of the same workflow on the same branch that passed before the failed one, with `(cd <path> && gh run list --workflow <name> --branch <branch> --status success --created "<<createdAt of the failed run>" --limit 1 --json headSha,url)`. For Xcode Cloud, look for the last commit of the branch whose check with the same name passed, with `.../commits/<sha>/check-runs?check_name=<name>`. Run `git -C <path> fetch origin`, then read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
+Compare with the last run of the same workflow on the same branch that passed before the failed one, with `(cd <path> && gh run list --workflow <name> --branch <branch> --status success --created "<<failed-at>" --limit 1 --json headSha,url)`, where the first `<` means "before" and `<failed-at>` is the `createdAt` of the failed run. For Xcode Cloud, look for the last commit of the branch whose check with the same name passed, with `.../commits/<sha>/check-runs?check_name=<name>`. Run `git -C <path> fetch origin`, then read the commits in between with `git -C <path> log --oneline <good-sha>..<bad-sha>`.
 
 Put the failure in one group:
 
