@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-08
+
 - `atelier-ci-check` finds why a CI run failed, also in Xcode Cloud and on runs with no PR, and proposes a fix. It changes no code, and asks before it reruns a workflow.
 - `atelier-record-demo` records screenshots, a video or a GIF of an app on a simulator or emulator, with a clean status bar, and gives you a table to paste in the PR. It asks before it installs `ffmpeg`, which only the GIF needs.
 - `atelier-release` also releases Atelier itself, and any project with no store: it does not wait for a store, and it tags Atelier's squash commit on `main`, where `./scripts/update.sh` finds it.
