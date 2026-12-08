@@ -140,7 +140,7 @@ Each project declares its own values. This keeps the skills generic.
 | Skill | What it does |
 |---|---|
 | `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store, or the commit that the project's rules name |
-| `atelier-ci-check` | Reads failures from GitHub Actions and Xcode Cloud. How to read Xcode Cloud is still to be defined |
+| `atelier-ci-check` | Finds why a run failed in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code |
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional |
@@ -255,6 +255,8 @@ Not tried: the skill on a real release, Cursor, and the step after the store pub
 On 2026-12-07 the skill released Atelier 0.3.0, in Claude Code. It read ADR 0007 before it tagged, so the tag went on the squash commit on `main`. It asked for the version, and for permission to push, merge and tag. Atelier has no store, so the skill had no step for it: the PR text said so by hand, and the wait was skipped. The skill now names Atelier's paths, tests and tag commit, and skips the wait when there is no store. Not tried: an app release, Cursor, and these new lines.
 
 `atelier-record-demo` was added on 2026-12-07. Screenshots had been added by hand to about 16 PRs of two apps, one iOS and one Android, often side by side at a width of 300. No video had been made by hand: the user asked for video and GIF anyway. `ffmpeg` is only needed for the GIF, so the skill asks before it installs it. `gh` cannot upload images, so the user drags the files into the PR. Not tried: the skill on a real task, Android, and Cursor.
+
+`atelier-ci-check` was added on 2026-12-08. An internal build workflow on Android had failed about 7 times on the default branch, and an iOS release build had failed in Xcode Cloud. The `babysit` role already fixes a failing GitHub Actions check on an open PR, so the skill only finds the cause, and covers what `babysit` does not: Xcode Cloud, runs with no PR, and a diagnosis with no change. Xcode Cloud writes its errors and failed tests to the GitHub check, where `gh api` reads them. Its full log is only in App Store Connect. The budget of skill descriptions went from 2048 to 2560 bytes, to make room for it. Not tried: the skill on a real failure, and Cursor.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 

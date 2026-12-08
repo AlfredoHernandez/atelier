@@ -21,6 +21,12 @@ KEY_PHRASES = {
         "./scripts/update.sh --status",
         "A release runs the `atelier-release` skill instead",
     ],
+    "skills/atelier-ci-check/SKILL.md": [
+        "changes no code, makes no commits and pushes nothing",
+        "Ask before you rerun a workflow",
+        "Do not sign in to App Store Connect",
+        "suggest the `babysit` role",
+    ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
         "Do not use `--no-verify`",
@@ -71,7 +77,7 @@ KEY_PHRASES = {
 }
 
 MAX_AGENTS_BYTES = 12_288
-MAX_SKILL_DESCRIPTION_BYTES = 2_048
+MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
