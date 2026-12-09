@@ -174,7 +174,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 - **Knowledge:** in Atelier's `memories/knowledge/<project>/`. Git ignores it, so it needs a separate backup. If a note helps anyone who opens the project, it goes in the project's `docs/`.
 - **Your preferences:** the general ones stay in your global configuration. The workspace ones go in `config/rules.local.md`.
 - **Per-ticket notes and journal:** not in v1. They are added if you miss them.
-- Session startup must be short. Target: Atelier's `AGENTS.md` under 100 lines.
+- Session startup must be short. Target: Atelier's `AGENTS.md` under 120 lines.
 
 ## 10. Working rules
 

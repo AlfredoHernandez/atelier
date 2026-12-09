@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-MAX_AGENTS_LINES=100
+MAX_AGENTS_LINES=120
 CLAUDE_IMPORTS=$'@AGENTS.md\n@config/rules.local.md'
 
 check_instructions() {

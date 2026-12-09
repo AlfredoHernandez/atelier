@@ -16,7 +16,7 @@ Atelier can be a project in its own registry: `./scripts/add-project.sh` with At
 - `./scripts/doctor.sh` runs only in the root: a clone has no registry or local configuration.
 - With no clone, Atelier is still changed in the root, as before.
 
-The budget of `AGENTS.md` went from 12288 to 12800 bytes, to make room for the section.
+The budget of `AGENTS.md` went from 12288 to 12800 bytes and from 100 to 120 lines, to make room for the section. The fast tests now check the line limit too, with the same value as `./scripts/doctor.sh`: the doctor does not run in the clone, so before this only CI found a file with too many lines.
 
 ## Discarded
 
