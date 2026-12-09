@@ -61,7 +61,7 @@ Show the list with the file and line of each candidate, its group and how you ch
 
 Before you remove anything, the behavior that stays must have tests. For each candidate, find the code that used it or sits next to it, and the tests that run that code.
 
-- If a behavior that stays has no test, write one first, with the `swift-testing` or `kotlin-testing` role, as the platform rule says. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. To be sure it can fail, break the behavior it checks for a moment, see the test fail on what it checks, not on a compile error, then put the code back. Say in the report that it never failed on its own: it is a gap.
+- If a behavior that stays has no test, write one first, with the `swift-testing` or `kotlin-testing` role, as the platform rule says. With `Platform: none`, write it yourself, in the style of the project's tests. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. To be sure it can fail, break the behavior it checks for a moment, see the test fail on what it checks, not on a compile error, then put the code back. Say in the report that it never failed on its own: it is a gap.
 - Plan the test changes of each candidate. Delete a test only when all it checks is the code you removed. A test that also checks a behavior that stays is changed, not deleted. These changes go in the removal step of that candidate, in step 5.
 
 Run the new tests, then all the fast tests, and commit the new tests with `atelier-commit` before the first removal.

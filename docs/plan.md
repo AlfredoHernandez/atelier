@@ -110,7 +110,7 @@ Each project declares its own values. This keeps the skills generic.
 
 ```markdown
 ## Project commands
-- Platform: ios | android
+- Platform: ios | android | none
 - Build: <command>
 - Fast tests: <command>
 - Slow tests: <command>

@@ -11,7 +11,7 @@ If a step fails or you cannot continue, stop and explain why. Do not skip a step
 
 ## 1. Prepare
 
-Find the repo: a project in the registry, or Atelier itself.
+Find the repo: a project in the registry, or Atelier itself. For Atelier, `<path>` is its clone in the registry, or its root if there is none.
 
 For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo. `<default_branch>` is `default_branch` in the registry.
 
@@ -41,7 +41,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 
 1. Format with the `atelier-format` skill.
 2. Test with the `atelier-test` skill: all the fast tests, and now the slow ones too.
-3. For a project, check the changes to its tests:
+3. For a project other than Atelier, check the changes to its tests. The script reads only Swift, Kotlin and Java tests:
 
    ```bash
    python3 <Atelier root>/scripts/check-test-changes.py <path> origin/<default_branch>
