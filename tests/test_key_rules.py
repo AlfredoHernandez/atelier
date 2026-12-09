@@ -78,6 +78,7 @@ KEY_PHRASES = {
         "Ask before you remove code that the change did not touch",
         "Delete a test only when all it checks is the code you removed",
         "If the build or a test fails, put that step back",
+        "check it on a name that you know is used",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
