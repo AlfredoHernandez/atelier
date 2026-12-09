@@ -20,6 +20,7 @@ KEY_PHRASES = {
         "no real `sleep`",
         "./scripts/update.sh --status",
         "A release runs the `atelier-release` skill instead",
+        "change Atelier there, as a project, not in the root",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -84,7 +85,7 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 12_288
+MAX_AGENTS_BYTES = 12_800
 MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
 

@@ -15,7 +15,7 @@ Find the repo: a project in the registry, or Atelier itself.
 
 For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo. `<default_branch>` is `default_branch` in the registry.
 
-For Atelier, `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows the default branch, after `origin/`. The test commands are in "Changing Atelier" in its `AGENTS.md`, and there is no format step.
+For Atelier, `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows the default branch, after `origin/`. The test commands are in `## Project commands` in its `AGENTS.md`, and there is no format step.
 
 Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
 
@@ -34,7 +34,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If the branch has no commits of its own and there are no changes, say so and stop.
 - If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
 - If the default branch has new commits, say so. Do not merge or rebase without permission.
-- For Atelier, if a user of Atelier would notice the change, add or update its line under `## Unreleased` in `CHANGELOG.md`.
+- For Atelier, also for its clone in the registry, if a user of Atelier would notice the change, add or update its line under `## Unreleased` in `CHANGELOG.md`.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
 ## 3. Format and test

@@ -95,5 +95,15 @@ Whoever calls a role finds who does it:
 - A new skill is added only after the task was done by hand 2 or 3 times.
 - No names, URLs, IDs or data from employers or clients.
 - Skills and rules are written from scratch. Third-party ones are installed from their original source, after checking the license.
-- Tests: `python3 -m unittest discover -s tests`
-- Workspace check: `./scripts/doctor.sh`
+- If the registry has a project whose remote is Atelier's own, change Atelier there, as a project, not in the root. The root stays on its default branch and runs the tools.
+- Workspace check: `./scripts/doctor.sh`, in the root.
+
+## Project commands
+
+- Platform: none
+- Build: none
+- Fast tests: `python3 -m unittest discover -s tests`
+- Slow tests: none
+- Format: none
+- Tickets: none
+- CI: github-actions
