@@ -20,7 +20,7 @@ Start from a clean tree: each removal is its own commit, and a failed step is pu
 
 ## 2. Get a green baseline
 
-Build with the `Build` command of the project's `AGENTS.md`, as step 2 of the `atelier-build` skill runs it, without its fix step. If `Build` is `none` or missing, ask. Then run all the fast tests with the `atelier-test` skill.
+Build with the `Build` command of the project's `AGENTS.md`, as step 2 of the `atelier-build` skill runs it, without its fix step. If `Build` is `none`, skip the build here and in step 5. If it is missing, ask. Then run all the fast tests with the `atelier-test` skill.
 
 If something fails before you remove anything, stop and say so: a failure later would not show which step broke it.
 
@@ -34,14 +34,16 @@ Look for:
 
 If the project already has a tool for this, use it: its command in `AGENTS.md`, Periphery for Swift, or Android Lint's `UnusedResources` and detekt for Kotlin. Do not install one without asking.
 
-Search for every use before you call it unused. A search for the name in code is not enough. Check too:
+Search for every use before you call it unused. Before you trust a search, such as a script that counts names, check it on a name that you know is used: it must find that use. A search for the name in code is not enough. Check too:
 
 - iOS uses by name: storyboards and XIBs, `Info.plist` and extension class names such as `UISceneDelegateClassName` and `NSExtensionPrincipalClass`, entitlements, `@objc` selectors, `NSClassFromString`, key paths and KVO, Objective-C files and the bridging header, App Intents and App Shortcuts.
 - Android uses by name: XML layouts, the manifest, navigation graphs, data binding expressions, WorkManager workers, JNI `external` functions and the methods and fields that native code finds by name, `@Keep`, `tools:keep`, and ProGuard or R8 rules.
 - Names built at runtime: `UIImage(named:)` or `getIdentifier` with a name made from parts, reflection, and keys that come from a server.
 - Dependency injection, annotations and code generators, such as Hilt, Dagger, Room, `Codable` keys and serialization.
 - Entry points: `@main`, app and scene delegates, activities, services, receivers, deep links, widgets, extensions and SwiftUI previews.
+- Tests that the test runner finds by name, such as test classes, and imports that run code when they load, such as one that changes the import path.
 - Build files: Xcode build phases, Gradle scripts, CI config and Fastlane.
+- Scripts, hooks, skills and docs that name a file or a function by its path.
 - Other targets, modules, flavors and build configurations. A `public` API of a library may have users outside the repo.
 - Keys saved on disk, remote config keys and analytics events: removing the code that reads them may lose data or break an older version of the app.
 
@@ -59,7 +61,7 @@ Show the list with the file and line of each candidate, its group and how you ch
 
 Before you remove anything, the behavior that stays must have tests. For each candidate, find the code that used it or sits next to it, and the tests that run that code.
 
-- If a behavior that stays has no test, write one first, with the `swift-testing` or `kotlin-testing` role, as the platform rule says. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. To be sure it can fail, break the behavior it checks for a moment, see the test fail on what it checks, not on a compile error, then put the code back. Say in the report that it never failed on its own: it is a gap.
+- If a behavior that stays has no test, write one first, with the `swift-testing` or `kotlin-testing` role, as the platform rule says. With `Platform: none`, write it yourself, in the style of the project's tests. It checks what the app does, not the dead code. It passes before the removal: removing dead code changes no behavior, so this is the one case where a new test does not fail first. To be sure it can fail, break the behavior it checks for a moment, see the test fail on what it checks, not on a compile error, then put the code back. Say in the report that it never failed on its own: it is a gap.
 - Plan the test changes of each candidate. Delete a test only when all it checks is the code you removed. A test that also checks a behavior that stays is changed, not deleted. These changes go in the removal step of that candidate, in step 5.
 
 Run the new tests, then all the fast tests, and commit the new tests with `atelier-commit` before the first removal.

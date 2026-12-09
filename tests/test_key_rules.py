@@ -20,6 +20,7 @@ KEY_PHRASES = {
         "no real `sleep`",
         "./scripts/update.sh --status",
         "A release runs the `atelier-release` skill instead",
+        "change Atelier there, as a project, not in the root",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -77,6 +78,7 @@ KEY_PHRASES = {
         "Ask before you remove code that the change did not touch",
         "Delete a test only when all it checks is the code you removed",
         "If the build or a test fails, put that step back",
+        "check it on a name that you know is used",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
@@ -84,7 +86,8 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 12_288
+MAX_AGENTS_BYTES = 12_800
+MAX_AGENTS_LINES = 120
 MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
 
@@ -127,9 +130,15 @@ def over_budget(name, size, limit):
     return [f"{name}: {size} bytes, more than {limit}"] if size > limit else []
 
 
+def too_many_lines(name, lines, limit):
+    return [f"{name}: {lines} lines, {limit} or more"] if lines >= limit else []
+
+
 def budget_problems(root):
+    agents = (root / "AGENTS.md").read_bytes()
     return (
-        over_budget("AGENTS.md", len((root / "AGENTS.md").read_bytes()), MAX_AGENTS_BYTES)
+        too_many_lines("AGENTS.md", agents.count(b"\n"), MAX_AGENTS_LINES)
+        + over_budget("AGENTS.md", len(agents), MAX_AGENTS_BYTES)
         + over_budget("skill descriptions", loaded_bytes(root.glob("skills/*/SKILL.md")), MAX_SKILL_DESCRIPTION_BYTES)
         + over_budget("agent descriptions", loaded_bytes(root.glob("agents/*.md")), MAX_AGENT_DESCRIPTION_BYTES)
     )
@@ -185,6 +194,17 @@ class KeyRuleTests(unittest.TestCase):
         (copy / "AGENTS.md").write_text("x" * (MAX_AGENTS_BYTES + 1))
 
         self.assertEqual(budget_problems(copy), [f"AGENTS.md: {MAX_AGENTS_BYTES + 1} bytes, more than {MAX_AGENTS_BYTES}"])
+
+    def test_reports_an_agents_file_with_as_many_lines_as_the_limit(self):
+        copy = self.copy_of_atelier()
+        (copy / "AGENTS.md").write_text("x\n" * MAX_AGENTS_LINES)
+
+        self.assertEqual(budget_problems(copy), [f"AGENTS.md: {MAX_AGENTS_LINES} lines, {MAX_AGENTS_LINES} or more"])
+
+    def test_the_line_limit_is_the_one_that_the_workspace_check_uses(self):
+        check = (REPO_ROOT / "scripts/checks/instructions.sh").read_text()
+
+        self.assertIn(f"MAX_AGENTS_LINES={MAX_AGENTS_LINES}\n", check)
 
     def test_reports_skill_descriptions_over_budget(self):
         copy = self.copy_of_atelier()

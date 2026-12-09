@@ -13,7 +13,7 @@ Find the repo: a project in the registry, or Atelier itself. If the changes are 
 
 For a project, follow "Working on a project" in Atelier's `AGENTS.md`. If its folder has no `.git`, stop: git would act on the Atelier repo.
 
-Every git command uses `git -C <path>`. For Atelier, `<path>` is its root.
+Every git command uses `git -C <path>`. For Atelier, `<path>` is its clone in the registry, or its root if there is none.
 
 Follow "Working rules" in Atelier's `AGENTS.md`, with the rules that win over them. If a rule asks for permission before a commit, show the files and the message of each commit and wait.
 

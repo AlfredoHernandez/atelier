@@ -12,7 +12,7 @@ These are Atelier's defaults. The main agent only: once per session, before your
 When rules disagree, the first one on this list wins:
 
 1. What the user asks in the chat.
-2. `repositories/<name>/AGENTS.md`, for the project you work on. None when you change Atelier itself.
+2. `repositories/<name>/AGENTS.md`, for the project you work on. For Atelier or its clone, none: only the clone's `## Project commands` count.
 3. `config/rules.local.md`.
 4. The user's global rules (`~/.claude/CLAUDE.md`, or the rules the user wrote in the tool's settings).
 5. The defaults in this section.
@@ -78,7 +78,7 @@ Whoever calls a role finds who does it:
 1. Find the project in the registry. To add one: `./scripts/add-project.sh <remote>`.
 2. Before editing, read `repositories/<name>/AGENTS.md` with the file read tool, not with a shell command. Do not count on it loading by itself.
 3. The project's commands and platform are in that file. If they are missing, ask.
-4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`.
+4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`. `Platform: none` has none.
 5. Write and change the project's files with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters and code generators are fine. So is moving, deleting or restoring files of this task with commands, such as `git mv`, `git rm` or `git restore <file>`, unless a permission rule asks first. Before you delete, restore or overwrite a file with uncommitted changes that you did not make in this task, or when you are not sure who made them, ask: they would be lost. An agent that cannot ask leaves the file and tells its caller. This also applies to an agent that you ask to edit files, so tell it.
 6. The project's own skills, hooks and settings may not load in a session opened at the root.
 
@@ -95,5 +95,17 @@ Whoever calls a role finds who does it:
 - A new skill is added only after the task was done by hand 2 or 3 times.
 - No names, URLs, IDs or data from employers or clients.
 - Skills and rules are written from scratch. Third-party ones are installed from their original source, after checking the license.
-- Tests: `python3 -m unittest discover -s tests`
-- Workspace check: `./scripts/doctor.sh`
+- If the registry has a project with the same remote as the root's `origin`, change Atelier there, as a project, not in the root. The root stays on its default branch and runs the tools. If the root has uncommitted changes to Atelier, ask.
+- Workspace check: `./scripts/doctor.sh`, in the root.
+
+## Project commands
+
+Atelier's own commands, for its clone. They are not defaults for other projects.
+
+- Platform: none
+- Build: none
+- Fast tests: `python3 -m unittest discover -s tests`
+- Slow tests: none
+- Format: none
+- Tickets: none
+- CI: github-actions

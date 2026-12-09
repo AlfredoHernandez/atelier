@@ -3,6 +3,7 @@ import shutil
 import unittest
 
 from support import WorkspaceTestCase
+from test_key_rules import MAX_AGENTS_LINES
 
 RULE = """---
 description: Swift
@@ -121,7 +122,7 @@ class DoctorTests(DoctorFixture):
         self.assert_reports("hooks/run.py")
 
     def test_reports_a_long_agents_file(self):
-        self.write("AGENTS.md", "line\n" * 100)
+        self.write("AGENTS.md", "line\n" * MAX_AGENTS_LINES)
 
         self.assert_reports("AGENTS.md")
 
