@@ -83,9 +83,5 @@ class InstallFixture(WorkspaceTestCase):
     def record_path(self):
         return self.root / "config/installed-agents.local.json"
 
-    def write_record(self, content):
-        self.record_path.parent.mkdir(parents=True, exist_ok=True)
-        self.record_path.write_text(content)
-
     def recorded(self):
         return json.loads(self.record_path.read_text())["agents"]
