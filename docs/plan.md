@@ -275,7 +275,16 @@ On 2026-12-09 it ran on Atelier itself in Claude Code, at the user's request. It
 - Imports that run code when they load, and tests that the runner finds by name, were missing from the checks. So were scripts and docs that name a file by its path.
 - Atelier has no build. A `Build` of `none` is now skipped instead of asking.
 
-Not tried: an iOS or Android project, and Cursor.
+On 2026-12-09 it also ran on an iOS and an Android project in Claude Code, on the whole project, with the build and the fast tests after each step. Both were almost clean. On iOS it removed an unused import and an empty color. On Android it removed the template's colors, its commented-out code and a repeated activity label. In both, the `code-review` role approved the removals and found what the search had missed:
+
+- On Android, an unused import stayed. The search relied on the Kotlin compiler and Android Lint, and neither reports one. The skill now checks the imports of every file.
+- On Android, the activity also repeated the application's theme, and the manifest declared a namespace that it did not use. Four libraries had no direct use. The skill now looks for repeated settings and unused dependencies, and keeps the dependencies as Unsure.
+- On iOS, the empty color was first kept because it "may be used by name". No build setting named it. The skill now does the check that settles a doubt, and says what it could not check.
+- Lint failed on an error that was not dead code, but its report was complete. The skill now reads the report.
+
+The review of these changes compiled two Swift files, only one of them with the import that both needed. The build passed. So the skill does not take a passing build as proof that a Swift import is unused.
+
+Not tried: the new checks on a real run, a project with a lot of dead code, a removal that needs a new test first, a run during a feature, and Cursor.
 
 Phases 1 to 5 do not require migrating all your projects. Each one comes in when you are going to use it.
 

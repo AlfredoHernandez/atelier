@@ -31,8 +31,15 @@ Look for:
 - Unused files, types, functions, properties, parameters, imports and resources such as images, strings and colors.
 - Commented-out code, unreachable branches, and feature flags that are always on or always off.
 - Code and tests that the change made unused, such as an old path that a new one replaced.
+- Settings that repeat an inherited value, such as an activity's `android:theme` equal to the application's, or that have no effect, such as an XML namespace with no use. A repeated value is Safe only if it is equal in every flavor and build configuration. The system, a library or a build tool may read a setting that no code names, such as an `Info.plist` key or a manifest `<meta-data>`: keep it as Unsure, unless its documentation shows that it has no effect.
+- Declared dependencies that no code uses. They are always Unsure, also when the change made them unused: another library may need one when the app runs, and removing it may change the versions that the build picks.
 
-If the project already has a tool for this, use it: its command in `AGENTS.md`, Periphery for Swift, or Android Lint's `UnusedResources` and detekt for Kotlin. Do not install one without asking.
+If the project already has a tool for this, use it: its command in `AGENTS.md`, Periphery for Swift, or Android Lint's `UnusedResources` and detekt for Kotlin. Do not install one without asking. Read its report, not only its exit code: Lint also fails on errors that are not dead code. Tell the user about those, do not fix them here, and go on with the search. If Lint is part of `Build`, step 2 applies: stop.
+
+A clean report does not mean that nothing is left. The Kotlin and Swift compilers and Android Lint do not report an unused import. Check the imports of every file in the scope yourself:
+
+- Kotlin: look for each imported name, or its `as` name, in the rest of its file. Some are used without their name: `getValue` and `setValue` by `by`, operators such as `plus`, and `component1` by destructuring.
+- Swift: an import names a module. Look in the file for a type, function or member of that module. A build that passes without the import is not proof: another file of the target may import it. If you are not sure, keep it as Unsure.
 
 Search for every use before you call it unused. Before you trust a search, such as a script that counts names, check it on a name that you know is used: it must find that use. A search for the name in code is not enough. Check too:
 
@@ -52,8 +59,10 @@ The build and the fast tests do not catch most of these uses: they fail only whe
 Put each candidate in one group:
 
 - Safe: private or internal, and no use found.
-- Unsure: one of the checks above may use it, or it is public. Do not remove it. List it and say why.
+- Unsure: one of the checks above may use it, or it is public. List it and say why. Do not remove it, unless the user asks for it after they see the list.
 - Used only by tests: say so. The test may be its only user, or the code may be waiting for a feature that is not done. Ask.
+
+Before you put a candidate in Unsure, do the check that would settle it, if you can. For example, read the build setting that could name an asset. Say what you checked and what you found. If you cannot settle it, keep it as Unsure and say what you could not check, such as users outside the repo.
 
 Show the list with the file and line of each candidate, its group and how you checked it. On a request from the user, ask before you remove anything. During a feature, you may remove without asking what the change itself made unused. Ask before you remove code that the change did not touch.
 
@@ -68,7 +77,7 @@ Run the new tests, then all the fast tests, and commit the new tests with `ateli
 
 ## 5. Remove in small steps
 
-Remove one piece at a time: one type, one file, one flag, or the imports of one module. The step also makes the test changes that step 4 planned for it. When you delete a file, change the project file too if it lists the file, such as `project.pbxproj`. When you remove a string, remove its translations too, such as in `values-<lang>/strings.xml`: the release build fails on a translation with no string. After each step:
+Remove one piece at a time: one type, one file, one flag, one setting, one dependency, or the imports of one module. The step also makes the test changes that step 4 planned for it. When you delete a file, change the project file too if it lists the file, such as `project.pbxproj`. When you remove a string, remove its translations too, such as in `values-<lang>/strings.xml`: the release build fails on a translation with no string. After each step:
 
 1. Build with the `Build` command, as in step 2.
 2. Run all the fast tests with the `atelier-test` skill.
@@ -89,5 +98,7 @@ If a step leaves more code unused, remove it in a new step, with the same checks
 - What you kept as Unsure or Used only by tests, and why.
 - The tests you added, changed or deleted, and why. The `check-test-changes.py` step of `atelier-finish-feature` lists files with fewer tests: say in the PR that those tests only checked removed code.
 - The gaps in the tests, and what could not be checked, such as uses from outside the repo or uses that only show when the app runs.
+
+If the review in `atelier-finish-feature` finds more dead code, treat it as new candidates: check them as in step 3, with its rules on when to ask. Put what you must ask in one question. Remove them with steps 4 and 5.
 
 Run the slow tests only before the PR, with `atelier-finish-feature`. During a feature, go back to the feature's flow.
