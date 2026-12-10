@@ -46,6 +46,13 @@ target_for() {
   fi
 }
 
+command_for() {
+  local channel="$1" mode_option="${2-}" command=./scripts/update.sh
+  [ -z "$mode_option" ] || command="$command $mode_option"
+  [ "$channel" != main ] || command="$command --main"
+  echo "$command"
+}
+
 # Runs when a session starts: it must stay quiet and exit 0 in every case.
 print_status() {
   local target
@@ -55,7 +62,7 @@ print_status() {
   [ -n "$target" ] || return 0
   ! repo merge-base --is-ancestor "$target" HEAD 2>/dev/null || return 0
   repo merge-base --is-ancestor HEAD "$target" 2>/dev/null || return 0
-  echo "Atelier $target is available. To see what is new and apply it, run ./scripts/update.sh"
+  echo "Atelier $target is available. To see what is new and apply it, run $(command_for "$1")"
 }
 
 latest_release() {
@@ -99,11 +106,11 @@ show_whats_new() {
 }
 
 confirmed() {
-  local answer=""
-  if [ "$1" = yes ]; then
+  local mode="$1" channel="$2" answer=""
+  if [ "$mode" = yes ]; then
     return 0
   fi
-  [ -t 0 ] || fail "no terminal to ask in. To apply it, run: ./scripts/update.sh --yes"
+  [ -t 0 ] || fail "no terminal to ask in. To apply it, run: $(command_for "$channel" --yes)"
   printf 'Update Atelier now? [y/N] '
   IFS= read -r answer || echo
   case "$answer" in
@@ -148,7 +155,7 @@ main() {
   show_whats_new "$target"
   require_clean_tracked_files
   [ "$mode" != check ] || return 0
-  confirmed "$mode" || return 0
+  confirmed "$mode" "$channel" || return 0
   fast_forward "$target"
   "$ATELIER_ROOT/setup.sh" </dev/null
 }

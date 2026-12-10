@@ -201,7 +201,7 @@ class UpdateStatusTests(UpdateFixture):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(result.stdout.splitlines()), 1)
         self.assertIn("v0.2.0", result.stdout)
-        self.assertIn("./scripts/update.sh", result.stdout)
+        self.assertTrue(result.stdout.endswith("run ./scripts/update.sh\n"), result.stdout)
         self.assertEqual(self.head(), before)
 
     def test_prints_nothing_when_up_to_date(self):
@@ -245,6 +245,7 @@ class UpdateStatusTests(UpdateFixture):
         result = self.update("--status", "--main")
 
         self.assertIn("origin/main", result.stdout)
+        self.assertTrue(result.stdout.endswith("run ./scripts/update.sh --main\n"), result.stdout)
 
     def test_is_silent_when_main_cannot_move_forward(self):
         self.commit_locally("NOTES.md")
@@ -411,8 +412,17 @@ class UpdateApplyTests(UpdateFixture):
         result = self.update()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("--yes", result.stderr)
+        self.assertTrue(result.stderr.endswith("run: ./scripts/update.sh --yes\n"), result.stderr)
         self.assertEqual(self.head(), before)
+
+    def test_suggests_the_main_channel_when_it_fails_without_yes(self):
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--main")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(result.stderr.endswith("run: ./scripts/update.sh --yes --main\n"), result.stderr)
 
     def test_shows_why_git_could_not_move_main(self):
         self.release_with_a_change()
