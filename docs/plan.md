@@ -279,8 +279,10 @@ On 2026-12-09 it also ran on an iOS and an Android project in Claude Code, on th
 
 - On Android, an unused import stayed. The search relied on the Kotlin compiler and Android Lint, and neither reports one. The skill now checks the imports of every file.
 - On Android, the activity also repeated the application's theme, and the manifest declared a namespace that it did not use. Four libraries had no direct use. The skill now looks for repeated settings and unused dependencies, and keeps the dependencies as Unsure.
-- On iOS, the empty color was first kept because it "may be used by name". No build setting named it. The skill now does the check that settles a doubt, and gives only checked reasons.
+- On iOS, the empty color was first kept because it "may be used by name". No build setting named it. The skill now does the check that settles a doubt, and says what it could not check.
 - Lint failed on an error that was not dead code, but its report was complete. The skill now reads the report.
+
+The review of these changes compiled two Swift files, only one of them with the import that both needed. The build passed. So the skill does not take a passing build as proof that a Swift import is unused.
 
 Not tried: the new checks on a real run, a project with a lot of dead code, a removal that needs a new test first, a run during a feature, and Cursor.
 

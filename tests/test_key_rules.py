@@ -82,6 +82,9 @@ KEY_PHRASES = {
         "Check the imports of every file in the scope yourself",
         "Read its report, not only its exit code",
         "do the check that would settle it",
+        "They are always Unsure",
+        "A build that passes without the import is not proof",
+        "A repeated value is Safe only if it is equal in every flavor and build configuration",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
