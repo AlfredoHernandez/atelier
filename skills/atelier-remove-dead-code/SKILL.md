@@ -31,8 +31,12 @@ Look for:
 - Unused files, types, functions, properties, parameters, imports and resources such as images, strings and colors.
 - Commented-out code, unreachable branches, and feature flags that are always on or always off.
 - Code and tests that the change made unused, such as an old path that a new one replaced.
+- Settings that repeat an inherited value or that nothing reads, such as an activity's `android:theme` equal to the application's, or an XML namespace with no use.
+- Declared dependencies that no code uses. They are always Unsure: another library may need one when the app runs, and removing it may change the versions that the build picks.
 
-If the project already has a tool for this, use it: its command in `AGENTS.md`, Periphery for Swift, or Android Lint's `UnusedResources` and detekt for Kotlin. Do not install one without asking.
+If the project already has a tool for this, use it: its command in `AGENTS.md`, Periphery for Swift, or Android Lint's `UnusedResources` and detekt for Kotlin. Do not install one without asking. Read its report, not only its exit code: Lint also fails on errors that are not dead code. Tell the user about those, but do not fix them here.
+
+A clean report does not mean that nothing is left. The Kotlin compiler and Android Lint do not report an unused import. Check the imports of every file in the scope yourself: look for each imported name in the rest of its file. An import can be used without its name, such as `getValue` and `setValue` by a `by` delegate in Kotlin, or a whole module in Swift.
 
 Search for every use before you call it unused. Before you trust a search, such as a script that counts names, check it on a name that you know is used: it must find that use. A search for the name in code is not enough. Check too:
 
@@ -54,6 +58,8 @@ Put each candidate in one group:
 - Safe: private or internal, and no use found.
 - Unsure: one of the checks above may use it, or it is public. Do not remove it. List it and say why.
 - Used only by tests: say so. The test may be its only user, or the code may be waiting for a feature that is not done. Ask.
+
+Before you put a candidate in Unsure, do the check that would settle it, if you can. For example, read the build setting that could name an asset. Give as a reason only what you checked, not what might be true.
 
 Show the list with the file and line of each candidate, its group and how you checked it. On a request from the user, ask before you remove anything. During a feature, you may remove without asking what the change itself made unused. Ask before you remove code that the change did not touch.
 
@@ -89,5 +95,7 @@ If a step leaves more code unused, remove it in a new step, with the same checks
 - What you kept as Unsure or Used only by tests, and why.
 - The tests you added, changed or deleted, and why. The `check-test-changes.py` step of `atelier-finish-feature` lists files with fewer tests: say in the PR that those tests only checked removed code.
 - The gaps in the tests, and what could not be checked, such as uses from outside the repo or uses that only show when the app runs.
+
+If the review in `atelier-finish-feature` finds more dead code, treat it as new candidates: check them as in step 3, and ask about all of them at once.
 
 Run the slow tests only before the PR, with `atelier-finish-feature`. During a feature, go back to the feature's flow.

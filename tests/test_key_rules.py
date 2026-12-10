@@ -79,6 +79,9 @@ KEY_PHRASES = {
         "Delete a test only when all it checks is the code you removed",
         "If the build or a test fails, put that step back",
         "check it on a name that you know is used",
+        "Check the imports of every file in the scope yourself",
+        "Read its report, not only its exit code",
+        "do the check that would settle it",
     ],
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
