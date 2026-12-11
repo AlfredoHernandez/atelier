@@ -85,6 +85,8 @@ if has_swift_files "$destination"; then
   (install_swift_hook "$destination") || warn "Swift files will not be formatted on commit"
 fi
 if command -v codegraph >/dev/null 2>&1; then
+  mkdir -p "$destination/.git/info"
+  echo ".codegraph/" >>"$destination/.git/info/exclude"
   echo "To index it with CodeGraph: codegraph init repositories/$name"
 fi
 if [ ! -f "$destination/AGENTS.md" ]; then
