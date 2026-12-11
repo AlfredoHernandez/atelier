@@ -81,6 +81,7 @@ Whoever calls a role finds who does it:
 4. Before editing code, read the platform rule if it is not in your context: `rules/swift.md` or `rules/kotlin.md`. `Platform: none` has none.
 5. Write and change the project's files with the file edit tools, not with shell commands such as `sed -i`, redirections or your own scripts: the hook that checks step 2 does not see those. Formatters and code generators are fine. So is moving, deleting or restoring files of this task with commands, such as `git mv`, `git rm` or `git restore <file>`, unless a permission rule asks first. Before you delete, restore or overwrite a file with uncommitted changes that you did not make in this task, or when you are not sure who made them, ask: they would be lost. An agent that cannot ask leaves the file and tells its caller. This also applies to an agent that you ask to edit files, so tell it.
 6. The project's own skills, hooks and settings may not load in a session opened at the root.
+7. If it has `.codegraph/`, read code first with `codegraph_explore` or `codegraph explore -p <path>`, and tell agents you call. Run `codegraph init` only if the user asks.
 
 ## Do not mix repos
 

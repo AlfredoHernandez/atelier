@@ -21,6 +21,8 @@ KEY_PHRASES = {
         "./scripts/update.sh --status",
         "A release runs the `atelier-release` skill instead",
         "change Atelier there, as a project, not in the root",
+        "read code first with `codegraph_explore`",
+        "Run `codegraph init` only if the user asks",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -80,6 +82,7 @@ KEY_PHRASES = {
         "If the build or a test fails, put that step back",
         "check it on a name that you know is used",
         "Check the imports of every file in the scope yourself",
+        "No callers in the graph is not proof either",
         "Read its report, not only its exit code",
         "do the check that would settle it",
         "They are always Unsure",
