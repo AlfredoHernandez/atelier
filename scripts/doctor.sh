@@ -20,6 +20,8 @@ set -euo pipefail
 . "$(dirname "$0")/checks/agents.sh"
 # shellcheck source=scripts/checks/projects.sh
 . "$(dirname "$0")/checks/projects.sh"
+# shellcheck source=scripts/checks/codegraph.sh
+. "$(dirname "$0")/checks/codegraph.sh"
 # shellcheck source=scripts/checks/roles.sh
 . "$(dirname "$0")/checks/roles.sh"
 # shellcheck source=scripts/swift-hook-install.sh
@@ -48,6 +50,7 @@ check_agents
 check_installed_agents
 check_hook_configs
 check_hook_runner
+check_codegraph
 
 if [ "$errors" -gt 0 ]; then
   echo "Problems found: $errors" >&2

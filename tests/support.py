@@ -39,6 +39,21 @@ class WorkspaceTestCase(unittest.TestCase):
             else:
                 shutil.copy2(source, target)
 
+    def set_codegraph_installed(self, installed):
+        folders = [
+            folder
+            for folder in self.env["PATH"].split(os.pathsep)
+            if not os.access(os.path.join(folder, "codegraph"), os.X_OK)
+        ]
+        if installed:
+            fake = self.tmp / "codegraph-bin"
+            fake.mkdir(exist_ok=True)
+            command = fake / "codegraph"
+            command.write_text("#!/bin/sh\nexit 0\n")
+            command.chmod(0o755)
+            folders.insert(0, str(fake))
+        self.env["PATH"] = os.pathsep.join(folders)
+
     def run_script(self, name, *args):
         return subprocess.run(
             [str(self.root / "scripts" / name), *args],
