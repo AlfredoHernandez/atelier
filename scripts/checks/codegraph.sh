@@ -9,16 +9,19 @@ join_names() {
 }
 
 check_codegraph() {
-  local name indexed=() missing=()
+  local name folder indexed=() missing=()
   if ! command -v codegraph >/dev/null 2>&1; then
     echo "CodeGraph: not installed (optional)"
     return
   fi
   { [ -f "$REGISTRY" ] && is_valid_registry "$REGISTRY"; } || return 0
   while IFS= read -r name; do
-    is_valid_name "$name" && [ -d "$ATELIER_ROOT/repositories/$name/.git" ] || continue
-    if [ -d "$ATELIER_ROOT/repositories/$name/.codegraph" ]; then
+    folder="$ATELIER_ROOT/repositories/$name"
+    is_valid_name "$name" && [ -e "$folder/.git" ] || continue
+    if [ -d "$folder/.codegraph" ]; then
       indexed+=("$name")
+      git -C "$folder" check-ignore -q .codegraph/.gitignore ||
+        warn "$name: .codegraph/ is not ignored; add it to repositories/$name/.git/info/exclude"
     else
       missing+=("$name")
     fi

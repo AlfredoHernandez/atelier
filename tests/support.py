@@ -40,6 +40,12 @@ class WorkspaceTestCase(unittest.TestCase):
                 shutil.copy2(source, target)
 
     def set_codegraph_installed(self, installed):
+        tools = self.tmp / "tools"
+        tools.mkdir(exist_ok=True)
+        for tool in ("git", "jq", "python3"):
+            found = shutil.which(tool, path=self.env["PATH"])
+            if found and not (tools / tool).exists():
+                (tools / tool).symlink_to(found)
         folders = [
             folder
             for folder in self.env["PATH"].split(os.pathsep)
@@ -52,6 +58,7 @@ class WorkspaceTestCase(unittest.TestCase):
             command.write_text("#!/bin/sh\nexit 0\n")
             command.chmod(0o755)
             folders.insert(0, str(fake))
+        folders.insert(0, str(tools))
         self.env["PATH"] = os.pathsep.join(folders)
 
     def run_script(self, name, *args):
