@@ -84,6 +84,9 @@ if has_swift_files "$destination"; then
   # In a subshell, so that a hook that cannot be installed does not undo the add.
   (install_swift_hook "$destination") || warn "Swift files will not be formatted on commit"
 fi
+if command -v codegraph >/dev/null 2>&1; then
+  echo "To index it with CodeGraph: codegraph init repositories/$name"
+fi
 if [ ! -f "$destination/AGENTS.md" ]; then
   warn "the project has no AGENTS.md; create it before editing code"
 fi

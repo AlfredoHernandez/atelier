@@ -63,6 +63,22 @@ class AddProjectTests(WorkspaceTestCase):
 
         self.assertNotIn("AGENTS.md", result.stderr)
 
+    def test_offers_to_index_the_project_when_codegraph_is_installed(self):
+        self.set_codegraph_installed(True)
+
+        result = self.add(self.make_remote("demo"))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("codegraph init repositories/demo", result.stdout)
+        self.assertFalse((self.root / "repositories/demo/.codegraph").exists())
+
+    def test_does_not_mention_codegraph_when_it_is_not_installed(self):
+        self.set_codegraph_installed(False)
+
+        result = self.add(self.make_remote("demo"))
+
+        self.assertNotIn("codegraph", result.stdout + result.stderr)
+
     def test_does_not_overwrite_an_existing_folder(self):
         existing = self.root / "repositories/demo"
         existing.mkdir(parents=True)
