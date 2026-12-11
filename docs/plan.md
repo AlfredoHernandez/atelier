@@ -191,7 +191,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 |---|---|---|
 | Linear | MCP connector (MCP: a standard way to connect tools to the agent). Reads the ticket and changes its status following your rules | `feature/<description>` branch and PR without ID |
 | Figma | MCP connector | Use a screenshot or a description |
-| CodeGraph | If `.codegraph/` exists | Normal search |
+| CodeGraph | If the project has `.codegraph/`: agents read code through it, and `atelier-remove-dead-code` lists callers with it. `doctor.sh` and `add-project.sh` show how to index a project; only the user decides to | Normal search |
 | Firebase | Only in projects that use it | Ignored |
 
 ## 12. Phases
