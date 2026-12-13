@@ -84,7 +84,7 @@ atelier/
   agents/              one agent per role
   .claude/agents  ->   ../agents
   .cursor/agents  ->   ../agents
-  rules/               platform rules: swift, kotlin
+  rules/               platform rules: swift, kotlin, and architecture for both
   hooks/
   config/
     workspace.template.json

@@ -45,6 +45,16 @@ KEY_PHRASES = {
         "under `## Unreleased` in `CHANGELOG.md`",
         "ask whether to start the `babysit` role for this PR",
     ],
+    "rules/architecture.md": [
+        "Slice by feature first",
+        "Dependencies point toward the domain",
+        "A feature never imports another feature",
+        "Only the composition root creates concrete types",
+        "Move code there when a second feature needs it, not before",
+        "A feature does not navigate to another feature",
+        "Ask before you move it",
+        "in its own commit, with no change in behavior",
+    ],
     "CHANGELOG.md": [
         "## Unreleased",
     ],
@@ -161,6 +171,7 @@ class KeyRuleTests(unittest.TestCase):
         shutil.copy(REPO_ROOT / "CHANGELOG.md", folder / "CHANGELOG.md")
         shutil.copytree(REPO_ROOT / "skills", folder / "skills")
         shutil.copytree(REPO_ROOT / "agents", folder / "agents")
+        shutil.copytree(REPO_ROOT / "rules", folder / "rules")
         return folder
 
     def test_every_key_phrase_is_still_in_its_file(self):
