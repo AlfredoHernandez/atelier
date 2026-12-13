@@ -26,6 +26,12 @@ class RunnerTestCase(WorkspaceTestCase):
             text=True,
         )
 
+    def make_demo_repository(self):
+        demo = str(self.demo)
+        subprocess.run(["git", "init", "-q", "-b", "main", demo], env=self.env, check=True)
+        subprocess.run(["git", "-C", demo, "commit", "-q", "--allow-empty", "-m", "Initial"], env=self.env, check=True)
+        subprocess.run(["git", "-C", demo, "branch", "feature/x"], env=self.env, check=True)
+
     def output(self, payload):
         result = self.run_hook(payload)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -60,9 +66,31 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "ask")
 
     def test_asks_before_publishing(self):
-        for command in ["git push", "gh pr create --fill"]:
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push"})), "ask")
+
+    def test_lets_the_task_branch_and_its_pr_go_out_without_asking(self):
+        self.make_demo_repository()
+
+        for command in [
+            "git -C repositories/demo push -u origin feature/x:refs/heads/feature/x",
+            "gh pr create --fill",
+        ]:
             with self.subTest(command=command):
-                self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "ask")
+                self.assertIsNone(self.pre("Bash", {"command": command}))
+
+    def test_asks_before_pushing_the_default_branch_of_a_project(self):
+        self.make_demo_repository()
+
+        output = self.pre("Bash", {"command": "git -C repositories/demo push origin main"})
+
+        self.assertEqual(self.decision(output), "ask")
+
+    def test_asks_before_pushing_a_task_branch_that_does_not_exist(self):
+        self.make_demo_repository()
+
+        output = self.pre("Bash", {"command": "git -C repositories/demo push origin feature/missing:refs/heads/feature/missing"})
+
+        self.assertEqual(self.decision(output), "ask")
 
     def test_a_forced_push_is_explained_as_losing_work(self):
         output = self.pre("Bash", {"command": "git push --force"})
@@ -139,7 +167,12 @@ class CursorRunnerTests(RunnerTestCase):
 
     def test_asks_before_publishing(self):
         self.assertEqual(self.shell("git push")["permission"], "ask")
-        self.assertEqual(self.shell("gh pr create --fill")["permission"], "ask")
+
+    def test_lets_the_task_branch_and_its_pr_go_out_without_asking(self):
+        self.make_demo_repository()
+
+        self.assertEqual(self.shell("git push -u origin feature/x:refs/heads/feature/x", cwd=str(self.demo)), {})
+        self.assertEqual(self.shell("gh pr create --fill"), {})
 
     def test_leaves_shell_decisions_to_the_shell_event(self):
         self.assertEqual(self.tool("preToolUse", "Shell", {"command": "git reset --hard", "cwd": ""}), {})

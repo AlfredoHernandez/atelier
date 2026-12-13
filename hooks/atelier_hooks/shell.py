@@ -1,7 +1,7 @@
 import os
 import re
 import shlex
-from typing import List, NamedTuple
+from typing import List, NamedTuple, Tuple
 
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh"}
@@ -26,6 +26,7 @@ class GitCall(NamedTuple):
     directories: List[str]
     subcommand: str
     arguments: List[str]
+    options: Tuple[str, ...] = ()
 
 
 def strip_heredocs(command):
@@ -113,13 +114,14 @@ def _skip_prefixes(words):
 
 
 def _parse_git(words):
-    directories, index = [], 0
+    directories, options, index = [], [], 0
     while index < len(words) and words[index].startswith("-"):
-        if words[index] in GIT_OPTIONS_WITH_VALUE:
-            if words[index] == "-C" and index + 1 < len(words):
-                directories.append(words[index + 1])
-            index += 1
-        index += 1
+        width = 2 if words[index] in GIT_OPTIONS_WITH_VALUE else 1
+        if words[index] == "-C":
+            directories.extend(words[index + 1 : index + 2])
+        else:
+            options.extend(words[index : index + width])
+        index += width
     if index >= len(words):
         return None
-    return GitCall(directories, words[index], words[index + 1 :])
+    return GitCall(directories, words[index], words[index + 1 :], tuple(options))

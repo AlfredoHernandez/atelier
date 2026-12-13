@@ -4,11 +4,29 @@ import hooks_support  # noqa: F401
 from atelier_hooks.publishing import check_publishing
 
 
+class FakeRepository:
+    def __init__(self, branches):
+        self.branches = branches
+
+    def is_branch(self, name):
+        return name in self.branches
+
+
 class PublishingTests(unittest.TestCase):
+    repository = None
+
+    def check(self, command):
+        if self.repository is None:
+            return check_publishing(command)
+        return check_publishing(command, lambda directories: self.repository)
+
+    def with_repository(self, branches=("feature/x",)):
+        self.repository = FakeRepository(set(branches))
+
     def assert_asks(self, *commands):
         for command in commands:
             with self.subTest(command=command):
-                decision = check_publishing(command)
+                decision = self.check(command)
 
                 self.assertIsNotNone(decision)
                 self.assertEqual(decision.action, "ask")
@@ -16,9 +34,9 @@ class PublishingTests(unittest.TestCase):
     def assert_allows(self, *commands):
         for command in commands:
             with self.subTest(command=command):
-                self.assertIsNone(check_publishing(command))
+                self.assertIsNone(self.check(command))
 
-    def test_asks_before_any_push(self):
+    def test_asks_before_a_push_when_it_cannot_read_the_repository(self):
         self.assert_asks(
             "git push",
             "git push -u origin feature/x",
@@ -29,8 +47,8 @@ class PublishingTests(unittest.TestCase):
             'bash -c "git push"',
         )
 
-    def test_asks_before_creating_a_pr(self):
-        self.assert_asks(
+    def test_allows_creating_a_pr(self):
+        self.assert_allows(
             "gh pr create --fill",
             "gh pr new",
             '(cd repositories/demo && gh pr create --title "$(cat /tmp/title)" --body-file /tmp/body)',
@@ -41,6 +59,128 @@ class PublishingTests(unittest.TestCase):
             "sudo gh pr create",
             'echo "$(gh pr create --fill)"',
             "zsh -lc 'git status && gh pr create'",
+        )
+
+    def test_allows_pushing_a_task_branch_to_the_same_name_on_origin(self):
+        self.with_repository(branches=["feature/x", "fix/y", "chore/z", "docs/w"])
+
+        self.assert_allows(
+            "git push -u origin feature/x:refs/heads/feature/x",
+            "git push --set-upstream origin fix/y:refs/heads/fix/y",
+            "git -C repositories/demo push origin chore/z:refs/heads/chore/z",
+            "git push origin refs/heads/docs/w:refs/heads/docs/w",
+            "git push origin feature/x:refs/heads/feature/x fix/y:refs/heads/fix/y",
+        )
+
+    def test_asks_when_git_config_could_pick_the_destination(self):
+        self.with_repository()
+
+        self.assert_asks("git push -u origin feature/x", "git push origin feature/x")
+
+    def test_asks_when_other_commands_run_with_the_push(self):
+        self.with_repository()
+
+        self.assert_asks(
+            'bash -c "git push origin feature/x:refs/heads/feature/x"',
+            "git add -- a && git commit -m x && git push -u origin feature/x:refs/heads/feature/x",
+            "cd -P ../other && git push origin feature/x:refs/heads/feature/x",
+            "pushd ../other && git push origin feature/x:refs/heads/feature/x",
+            "{ cd ../other; } && git push origin feature/x:refs/heads/feature/x",
+            "builtin cd ../other; git push origin feature/x:refs/heads/feature/x",
+            "export GIT_DIR=../other/.git; git push origin feature/x:refs/heads/feature/x",
+            "git config remote.origin.push x && git push origin feature/x:refs/heads/feature/x",
+            "git push origin feature/x:refs/heads/feature/x${IFS}main",
+            "git push origin $(echo feature/x):refs/heads/feature/x",
+        )
+
+    def test_asks_when_the_git_subcommand_is_a_variable(self):
+        self.assert_asks("p=push; git $p origin main", "git `echo push` origin main")
+
+    def test_a_push_option_is_not_a_dry_run(self):
+        self.assert_asks("git push -on origin main", "git push -o n origin main")
+
+    def test_asks_before_pushing_a_branch_that_is_not_a_task_branch(self):
+        self.with_repository(branches=["main", "develop", "release/0.5.0", "gh-pages", "feature/x"])
+
+        self.assert_asks(
+            "git push origin main",
+            "git push origin develop",
+            "git push origin gh-pages",
+            "git push -u origin release/0.5.0",
+            "git push origin feature/x:refs/heads/feature/x main:refs/heads/main",
+        )
+
+    def test_asks_before_sending_a_task_branch_to_another_name(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "git push origin feature/x:main",
+            "git push origin feature/x:heads/main",
+            "git push origin feature/x:refs/heads/main",
+            "git push origin feature/x:feature/x",
+            "git push origin feature/x:refs/tags/x",
+            "git push origin :feature/x",
+            "git push origin HEAD:feature/x",
+        )
+
+    def test_asks_before_pushing_what_is_not_a_local_branch(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "git push origin feature/missing",
+            "git push origin v0.5.0",
+            "git push origin HEAD",
+            "git push origin @",
+            "git push origin 'feature/*'",
+            "git push origin refs/tags/feature/x",
+        )
+
+    def test_asks_before_a_push_with_other_options_or_no_branch(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "git push",
+            "git push origin",
+            "git push --tags origin feature/x",
+            "git push --all origin",
+            "git push --mirror origin",
+            "git push --follow-tags origin feature/x",
+            "git push --no-verify origin feature/x",
+            "git push -o ci.skip origin feature/x",
+            "git push origin --delete feature/x",
+            "git push origin +feature/x",
+        )
+
+    def test_asks_before_pushing_to_a_remote_other_than_origin(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "git push fork feature/x",
+            "git push https://example.invalid/r.git feature/x",
+            "git push ../other feature/x",
+        )
+
+    def test_asks_when_git_options_or_the_environment_could_change_the_push(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "git -c push.followTags=true push origin feature/x",
+            "git -c remote.origin.url=https://example.invalid/r.git push origin feature/x",
+            "git --git-dir=../other/.git push origin feature/x",
+            "git --work-tree ../other push origin feature/x",
+            "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=push.followTags GIT_CONFIG_VALUE_0=true git push origin feature/x",
+            "GIT_DIR=../other/.git git push origin feature/x",
+            "env git push origin feature/x",
+            "sudo git push origin feature/x",
+        )
+
+    def test_asks_when_a_cd_could_change_which_repository_pushes(self):
+        self.with_repository()
+
+        self.assert_asks(
+            "cd repositories/demo && git push origin feature/x",
+            "(cd ../other) && git push origin feature/x",
+            "true || cd ../other; git push origin feature/x",
         )
 
     def test_allows_a_push_that_publishes_nothing(self):
@@ -69,14 +209,13 @@ class PublishingTests(unittest.TestCase):
         )
 
     def test_asks_when_a_publishing_command_cannot_be_parsed(self):
-        self.assert_asks('git push origin "unclosed', 'gh pr create --title "unclosed')
+        self.assert_asks('git push origin "unclosed')
 
     def test_allows_other_commands_that_cannot_be_parsed(self):
-        self.assert_allows('git status "unclosed', 'gh pr view "unclosed')
+        self.assert_allows('git status "unclosed', 'gh pr view "unclosed', 'gh pr create --title "unclosed')
 
     def test_explains_which_command_needs_permission(self):
         self.assertIn("git push", check_publishing("git push").reason)
-        self.assertIn("gh pr create", check_publishing("gh pr new").reason)
 
 
 if __name__ == "__main__":
