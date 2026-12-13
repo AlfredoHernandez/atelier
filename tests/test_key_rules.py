@@ -45,6 +45,17 @@ KEY_PHRASES = {
         "under `## Unreleased` in `CHANGELOG.md`",
         "ask whether to start the `babysit` role for this PR",
     ],
+    "rules/swift.md": [
+        "Use Swift Concurrency for new asynchronous code",
+        "Do not silence a data race error",
+        "Inject a clock",
+    ],
+    "rules/kotlin.md": [
+        "Use coroutines and `Flow` for new asynchronous code",
+        "Never use `GlobalScope`",
+        "Inject dispatchers",
+        "rethrow `CancellationException`",
+    ],
     "rules/architecture.md": [
         "Slice by feature first",
         "Dependencies point toward the domain",

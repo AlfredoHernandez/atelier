@@ -16,3 +16,16 @@ paths:
 - The hook does not change a file that is partly staged. Format it first, then stage its parts.
 - If a commit changed more than layout, build and run the fast tests again.
 - If `scripts/doctor.sh` says that a project lacks the hook, tell the user.
+
+## Concurrency
+
+A project's `AGENTS.md` wins. If the project already uses another model, such as Combine or completion handlers, follow it in the code it owns, and ask before you migrate it.
+
+- Use Swift Concurrency for new asynchronous code: `async`/`await`, actors, `AsyncSequence` and tasks. Do not add new completion handlers, `DispatchQueue` or semaphores for it. Wrap a single callback with `withCheckedContinuation` or `withCheckedThrowingContinuation`, and resume it exactly once. For repeated callbacks, use `AsyncStream`, and remove the listener in `onTermination`.
+- Turn on complete concurrency checking, or the Swift 6 language mode, in new targets. Do not silence a data race error: in production code, never use `@unchecked Sendable` or `nonisolated(unsafe)`. Test doubles follow the `swift-test-doubles-architect` role. Use `@preconcurrency import` only for a module that has no `Sendable` annotations yet, with a short comment.
+- Follow the target's default isolation. `async` does not move work off the main actor. In Swift 6.2 and later, mark a slow CPU `async` function `@concurrent`. Before Swift 6.2, a `nonisolated async` function runs off the actor.
+- Put UI state and view models on `@MainActor`, unless the target already isolates to it by default. Keep other shared mutable state in an actor, in a `Mutex` (iOS 18 and later) or `OSAllocatedUnfairLock` when callers must not wait, or make the type `Sendable` and immutable. In an actor, state can change at each `await`: check it again after one.
+- Prefer structured concurrency: `async let`, task groups and SwiftUI's `.task`, which cancel with their owner. Make view model actions `async`, so the view starts the task and tests await the action. Use `Task { }` only where no owner can await it, keep its handle if it must be cancelled or awaited in a test, and avoid `Task.detached`.
+- Support cancellation in long work: call `try Task.checkCancellation()` or check `Task.isCancelled`.
+- Never block a thread waiting for async work: no semaphores, `DispatchQueue.main.sync` or `Thread.sleep`.
+- In tests, use `async` test functions. Inject a clock, such as `any Clock<Duration>`, instead of waiting real time, and await the work instead of sleeping. If the project has no test clock, write a small one, or ask before you add a library for it.

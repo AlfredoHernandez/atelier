@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The Swift and Kotlin rules now cover concurrency. New Swift code uses Swift Concurrency, new Swift targets use complete checking, and new Kotlin code uses coroutines and `Flow` in scopes that own the work, with injected dispatchers. Tests control time instead of waiting. A project that uses another model keeps it unless you ask to migrate.
 - A new rule, `rules/architecture.md`, says how to organize an app's code: a folder or module per feature, layers inside it with dependencies that point toward the domain, and one place that connects them and decides how to navigate between features. It also says what belongs in shared code. It loads with Swift and Kotlin files. When a change touches code that breaks it, the agent proposes the move and asks first.
 - You can change Atelier from a clone of it in `repositories/atelier`, added with `./scripts/add-project.sh`. The root then stays on `main` and runs the tools while you change them. `AGENTS.md` now lists Atelier's project commands.
 - `atelier-remove-dead-code` removes code that nothing uses, during a feature or when you ask. It first adds tests for the behavior that stays, then removes one piece at a time, with a build, the fast tests and a commit after each one. It asks before it removes code that the change did not touch.
