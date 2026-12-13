@@ -13,7 +13,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Hook | Response |
 |---|---|
 | Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f`, `add -A` | `ask`: asks for your permission |
-| Publishing: a `git push` (not `--dry-run`) that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
+| Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 
@@ -40,7 +40,7 @@ A hook filters common mistakes. It is not a security barrier.
 - `git add .` and `git commit -a` are not checked. The plan only asks for `add -A`.
 - Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
 - Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` or comments.
-- Some commands that publish nothing also ask, such as `git push --help`.
+- Some commands that publish nothing also ask, such as `git push --help` and, since ADR 0009, `git push --dry-run`: `-n` can be the value of another option, as in `-o -n`.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook. In a trial on 2026-11-30, a Claude Code session wrote its Kotlin code with commands, so this hook did not check those edits. `AGENTS.md` now asks for the file tools to write and change files, which is only an instruction. It lets commands move, delete and restore files, and the hook does not check those either.
 - Not checked: git aliases, git inside a script, `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
 - Reading a single line of `AGENTS.md` counts as reading it. The hook does not check that the rules are followed.

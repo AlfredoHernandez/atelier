@@ -4,7 +4,7 @@ Date: 2026-12-13. Status: accepted. Changes part of [0003](0003-hooks.md).
 
 ## Context
 
-The publishing hook asked before every `git push` and every `gh pr create`, and `atelier-finish-feature` ended each task with a question about the push. The user had already asked for the change, its tests passed and its review was done, so the question only added a wait. A `babysit` run could not push its fixes when nobody was there to answer.
+The publishing hook asked before every `git push` and every `gh pr create`, and `atelier-finish-feature` ended each task with a question about the push. The user had already asked for the change, its tests passed and its review was done, so the question only added a wait. A `babysit` run could not push its fixes when nobody was there to answer. It still cannot: its agent file runs a plain `git push`, which still asks.
 
 ## Decision
 
@@ -12,8 +12,8 @@ A push of the task branch and the creation of its PR need no permission.
 
 - The publishing hook stays silent only when the whole shell command is `git [-C <dir>] push [-u|--set-upstream] origin <branch>:refs/heads/<branch>...`, and each branch exists locally (`git show-ref`, in the folder git runs in) and starts with `feature/`, `fix/`, `chore/` or `docs/`, the names that `atelier-start-task` creates.
 - The destination is written in full because git config, such as `push.default=upstream` or `remote.origin.push`, can send a push with no destination to another branch, `main` included.
-- The command must be alone, with no `$` or backtick: a command before it, such as `cd`, `pushd`, `export GIT_DIR=…` or `git config`, can change which repository or config git uses, and the hook cannot know whether it ran.
-- It asks for any other push: another remote or a URL, another destination, a tag, `HEAD`, a pattern, a forced or deleting refspec, any other option, a git option other than `-C`, a prefix or variable before `git`, or a folder where git cannot be read. The safe git hook still asks for a forced push.
+- The command must be alone and use only letters, digits, spaces and `_ . / : @ -`. Any other character, such as `$`, a backtick, `#`, `{`, `*` or a newline, can make the shell run something that the hook's parser does not see. A command before it, such as `cd`, `pushd`, `export GIT_DIR=…` or `git config`, can change which repository or config git uses, and the hook cannot know whether it ran.
+- It asks for any other push, also a `--dry-run`, since `-n` can be the value of another option: another remote or a URL, another destination, a tag, `HEAD`, a pattern, a forced or deleting refspec, any other option, a git option other than `-C`, a prefix or variable before `git`, or a folder where git cannot be read. The safe git hook still asks for a forced push.
 - `gh pr create` and `gh pr new` no longer ask.
 - `atelier-finish-feature` pushes with `git -C <path> push -u origin <branch>:refs/heads/<branch>` and opens the PR without asking, once the tests pass and the review is done. It still asks if a test failed and the user chose to go on, if the tests ran with changes that are not in the PR, if the user or their rules ask to see the PR first, and before it changes the text of an open PR.
 - `atelier-release` still asks: a push of a release branch may publish the app, and the hook asks for it.

@@ -8,7 +8,8 @@ REMOTE = "origin"
 UPSTREAM_OPTIONS = {"-u", "--set-upstream"}
 TASK_BRANCH_PREFIXES = ("feature/", "fix/", "chore/", "docs/")
 BRANCH_PREFIX = "refs/heads/"
-SHELL_EXPANSION = re.compile(r"[$`]")
+SHELL_EXPANSION = re.compile(r"[$`{}*?\[]")
+LONE_PUSH_CHARACTERS = re.compile(r"[\w./:@ -]+", re.ASCII)
 
 UNPARSEABLE_PUSH = re.compile(r"\bgit\b.*\bpush\b", re.DOTALL)
 
@@ -17,20 +18,12 @@ def _permission(name):
     return ask("Atelier: '{}' publishes your work. It needs the user's permission.".format(name))
 
 
-def _is_dry_run(arguments):
-    """In `-on`, `n` is the value of `-o`, not `--dry-run`."""
-    return "--dry-run" in arguments or any(
-        re.match(r"^-[A-Za-z]+$", argument) and "n" in argument[1:].split("o")[0] for argument in arguments
-    )
-
-
 def _publishes(call):
-    pushes = call.subcommand == "push" or SHELL_EXPANSION.search(call.subcommand)
-    return pushes and not _is_dry_run(call.arguments)
+    return call.subcommand == "push" or SHELL_EXPANSION.search(call.subcommand)
 
 
 def _is_lone_git_command(command):
-    if SHELL_EXPANSION.search(command):
+    if not LONE_PUSH_CHARACTERS.fullmatch(command):
         return False
     commands = split_commands(strip_heredocs(command))
     return len(commands) == 1 and commands[0][0] == "git"

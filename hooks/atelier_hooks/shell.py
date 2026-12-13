@@ -9,9 +9,10 @@ PREFIXES = {"sudo", "env", "command", "time", "timeout", "nohup", "exec", "xargs
 PREFIX_OPTIONS_WITH_VALUE = {"sudo": {"-u", "-g"}, "timeout": {"-s", "-k", "--signal", "--kill-after"}}
 PREFIX_ARGUMENTS = {"timeout": 1}
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
-GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"}
 
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*\\?([\"']?)([A-Za-z_]\w*)\1")
+BRACE_EXPANSION = re.compile(r"\{[^{}]*,[^{}]*\}")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 
@@ -37,7 +38,7 @@ def strip_heredocs(command):
                 pending.pop(0)
             continue
         kept.append(line)
-        pending = [match.group(2) for match in HEREDOC.finditer(line)]
+        pending = [match.group(2) for match in HEREDOC.finditer(line) if not _inside_quotes(line[: match.start()])]
     return "\n".join(kept)
 
 
@@ -46,6 +47,7 @@ def split_commands(command):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
+    lexer.commenters = ""
     commands, current = [], []
     for token in lexer:
         if token and all(char in PUNCTUATION for char in token):
@@ -71,11 +73,17 @@ def program_calls(command):
 
 
 def git_calls(command):
-    """Raises ValueError when the quoting cannot be parsed."""
+    """Raises ValueError when the quoting cannot be parsed or a brace expansion hides the git words."""
     for call in program_calls(command):
+        if any(BRACE_EXPANSION.search(word) for word in call.arguments):
+            raise ValueError("brace expansion")
         parsed = _parse_git(call.arguments) if call.program == "git" else None
         if parsed:
             yield parsed._replace(directories=call.directories + parsed.directories)
+
+
+def _inside_quotes(text):
+    return text.count("'") % 2 == 1 or text.count('"') % 2 == 1
 
 
 def _without_single_quotes(code):

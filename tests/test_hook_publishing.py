@@ -96,6 +96,21 @@ class PublishingTests(unittest.TestCase):
     def test_asks_when_the_git_subcommand_is_a_variable(self):
         self.assert_asks("p=push; git $p origin main", "git `echo push` origin main")
 
+    def test_asks_when_a_word_hides_more_of_the_command_from_the_hook(self):
+        self.with_repository(branches=["feature/x", "feature/y"])
+
+        self.assert_asks(
+            "git push origin feature/x:refs/heads/feature/x#x main",
+            "git push origin feature/x:refs/heads/feature/x#x +main",
+            "git push origin feature/{x,y}:refs/heads/feature/{x,y}",
+            "git {push,origin} main",
+            "git --attr-source HEAD push origin main",
+            "git status # x\ngit push origin main",
+            "git status#x; git push origin main",
+            "echo '<<EOF'\ngit push origin main\nEOF",
+            'echo "<<EOF"\ngit push origin main\nEOF',
+        )
+
     def test_a_push_option_is_not_a_dry_run(self):
         self.assert_asks("git push -on origin main", "git push -o n origin main")
 
@@ -183,8 +198,14 @@ class PublishingTests(unittest.TestCase):
             "true || cd ../other; git push origin feature/x",
         )
 
-    def test_allows_a_push_that_publishes_nothing(self):
-        self.assert_allows("git push --dry-run", "git push -n origin x", "git push -un origin x")
+    def test_asks_even_for_a_dry_run_because_its_flag_can_be_a_value(self):
+        self.assert_asks(
+            "git push --dry-run",
+            "git push -n origin x",
+            "git push -o -n origin main",
+            "git push origin main -- -n",
+            "git push --push-option --dry-run origin main",
+        )
 
     def test_allows_other_commands(self):
         self.assert_allows(
