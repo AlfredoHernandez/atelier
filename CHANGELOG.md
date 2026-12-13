@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-finish-feature` now pushes the task branch and opens its PR without asking, once the tests pass and the review is done. The hook lets only a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch go out without asking, and `gh pr create`. Any other push still asks. See ADR 0009.
+
 ## 0.5.0 - 2026-12-13
 
 - The Swift and Kotlin rules now cover concurrency. New Swift code uses Swift Concurrency, new Swift targets use complete checking, and new Kotlin code uses coroutines and `Flow` in scopes that own the work, with injected dispatchers. Tests control time instead of waiting. A project that uses another model keeps it unless you ask to migrate.

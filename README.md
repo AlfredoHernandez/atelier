@@ -11,7 +11,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-build`: builds a project and fixes compile errors.
 - `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
 - `atelier-format`: formats only the changed files.
-- `atelier-finish-feature`: formats, tests and reviews, then pushes and opens the PR with your permission. It never merges it.
+- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
 - `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`.
@@ -25,7 +25,7 @@ Each project's commands come from its `AGENTS.md`.
 
 ## How a code change works
 
-Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it asks you before it pushes and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
 
 ## Getting started
 
@@ -164,7 +164,7 @@ In a project with Swift files, a git pre-commit hook (a script that git runs bef
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
 - Asks for permission before `git reset --hard`, `clean -f`, `add -A` and a forced push.
-- Asks for permission before any `git push` and before `gh pr create`. It asks during a `babysit` run too, so an unattended run cannot push. It does not see every way to publish.
+- Asks for permission before a `git push` that is not a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch. That push and `gh pr create` go out without the hook asking; your tool's own permission settings may still ask. See [ADR 0009](docs/adr/0009-push-the-task-branch-without-asking.md). It does not see every way to publish.
 - Rejects commits with attribution text.
 - Does not let a project's code be edited before its `AGENTS.md` is read.
 
