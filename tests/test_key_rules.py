@@ -50,6 +50,8 @@ KEY_PHRASES = {
         "Dependencies point toward the domain",
         "A feature never imports another feature",
         "Only the composition root creates concrete types",
+        "Move code there when a second feature needs it, not before",
+        "A feature does not navigate to another feature",
         "Ask before you move it",
         "in its own commit, with no change in behavior",
     ],

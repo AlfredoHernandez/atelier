@@ -15,6 +15,8 @@ A project's `AGENTS.md` wins over this rule. If it describes its own structure, 
 ## Slices
 
 - Slice by feature first: each feature, such as login or settings, has its own folder or module. A feature never imports another feature. Code that more than one feature needs goes in a shared folder or module, which imports no feature. When a feature needs another, it declares an interface in its domain, and the composition root connects them.
+- A shared folder or module holds only code that more than one feature uses and that belongs to none of them, such as a network client or the design system's components. Move code there when a second feature needs it, not before. A feature's models and screens stay in the feature. If the shared module grows into parts that have nothing in common, split it.
+- A feature does not navigate to another feature. It says that the user wants to leave, such as with a closure or an event like `onLoggedIn`, and the composition root, or a router or coordinator that it owns, decides which screen comes next.
 - Then slice each feature by layer:
   - Domain: models, use cases and the interfaces that the feature needs, such as a repository. No UI framework, network, database or dependency injection framework.
   - Presentation: view models and presenters. They turn domain results into what the UI shows. They do not import SwiftUI, UIKit or Compose. On Android, a view model may extend Jetpack's `ViewModel`.
