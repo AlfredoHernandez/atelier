@@ -18,6 +18,13 @@ class GitSafetyTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(check_git_safety(command))
 
+    def test_asks_before_a_forced_push_that_a_word_hides(self):
+        self.assert_asks(
+            "git {push,--force} origin main",
+            "git push origin feature/x#x +main",
+            "git status#x; git push --force origin main",
+        )
+
     def test_asks_before_a_forced_push(self):
         self.assert_asks(
             "git push --force",

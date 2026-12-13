@@ -130,7 +130,7 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
 | `atelier-format` | Formats only the changed files | swiftformat, ktlint |
-| `atelier-finish-feature` | Tests, review, push with your permission and PR | `code-review` and `pr-description` roles, `gh` |
+| `atelier-finish-feature` | Tests, review, push of the task branch and PR | `code-review` and `pr-description` roles, `gh` |
 | `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `emulator` |
 
 "Changing a project's code" in `AGENTS.md` chains them for any request that changes code, so you do not have to name them.
@@ -158,7 +158,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | Hook | What it does | Phase |
 |---|---|---|
 | Safe git | Blocks `push --force`, `reset --hard`, `clean -f` and `git add -A` without permission | 2 |
-| Publishing | Asks for permission before any `git push` and before `gh pr create` | 3 |
+| Publishing | Asks for permission before a `git push` that is not of a task branch (ADR 0009) | 3 |
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
 | Format | After editing, formats only that file | Later, and only if needed |

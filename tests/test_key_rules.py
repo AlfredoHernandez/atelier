@@ -8,7 +8,7 @@ from support import REPO_ROOT
 
 KEY_PHRASES = {
     "AGENTS.md": [
-        "Never push, amend or rewrite commits without permission",
+        "Never push, amend or rewrite commits without permission, except",
         "Work on a task branch, never on the default branch",
         "ask before you install",
         "Before you delete, restore or overwrite a file with uncommitted changes",
@@ -38,6 +38,7 @@ KEY_PHRASES = {
     ],
     "skills/atelier-finish-feature/SKILL.md": [
         "never merges the PR and never force pushes",
+        "Push the task branch and open its PR without asking",
         "--assignee @me",
         "_Atelier version: `<version>`_",
         "scripts/check-test-changes.py",

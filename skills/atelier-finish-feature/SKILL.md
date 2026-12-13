@@ -1,6 +1,6 @@
 ---
 name: atelier-finish-feature
-description: Takes a finished task of a project in the Atelier registry, or of Atelier itself, to a pull request. Formats, tests, reviews, then pushes and opens the PR with the user's permission. Use it when the user says a feature or a fix is done, or asks to open its PR.
+description: Takes a finished task of a project in the Atelier registry, or of Atelier itself, to a pull request. Formats, tests, reviews, then pushes the task branch and opens its PR. Use it when the user says a feature or a fix is done, or asks to open its PR.
 ---
 
 # Finish feature
@@ -94,14 +94,14 @@ First look for an open PR of this branch:
 (cd <path> && gh pr list --head <branch> --state open --json number,url,title,body)
 ```
 
-You need permission to push and to open the PR. A request in the chat to push and open this PR is that permission. Otherwise, show the title, the body, the labels, the base branch and the commits that would be published (`git -C <path> log --oneline origin/<default_branch>..HEAD`), and ask. A request to finish the feature alone is not permission. End your turn with that question, even if the user did not mention a PR. The hooks may ask again when the command runs. Rules that ask for more, such as showing the text first, still apply.
+Push the task branch and open its PR without asking: the request for the change covers it, once the tests of step 3 pass and the review of step 4 is done. Ask first if a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR. Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. Your tool's own permission settings may still ask. If the user, in the chat, a project's `AGENTS.md` or their own rules, asks to see the PR first or not to push, follow that and ask.
 
-If there is already a PR, report its URL: the push adds the commits to it. Show its current title and body, and the new text as a proposal. In the same question, ask whether to push the commits and whether to change the title or body. A permission to push does not cover that change.
+If there is already a PR, push the new commits to it without asking. Show its current title and body, and the new text as a proposal, and ask whether to change them: the push does not cover that change.
 
 Then push, never with force:
 
 ```bash
-git -C <path> push -u origin <branch>
+git -C <path> push -u origin <branch>:refs/heads/<branch>
 ```
 
 If the push is rejected, stop and say so.
@@ -130,7 +130,7 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 - The gaps in the tests, as in step 5.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
-When you stop to ask about the push, give this report before the question in step 6. If `CI` is `none`, say that the tests ran only on this machine.
+Give this report after the push. If you stopped to ask about the push, give it before the question. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR. Do not start the `babysit` role on your own. After the push, end the report with a question instead:
 
