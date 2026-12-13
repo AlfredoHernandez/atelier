@@ -4,7 +4,10 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `atelier-finish-feature` now pushes the task branch and opens its PR without asking, once the tests pass and the review is done. The hook lets only a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch go out without asking, and `gh pr create`. Any other push still asks. See ADR 0009.
+## 0.6.0 - 2026-12-13
+
+- `atelier-finish-feature` now pushes the task branch and opens its PR without asking, once the tests pass and the review is done. The hook lets only a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch go out without asking, and `gh pr create`. Any other push still asks, and so does a dry run. It still asks when a test failed and you chose to go on, and before it changes the text of an open PR. See ADR 0009.
+- The hook that asks before a push is harder to get around. Before, a push to `main`, even a forced one, could run with no question when the command had `#` inside a word, `<<EOF` inside quotes, a brace expansion such as `git {push,--force}`, or the `--attr-source` option. A real push with `-on` passed as a dry run, and a git subcommand held in a variable was not checked. All of these now ask.
 
 ## 0.5.0 - 2026-12-13
 
