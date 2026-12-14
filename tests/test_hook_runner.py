@@ -92,6 +92,9 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.decision(output), "ask")
 
+    def test_denies_an_admin_merge(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "gh pr merge 12 --admin"})), "deny")
+
     def test_a_forced_push_is_explained_as_losing_work(self):
         output = self.pre("Bash", {"command": "git push --force"})
 
@@ -167,6 +170,9 @@ class CursorRunnerTests(RunnerTestCase):
 
     def test_asks_before_publishing(self):
         self.assertEqual(self.shell("git push")["permission"], "ask")
+
+    def test_denies_an_admin_merge(self):
+        self.assertEqual(self.shell("gh pr merge 12 --admin")["permission"], "deny")
 
     def test_lets_the_task_branch_and_its_pr_go_out_without_asking(self):
         self.make_demo_repository()
