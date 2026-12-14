@@ -132,7 +132,6 @@ ADR 0010 discarded a file in `.state/` for three reasons:
 - The tool's own permission settings may still ask. A session that must work alone also needs them set by the user.
 - The merge rules are rules that the agent follows. Branch protection on GitHub is the real check.
 - A blocked feature that a later one needs makes the later one fail too, unless the user said they depend.
-- `AGENTS.md` is near the size that `tests/test_key_rules.py` allows. Its new section will need a higher limit, or text moved out.
 
 ## To be verified
 
