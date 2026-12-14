@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- An automatic session no longer stops to ask. Any other question that a rule or skill would ask you, such as a review finding that needs a choice or whether to review again, it now answers itself, and its report lists each decision and why. It always starts a `babysit` run on its PR, also when it finds failing checks, review comments or conflicts on it, and never asks whether to. You can say the mode in any wording, such as "unsupervised" or "no supervisado". The limits stay: it never force pushes or merges, and it asks before installing software or releasing. Unattended mode does not change: what would ask still blocks the feature. See ADR 0010.
+- An automatic session now answers by itself the questions about how to do its task, such as a review finding that needs a choice or whether to review again, and its report lists each decision and why. It still asks when the task itself is unclear. It starts a `babysit` run that never merges on its PR after each push, and also when it finds failing checks, review comments or conflicts on it, unless a `/loop` or scheduled task already runs it, and it never asks whether to. You can say the mode in any wording, such as "unsupervised" or "no supervisado". The limits stay: it never force pushes, merges only when you ask, asks before installing software or releasing, and waits when a hook asks. Both modes now also keep real user data out of PRs and never lose data on a device: an automatic session skips a test run that would uninstall your app and lists it in its report. Unattended mode does not change: what would ask still blocks the feature. See ADR 0010.
 
 ## 0.7.0 - 2026-12-14
 
