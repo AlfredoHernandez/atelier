@@ -16,6 +16,8 @@ class Event(NamedTuple):
     path: str = ""
     tool: str = ""
     text: str = ""
+    source: str = ""
+    hook: str = ""
 
 
 def _file_event(kind, tool_input, cwd, **context):
@@ -28,14 +30,10 @@ def _file_event(kind, tool_input, cwd, **context):
 class ClaudeAdapter:
     EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
-    def __init__(self):
-        self._hook_event = ""
-
     def parse(self, payload):
         name, tool = payload.get("hook_event_name"), payload.get("tool_name")
         tool_input, cwd = payload.get("tool_input") or {}, payload.get("cwd") or ""
-        context = {"session": payload.get("session_id", ""), "agent": payload.get("agent_id", "")}
-        self._hook_event = name
+        context = {"session": payload.get("session_id", ""), "agent": payload.get("agent_id", ""), "hook": name or ""}
         if name == "PreToolUse" and tool == "Bash":
             return Event("shell", cwd=cwd, command=tool_input.get("command", ""), **context)
         if name == "PreToolUse" and tool in self.EDIT_TOOLS:
@@ -47,16 +45,16 @@ class ClaudeAdapter:
         if name == "UserPromptSubmit":
             return Event("prompt", text=payload.get("prompt") or "", **context)
         if name == "SessionStart" and payload.get("source") in ("compact", "clear"):
-            return Event("reset", **context)
+            return Event("reset", source=payload["source"], **context)
         if name == "SessionEnd":
             return Event("end", **context)
         return None
 
-    def render(self, result):
+    def render(self, result, event):
         if result is None:
             return ""
         if isinstance(result, Notice):
-            output = {"hookSpecificOutput": {"hookEventName": self._hook_event, "additionalContext": result.context}}
+            output = {"hookSpecificOutput": {"hookEventName": event.hook, "additionalContext": result.context}}
             if result.message:
                 output["systemMessage"] = result.message
             return json.dumps(output)
@@ -88,10 +86,10 @@ class CursorAdapter:
         if name == "postToolUse" and tool == "Read":
             return _file_event("read", tool_input, cwd, **context)
         if name == "preCompact":
-            return Event("reset", **context)
+            return Event("reset", source="compact", **context)
         return None
 
-    def render(self, decision):
+    def render(self, decision, event):
         if not isinstance(decision, Decision):
             return "{}"
         # The CLI shows `user_message` to the agent, so the reason goes in both.

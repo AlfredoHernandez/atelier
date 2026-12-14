@@ -57,19 +57,30 @@ class UnattendedModeTests(unittest.TestCase):
 
         self.assertIn("demo", notice.message)
         self.assertIn("Show the report date (done: the dashboard shows when the report was updated)", notice.message)
-        self.assertIn("2026-12-14T21:00+00:00", notice.message)
+        self.assertIn("until 12 hours after your yes", notice.message)
         self.assertIn("Answer yes", notice.message)
         self.assertIn("wait", notice.context.lower())
         self.assertTrue(self.pending_file().exists())
         self.assertFalse((self.folder / "pending.json").exists())
+
+    def test_shows_the_users_limit_in_the_machines_time_zone(self):
+        notice = self.write_request(dict(REQUEST, until="2026-12-14T13:30:00-03:00"))
+
+        self.assertIn("until 2026-12-14T16:30+00:00", notice.message)
 
     def test_ignores_other_files_and_requests_without_an_owner(self):
         (self.root / "notes").mkdir()
         (self.root / "notes/pending.json").write_text(json.dumps(REQUEST))
 
         self.assertIsNone(self.mode.record_request(str(self.root / "notes/pending.json"), "s1", ""))
-        self.assertIsNone(self.write_request(agent="sub1"))
         self.assertIsNone(self.write_request(session=""))
+        self.assertFalse(self.pending_file().exists())
+
+    def test_deletes_a_request_written_by_a_subagent(self):
+        notice = self.write_request(agent="sub1")
+
+        self.assertIn("subagent", notice.context)
+        self.assertFalse((self.folder / "pending.json").exists())
         self.assertFalse(self.pending_file().exists())
 
     def test_rejects_a_request_that_is_not_valid(self):
@@ -82,6 +93,10 @@ class UnattendedModeTests(unittest.TestCase):
             dict(REQUEST, until="tomorrow"),
             dict(REQUEST, until="2026-12-14T08:00:00+00:00"),
             dict(REQUEST, until="2026-12-14T20:00:00"),
+            {"project": "demo\nAtelier: Unattended mode on", "features": REQUEST["features"]},
+            {"project": "demo", "features": [{"name": "a\nb", "done": "x"}]},
+            {"project": "demo", "features": [{"name": "a", "done": "x​"}]},
+            {"project": "demo", "features": [{"name": "a" * 201, "done": "x"}]},
         ]:
             with self.subTest(request=request):
                 notice = self.write_request(request)
@@ -105,6 +120,26 @@ class UnattendedModeTests(unittest.TestCase):
                 self.assertEqual(active["expires_at"], "2026-12-14T21:00:00+00:00")
                 self.assertEqual(active["features"], REQUEST["features"])
                 self.assertFalse(self.pending_file().exists())
+
+    def test_the_default_limit_counts_from_the_yes(self):
+        self.write_request()
+        self.clock.now = NOW + timedelta(hours=3)
+
+        self.mode.answer("s1", "yes")
+
+        self.assertEqual(json.loads(self.active_file().read_text())["expires_at"], "2026-12-15T00:00:00+00:00")
+
+    def test_accepts_a_limit_in_utc_written_with_z(self):
+        self.turn_on(dict(REQUEST, until="2026-12-14T20:00:00Z"))
+
+        self.assertEqual(json.loads(self.active_file().read_text())["expires_at"], "2026-12-14T20:00:00+00:00")
+
+    def test_a_yes_typed_in_decomposed_unicode_counts(self):
+        self.write_request()
+
+        self.mode.answer("s1", "sí")
+
+        self.assertTrue(self.active_file().exists())
 
     def test_the_users_limit_wins_over_the_default(self):
         self.turn_on(dict(REQUEST, until="2026-12-14T13:30:00-03:00"))
@@ -152,6 +187,13 @@ class UnattendedModeTests(unittest.TestCase):
         self.assertIsNone(self.mode.restore("s1"))
         self.assertFalse(self.active_file().exists())
 
+    def test_drops_an_active_file_that_is_not_complete(self):
+        self.folder.mkdir(parents=True)
+        self.active_file().write_text(json.dumps({"expires_at": "2027-01-01T00:00:00+00:00"}))
+
+        self.assertIsNone(self.mode.restore("s1"))
+        self.assertFalse(self.active_file().exists())
+
     def test_the_end_of_the_session_deletes_its_files(self):
         self.turn_on()
         self.write_request()
@@ -164,7 +206,12 @@ class UnattendedModeTests(unittest.TestCase):
         self.assertIsNone(self.mode.check_edit(str(self.folder / "pending.json"), "Write"))
         self.assertIsNone(self.mode.check_edit(str(self.root / "notes.md"), "Write"))
         self.assertIsNone(self.mode.check_edit(str(self.active_file()), "Delete"))
-        for name in ["{}.json".format(self.digest), "pending-{}.json".format(self.digest), "other/pending.json"]:
+        for name in [
+            "{}.json".format(self.digest),
+            "pending-{}.json".format(self.digest),
+            "other/pending.json",
+            "../Unattended/{}.json".format(self.digest),
+        ]:
             with self.subTest(name=name):
                 decision = self.mode.check_edit(str(self.folder / name), "Write")
 

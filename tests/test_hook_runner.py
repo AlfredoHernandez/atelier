@@ -163,6 +163,13 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIsNone(self.output(self.payload("SessionStart", source="compact")))
         self.assertEqual(list((self.root / ".state/unattended").iterdir()), [])
 
+    def test_clearing_the_context_ends_unattended_mode(self):
+        self.write_unattended_request()
+        self.output(self.payload("UserPromptSubmit", prompt="yes"))
+
+        self.assertIsNone(self.output(self.payload("SessionStart", source="clear")))
+        self.assertIsNone(self.output(self.payload("SessionStart", source="compact")))
+
     def test_another_message_cancels_the_unattended_request(self):
         self.write_unattended_request()
 

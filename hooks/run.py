@@ -16,7 +16,7 @@ def main():
     adapter = adapter_for(payload)
     event = adapter.parse(payload)
     root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-    output = adapter.render(evaluate(event, root) if event else None)
+    output = adapter.render(evaluate(event, root) if event else None, event)
     if output:
         print(output)
 

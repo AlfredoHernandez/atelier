@@ -33,7 +33,9 @@ def evaluate(event, root):
         return unattended.answer(event.session, event.text)
     elif event.kind == "reset":
         gate.reset(event.session)
-        return unattended.restore(event.session)
+        if event.source == "compact":
+            return unattended.restore(event.session)
+        unattended.end(event.session)
     elif event.kind == "end":
         unattended.end(event.session)
     return None

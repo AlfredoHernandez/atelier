@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import unicodedata
 from datetime import datetime, timedelta
 
 from .decision import Notice, deny
@@ -9,6 +10,7 @@ from .digest import digest
 FOLDER = os.path.join(".state", "unattended")
 REQUEST = "pending.json"
 DEFAULT_LIMIT = timedelta(hours=12)
+MAX_TEXT = 200
 YES = {"sí", "si", "dale", "ok", "yes", "go"}
 EXPECTED = '{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with offset>"}'
 
@@ -18,8 +20,8 @@ class InvalidRequest(ValueError):
 
 
 def _text(value, field):
-    if not isinstance(value, str) or not value.strip():
-        raise InvalidRequest("'{}' must be a non-empty text".format(field))
+    if not isinstance(value, str) or not value.strip() or not value.isprintable() or len(value) > MAX_TEXT:
+        raise InvalidRequest("'{}' must be one non-empty line of at most {} characters".format(field, MAX_TEXT))
     return value
 
 
@@ -36,8 +38,9 @@ def _features(value):
 
 def _time(value):
     try:
-        moment = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
+        # Python 3.9, which macOS ships, does not read a final "Z".
+        moment = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    except (AttributeError, TypeError, ValueError):
         raise InvalidRequest("'until' must be an ISO 8601 time")
     if moment.tzinfo is None:
         raise InvalidRequest("'until' needs a time zone offset")
@@ -49,7 +52,12 @@ def _sha256(content):
 
 
 def _is_yes(prompt):
-    return prompt.strip().lower().rstrip(".!") in YES
+    return unicodedata.normalize("NFC", prompt).strip().lower().rstrip(".!") in YES
+
+
+def _read_bytes(path):
+    with open(path, "rb") as source:
+        return source.read()
 
 
 def _remove(*paths):
@@ -60,48 +68,44 @@ def _remove(*paths):
             pass
 
 
-class UnattendedMode:
-    """The user turns it on by confirming, in their next message, a request that a hook showed them."""
+def _same_path(path, other):
+    return os.path.normcase(path).lower() == os.path.normcase(other).lower()
 
+
+class UnattendedMode:
     def __init__(self, root, now):
         self._root = os.path.realpath(root)
         self._folder = os.path.join(self._root, FOLDER)
+        self._request_file = os.path.join(self._folder, REQUEST)
         self._now = now
 
     def check_edit(self, path, tool):
         target = os.path.realpath(path)
-        if tool == "Delete":
-            return None
-        inside = os.path.commonpath([target, self._folder]) == self._folder
-        if not inside or target == os.path.join(self._folder, REQUEST):
+        if tool == "Delete" or not self._inside_folder(target) or _same_path(target, self._request_file):
             return None
         return deny("Atelier: only the hooks write in {}. Write a request to {} instead.".format(FOLDER, os.path.join(FOLDER, REQUEST)))
 
     def record_request(self, path, session, agent):
-        request_file = os.path.join(self._folder, REQUEST)
-        if os.path.realpath(path) != request_file or agent or not session:
+        if not _same_path(os.path.realpath(path), self._request_file) or not session:
             return None
-        with open(request_file, "rb") as source:
-            content = source.read()
+        if agent:
+            _remove(self._request_file)
+            return Notice("", "Atelier: a subagent wrote {}, so it was deleted. Only the main agent writes the request.".format(os.path.join(FOLDER, REQUEST)))
+        content = _read_bytes(self._request_file)
         try:
             request = self._parse(content)
         except InvalidRequest as problem:
-            _remove(request_file)
+            _remove(self._request_file)
             return Notice("", "Atelier: the unattended mode request is not valid: {}. Write it again as {}.".format(problem, EXPECTED))
-        os.replace(request_file, self._pending(session))
-        with open(self._hash(session), "w") as target:
-            target.write(_sha256(content))
-        message = "Atelier: unattended mode for {}: {}, until {}. Answer yes in your next message to turn it on.".format(
-            request["project"], "; ".join("{name} (done: {done})".format(**f) for f in request["features"]), self._shown(self._expiry(request))
-        )
+        self._keep_pending(session, content)
+        message = self._request_message(request)
         return Notice(message, "{} Wait for the user's answer and do not start the work yet.".format(message))
 
     def answer(self, session, prompt):
         pending = self._pending(session)
         if not session or not os.path.exists(pending):
             return None
-        with open(pending, "rb") as source:
-            content = source.read()
+        content = _read_bytes(pending)
         confirmed = self._stored_hash(session) == _sha256(content) and _is_yes(prompt)
         _remove(pending, self._hash(session))
         try:
@@ -111,11 +115,7 @@ class UnattendedMode:
         if request is None:
             cancelled = "Atelier: the unattended mode request was cancelled. To try again, write a new request."
             return Notice(cancelled, cancelled)
-        active = dict(request, expires_at=self._expiry(request).isoformat())
-        active.pop("until", None)
-        with open(self._active(session), "w") as target:
-            json.dump(active, target)
-        line = self._line(session, active)
+        line = self._turn_on(session, request)
         return Notice(line, line)
 
     def restore(self, session):
@@ -125,17 +125,22 @@ class UnattendedMode:
         try:
             with open(active_file) as source:
                 active = json.load(source)
+            line = self._line(session, active)
             expired = self._now() >= _time(active["expires_at"])
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             expired = True
         if expired:
             _remove(active_file)
             return None
-        return Notice("", self._line(session, active))
+        return Notice("", line)
 
     def end(self, session):
         if session:
             _remove(self._pending(session), self._hash(session), self._active(session))
+
+    def _inside_folder(self, target):
+        folder = os.path.normcase(self._folder).lower()
+        return os.path.commonpath([os.path.normcase(target).lower(), folder]) == folder
 
     def _parse(self, content):
         try:
@@ -150,8 +155,24 @@ class UnattendedMode:
             raise InvalidRequest("'until' has passed")
         return request
 
-    def _expiry(self, request):
-        return _time(request["until"]) if "until" in request else self._now() + DEFAULT_LIMIT
+    def _keep_pending(self, session, content):
+        os.replace(self._request_file, self._pending(session))
+        with open(self._hash(session), "w") as target:
+            target.write(_sha256(content))
+
+    def _turn_on(self, session, request):
+        expiry = _time(request["until"]) if "until" in request else self._now() + DEFAULT_LIMIT
+        active = {"project": request["project"], "features": request["features"], "expires_at": expiry.isoformat()}
+        with open(self._active(session), "w") as target:
+            json.dump(active, target)
+        return self._line(session, active)
+
+    def _request_message(self, request):
+        limit = self._shown(_time(request["until"])) if "until" in request else "12 hours after your yes"
+        features = "; ".join("{} (done: {})".format(feature["name"], feature["done"]) for feature in request["features"])
+        return "Atelier: unattended mode for {}: {}, until {}. Answer yes in your next message to turn it on.".format(
+            request["project"], features, limit
+        )
 
     def _line(self, session, active):
         return "Atelier: Unattended mode on until {} for {}: {}. File {}.".format(
@@ -162,7 +183,7 @@ class UnattendedMode:
         )
 
     def _shown(self, moment):
-        return moment.isoformat(timespec="minutes")
+        return moment.astimezone(self._now().tzinfo).isoformat(timespec="minutes")
 
     def _stored_hash(self, session):
         try:
