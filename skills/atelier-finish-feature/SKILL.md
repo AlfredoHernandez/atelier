@@ -136,10 +136,10 @@ Do not merge the PR yourself. Do not start `babysit` when a `/loop` or scheduled
 
 In an automatic session, start the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. In an automatic session, do not ask whether to start it, and do not end the report with a question.
 
-- Before each run, wait for the PR's checks to finish, in the background, for up to 60 minutes: `(cd <path> && gh pr checks <number> --watch)`. A run that starts while they still run cannot merge. If the PR has no checks, start the run at once.
-- These runs may merge this PR when it is ready, as "Merge" in `babysit`'s own file says, and nothing else: tell each run so. It never merges a release PR.
-- If a run pushed fixes and the PR is still open, wait for the checks again and start another run. Start at most three runs per push of this skill. Then, if the PR is still open, say in the report why.
-- In unattended mode, no run merges: tell each run so. ADR 0011 says when the PR is merged.
+- Before each run, wait for the PR's checks to finish, in the background, for up to 60 minutes: `(cd <path> && gh pr checks <number> --watch)`. A run that starts while they still run cannot merge. A non-zero exit after the checks finish only means that one failed: start the run. If `gh` reports no checks and the project's `CI` is not `none`, GitHub has not started them yet: try again within the same 60 minutes. Start at once only when `CI` is `none`. If the 60 minutes pass, start the run and tell it not to merge.
+- These runs may merge this PR when it is ready, as "Merge" in `babysit`'s own file says, and nothing else: tell each run so. No run merges a release PR.
+- If a run pushed fixes or reran a check, and the PR is still open, wait for the checks again and start another run. Start at most three runs per push of this skill. Then, if the PR is still open, say in the report why.
+- In unattended mode, start only the first run and tell it not to merge: ADR 0011 says when to start the others and when the PR is merged.
 - Tell each run to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run.
 
 Put what each run did, whether it merged the PR, and what waited in the report. When a run merged the PR, follow "After the merge" below.
@@ -161,7 +161,7 @@ Only the user's answer in the chat, or an automatic session, starts it. To start
 
 ## After the merge
 
-Only when the user says the PR was merged, or when a `babysit` run of an automatic session merged it. The run may have done some of these steps already:
+Only when the user says the PR was merged, or when a `babysit` run of an automatic session merged it. If the run already deleted the local branch, skip steps 2 and 5:
 
 1. Check it: `(cd <path> && gh pr view <number> --json state,headRefOid)`. The state must be `MERGED`.
 2. Check that the local branch has no commits that the PR did not have: `git -C <path> rev-parse <branch>` must be `headRefOid`. If they differ, stop and show the commits.
