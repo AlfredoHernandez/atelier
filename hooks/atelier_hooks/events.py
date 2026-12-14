@@ -4,6 +4,8 @@ import json
 import os
 from typing import NamedTuple
 
+from .decision import Decision, Notice
+
 
 class Event(NamedTuple):
     kind: str
@@ -12,6 +14,8 @@ class Event(NamedTuple):
     cwd: str = ""
     command: str = ""
     path: str = ""
+    tool: str = ""
+    text: str = ""
 
 
 def _file_event(kind, tool_input, cwd, **context):
@@ -24,29 +28,44 @@ def _file_event(kind, tool_input, cwd, **context):
 class ClaudeAdapter:
     EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
+    def __init__(self):
+        self._hook_event = ""
+
     def parse(self, payload):
         name, tool = payload.get("hook_event_name"), payload.get("tool_name")
         tool_input, cwd = payload.get("tool_input") or {}, payload.get("cwd") or ""
         context = {"session": payload.get("session_id", ""), "agent": payload.get("agent_id", "")}
+        self._hook_event = name
         if name == "PreToolUse" and tool == "Bash":
             return Event("shell", cwd=cwd, command=tool_input.get("command", ""), **context)
         if name == "PreToolUse" and tool in self.EDIT_TOOLS:
-            return _file_event("edit", tool_input, cwd, **context)
+            return _file_event("edit", tool_input, cwd, tool=tool, **context)
         if name == "PostToolUse" and tool == "Read":
             return _file_event("read", tool_input, cwd, **context)
+        if name == "PostToolUse" and tool == "Write":
+            return _file_event("written", tool_input, cwd, **context)
+        if name == "UserPromptSubmit":
+            return Event("prompt", text=payload.get("prompt") or "", **context)
         if name == "SessionStart" and payload.get("source") in ("compact", "clear"):
             return Event("reset", **context)
+        if name == "SessionEnd":
+            return Event("end", **context)
         return None
 
-    def render(self, decision):
-        if decision is None:
+    def render(self, result):
+        if result is None:
             return ""
+        if isinstance(result, Notice):
+            output = {"hookSpecificOutput": {"hookEventName": self._hook_event, "additionalContext": result.context}}
+            if result.message:
+                output["systemMessage"] = result.message
+            return json.dumps(output)
         return json.dumps(
             {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "permissionDecision": decision.action,
-                    "permissionDecisionReason": decision.reason,
+                    "permissionDecision": result.action,
+                    "permissionDecisionReason": result.reason,
                 }
             }
         )
@@ -65,7 +84,7 @@ class CursorAdapter:
         if name == "beforeShellExecution":
             return Event("shell", cwd=cwd, command=payload.get("command", ""), **context)
         if name == "preToolUse" and tool in self.EDIT_TOOLS:
-            return _file_event("edit", tool_input, cwd, **context)
+            return _file_event("edit", tool_input, cwd, tool=tool, **context)
         if name == "postToolUse" and tool == "Read":
             return _file_event("read", tool_input, cwd, **context)
         if name == "preCompact":
@@ -73,7 +92,7 @@ class CursorAdapter:
         return None
 
     def render(self, decision):
-        if decision is None:
+        if not isinstance(decision, Decision):
             return "{}"
         # The CLI shows `user_message` to the agent, so the reason goes in both.
         return json.dumps(

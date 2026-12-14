@@ -1,0 +1,176 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import hooks_support  # noqa: F401
+from atelier_hooks.digest import digest as session_digest
+from atelier_hooks.unattended import UnattendedMode
+
+NOW = datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc)
+REQUEST = {
+    "project": "demo",
+    "features": [
+        {"name": "Show the report date", "done": "the dashboard shows when the report was updated"},
+        {"name": "Sort by name", "done": "the list is sorted by name"},
+    ],
+}
+
+
+class Clock:
+    def __init__(self):
+        self.now = NOW
+
+    def __call__(self):
+        return self.now
+
+
+class UnattendedModeTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.folder = self.root / ".state/unattended"
+        self.clock = Clock()
+        self.mode = UnattendedMode(str(self.root), self.clock)
+        self.digest = session_digest("s1")
+
+    def write_request(self, request=REQUEST, session="s1", agent=""):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / "pending.json"
+        path.write_text(request if isinstance(request, str) else json.dumps(request))
+        return self.mode.record_request(str(path), session, agent)
+
+    def active_file(self, session="s1"):
+        return self.folder / "{}.json".format(session_digest(session))
+
+    def pending_file(self, session="s1"):
+        return self.folder / "pending-{}.json".format(session_digest(session))
+
+    def turn_on(self, request=REQUEST):
+        self.write_request(request)
+        return self.mode.answer("s1", "yes")
+
+    def test_shows_the_request_and_waits_for_the_answer(self):
+        notice = self.write_request()
+
+        self.assertIn("demo", notice.message)
+        self.assertIn("Show the report date (done: the dashboard shows when the report was updated)", notice.message)
+        self.assertIn("2026-12-14T21:00+00:00", notice.message)
+        self.assertIn("Answer yes", notice.message)
+        self.assertIn("wait", notice.context.lower())
+        self.assertTrue(self.pending_file().exists())
+        self.assertFalse((self.folder / "pending.json").exists())
+
+    def test_ignores_other_files_and_requests_without_an_owner(self):
+        (self.root / "notes").mkdir()
+        (self.root / "notes/pending.json").write_text(json.dumps(REQUEST))
+
+        self.assertIsNone(self.mode.record_request(str(self.root / "notes/pending.json"), "s1", ""))
+        self.assertIsNone(self.write_request(agent="sub1"))
+        self.assertIsNone(self.write_request(session=""))
+        self.assertFalse(self.pending_file().exists())
+
+    def test_rejects_a_request_that_is_not_valid(self):
+        for request in [
+            "not json",
+            [],
+            {"features": REQUEST["features"]},
+            {"project": "demo", "features": []},
+            {"project": "demo", "features": [{"name": "Sort"}]},
+            dict(REQUEST, until="tomorrow"),
+            dict(REQUEST, until="2026-12-14T08:00:00+00:00"),
+            dict(REQUEST, until="2026-12-14T20:00:00"),
+        ]:
+            with self.subTest(request=request):
+                notice = self.write_request(request)
+
+                self.assertIn("not valid", notice.context)
+                self.assertFalse(self.pending_file().exists())
+                self.assertFalse((self.folder / "pending.json").exists())
+
+    def test_a_short_yes_turns_it_on_until_the_default_limit(self):
+        for answer in ["yes", "Sí", "si", "dale!", " OK. ", "go"]:
+            with self.subTest(answer=answer):
+                self.write_request()
+
+                notice = self.mode.answer("s1", answer)
+
+                line = "Unattended mode on until 2026-12-14T21:00+00:00 for demo: Show the report date, Sort by name"
+                self.assertIn(line, notice.context)
+                self.assertIn(".state/unattended/{}.json".format(self.digest), notice.context)
+                self.assertEqual(notice.message, notice.context)
+                active = json.loads(self.active_file().read_text())
+                self.assertEqual(active["expires_at"], "2026-12-14T21:00:00+00:00")
+                self.assertEqual(active["features"], REQUEST["features"])
+                self.assertFalse(self.pending_file().exists())
+
+    def test_the_users_limit_wins_over_the_default(self):
+        self.turn_on(dict(REQUEST, until="2026-12-14T13:30:00-03:00"))
+
+        self.assertEqual(json.loads(self.active_file().read_text())["expires_at"], "2026-12-14T13:30:00-03:00")
+
+    def test_any_other_answer_cancels_the_request(self):
+        for answer in ["no", "yes, but only the first one", "ok go", ""]:
+            with self.subTest(answer=answer):
+                self.write_request()
+
+                notice = self.mode.answer("s1", answer)
+
+                self.assertIn("cancelled", notice.message)
+                self.assertFalse(self.pending_file().exists())
+                self.assertFalse(self.active_file().exists())
+
+    def test_a_request_changed_after_it_was_shown_is_cancelled(self):
+        self.write_request()
+        self.pending_file().write_text(json.dumps(dict(REQUEST, project="other")))
+
+        notice = self.mode.answer("s1", "yes")
+
+        self.assertIn("cancelled", notice.message)
+        self.assertFalse(self.active_file().exists())
+
+    def test_a_yes_in_another_session_does_not_turn_it_on(self):
+        self.write_request()
+
+        self.assertIsNone(self.mode.answer("s2", "yes"))
+        self.assertFalse(self.active_file("s2").exists())
+        self.assertTrue(self.pending_file().exists())
+
+    def test_a_message_without_a_request_says_nothing(self):
+        self.assertIsNone(self.mode.answer("s1", "yes"))
+
+    def test_restores_the_line_after_compaction_until_it_expires(self):
+        line = self.turn_on().context
+
+        self.assertEqual(self.mode.restore("s1").context, line)
+        self.assertIsNone(self.mode.restore("s2"))
+
+        self.clock.now = NOW + timedelta(hours=12)
+
+        self.assertIsNone(self.mode.restore("s1"))
+        self.assertFalse(self.active_file().exists())
+
+    def test_the_end_of_the_session_deletes_its_files(self):
+        self.turn_on()
+        self.write_request()
+
+        self.mode.end("s1")
+
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_only_the_request_can_be_written_by_the_agent(self):
+        self.assertIsNone(self.mode.check_edit(str(self.folder / "pending.json"), "Write"))
+        self.assertIsNone(self.mode.check_edit(str(self.root / "notes.md"), "Write"))
+        self.assertIsNone(self.mode.check_edit(str(self.active_file()), "Delete"))
+        for name in ["{}.json".format(self.digest), "pending-{}.json".format(self.digest), "other/pending.json"]:
+            with self.subTest(name=name):
+                decision = self.mode.check_edit(str(self.folder / name), "Write")
+
+                self.assertEqual(decision.action, "deny")
+                self.assertIn("pending.json", decision.reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

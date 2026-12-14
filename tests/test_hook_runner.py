@@ -130,6 +130,54 @@ class ClaudeRunnerTests(RunnerTestCase):
 
                 self.assertEqual(self.pre("Edit", {"file_path": self.code}) is not None, locked)
 
+    def write_unattended_request(self):
+        folder = self.root / ".state/unattended"
+        folder.mkdir(parents=True, exist_ok=True)
+        request = folder / "pending.json"
+        request.write_text(json.dumps({"project": "demo", "features": [{"name": "Sort", "done": "sorted by name"}]}))
+        return self.output(self.payload("PostToolUse", "Write", {"file_path": str(request)}))
+
+    def context(self, output, event):
+        specific = output["hookSpecificOutput"]
+        self.assertEqual(specific["hookEventName"], event)
+        return specific["additionalContext"]
+
+    def test_shows_an_unattended_request_to_the_user(self):
+        output = self.write_unattended_request()
+
+        self.assertIn("Answer yes", output["systemMessage"])
+        self.assertIn("Sort (done: sorted by name)", self.context(output, "PostToolUse"))
+
+    def test_the_users_yes_turns_unattended_mode_on_until_the_session_ends(self):
+        self.write_unattended_request()
+
+        output = self.output(self.payload("UserPromptSubmit", prompt="sí"))
+
+        line = self.context(output, "UserPromptSubmit")
+        self.assertIn("Unattended mode on until", line)
+        self.assertEqual(output["systemMessage"], line)
+        self.assertEqual(self.context(self.output(self.payload("SessionStart", source="compact")), "SessionStart"), line)
+
+        self.assertIsNone(self.output(self.payload("SessionEnd", reason="prompt_input_exit")))
+
+        self.assertIsNone(self.output(self.payload("SessionStart", source="compact")))
+        self.assertEqual(list((self.root / ".state/unattended").iterdir()), [])
+
+    def test_another_message_cancels_the_unattended_request(self):
+        self.write_unattended_request()
+
+        output = self.output(self.payload("UserPromptSubmit", prompt="wait, change the second one"))
+
+        self.assertIn("cancelled", self.context(output, "UserPromptSubmit"))
+
+    def test_a_plain_message_says_nothing(self):
+        self.assertIsNone(self.output(self.payload("UserPromptSubmit", prompt="hello")))
+
+    def test_only_hooks_write_the_unattended_state(self):
+        path = str(self.root / ".state/unattended/active.json")
+
+        self.assertEqual(self.decision(self.pre("Write", {"file_path": path})), "deny")
+
     def test_resolves_relative_paths_from_the_working_folder(self):
         output = self.pre("Edit", {"file_path": "App.swift"}, cwd=str(self.demo))
 
@@ -194,6 +242,12 @@ class CursorRunnerTests(RunnerTestCase):
                 output = self.tool("preToolUse", name, {key: self.code})
 
                 self.assertEqual(output["permission"], "deny")
+
+    def test_the_unattended_state_can_be_deleted_but_not_written(self):
+        path = str(self.root / ".state/unattended/active.json")
+
+        self.assertEqual(self.tool("preToolUse", "Write", {"file_path": path})["permission"], "deny")
+        self.assertEqual(self.tool("preToolUse", "Delete", {"path": path}), {})
 
     def test_reading_the_agents_file_unlocks_edits_until_compaction(self):
         self.tool("postToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")})

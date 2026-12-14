@@ -6,6 +6,11 @@ class Decision(NamedTuple):
     reason: str
 
 
+class Notice(NamedTuple):
+    message: str
+    context: str
+
+
 def ask(reason):
     return Decision("ask", reason)
 
