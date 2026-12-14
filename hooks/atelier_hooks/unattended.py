@@ -10,7 +10,8 @@ from .digest import digest
 FOLDER = os.path.join(".state", "unattended")
 REQUEST = "pending.json"
 DEFAULT_LIMIT = timedelta(hours=12)
-MAX_TEXT = 200
+MAX_TEXT = 500
+LINE_BREAKING_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
 YES = {"sí", "si", "dale", "ok", "yes", "go"}
 EXPECTED = '{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with offset>"}'
 
@@ -20,8 +21,10 @@ class InvalidRequest(ValueError):
 
 
 def _text(value, field):
-    if not isinstance(value, str) or not value.strip() or not value.isprintable() or len(value) > MAX_TEXT:
-        raise InvalidRequest("'{}' must be one non-empty line of at most {} characters".format(field, MAX_TEXT))
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
+        raise InvalidRequest("'{}' must be a non-empty text of at most {} characters".format(field, MAX_TEXT))
+    if any(unicodedata.category(character) in LINE_BREAKING_CATEGORIES for character in value):
+        raise InvalidRequest("'{}' must be one line, without control or invisible characters".format(field))
     return value
 
 
@@ -68,8 +71,8 @@ def _remove(*paths):
             pass
 
 
-def _same_path(path, other):
-    return os.path.normcase(path).lower() == os.path.normcase(other).lower()
+def _ignores_case(path):
+    return os.path.exists(path.upper()) and os.path.exists(path.lower())
 
 
 class UnattendedMode:
@@ -78,15 +81,16 @@ class UnattendedMode:
         self._folder = os.path.join(self._root, FOLDER)
         self._request_file = os.path.join(self._folder, REQUEST)
         self._now = now
+        self._fold = str.lower if _ignores_case(self._root) else str
 
     def check_edit(self, path, tool):
         target = os.path.realpath(path)
-        if tool == "Delete" or not self._inside_folder(target) or _same_path(target, self._request_file):
+        if tool == "Delete" or not self._inside_folder(target) or self._same_path(target, self._request_file):
             return None
         return deny("Atelier: only the hooks write in {}. Write a request to {} instead.".format(FOLDER, os.path.join(FOLDER, REQUEST)))
 
     def record_request(self, path, session, agent):
-        if not _same_path(os.path.realpath(path), self._request_file) or not session:
+        if not self._same_path(os.path.realpath(path), self._request_file) or not session:
             return None
         if agent:
             _remove(self._request_file)
@@ -138,9 +142,12 @@ class UnattendedMode:
         if session:
             _remove(self._pending(session), self._hash(session), self._active(session))
 
+    def _same_path(self, path, other):
+        return self._fold(path) == self._fold(other)
+
     def _inside_folder(self, target):
-        folder = os.path.normcase(self._folder).lower()
-        return os.path.commonpath([os.path.normcase(target).lower(), folder]) == folder
+        folder = self._fold(self._folder)
+        return os.path.commonpath([self._fold(target), folder]) == folder
 
     def _parse(self, content):
         try:

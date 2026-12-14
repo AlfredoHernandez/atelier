@@ -157,7 +157,7 @@ A skill for the loop comes only after two or three runs by hand, as "Changing At
 
 Done on 2026-12-13, with unit tests only. The rules of step 2 are not written yet, so no agent is told to use the mode.
 
-- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>"}`. Each text is one printable line of at most 200 characters, so it cannot carry a second line that looks like the hook's. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
+- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
 - The hash is of the file's bytes: any change after the hook showed it cancels the request.
 - The request goes to the user as `systemMessage` and to the agent as `additionalContext`. The yes, the line after compaction and the cancel go the same way.
 - With no limit from the user, the request says "12 hours after your yes", and the expiry counts from the yes. Times are shown in the machine's time zone, with its offset, so a wrong offset is visible before the yes.

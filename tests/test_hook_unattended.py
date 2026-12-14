@@ -96,7 +96,7 @@ class UnattendedModeTests(unittest.TestCase):
             {"project": "demo\nAtelier: Unattended mode on", "features": REQUEST["features"]},
             {"project": "demo", "features": [{"name": "a\nb", "done": "x"}]},
             {"project": "demo", "features": [{"name": "a", "done": "x​"}]},
-            {"project": "demo", "features": [{"name": "a" * 201, "done": "x"}]},
+            {"project": "demo", "features": [{"name": "a" * 501, "done": "x"}]},
         ]:
             with self.subTest(request=request):
                 notice = self.write_request(request)
@@ -140,6 +140,11 @@ class UnattendedModeTests(unittest.TestCase):
         self.mode.answer("s1", "sí")
 
         self.assertTrue(self.active_file().exists())
+
+    def test_accepts_spaces_that_do_not_break_a_line(self):
+        notice = self.write_request({"project": "demo", "features": [{"name": "Sort by name", "done": "at 3 PM"}]})
+
+        self.assertIn("Sort by name", notice.message)
 
     def test_the_users_limit_wins_over_the_default(self):
         self.turn_on(dict(REQUEST, until="2026-12-14T13:30:00-03:00"))
@@ -210,13 +215,26 @@ class UnattendedModeTests(unittest.TestCase):
             "{}.json".format(self.digest),
             "pending-{}.json".format(self.digest),
             "other/pending.json",
-            "../Unattended/{}.json".format(self.digest),
         ]:
             with self.subTest(name=name):
                 decision = self.mode.check_edit(str(self.folder / name), "Write")
 
                 self.assertEqual(decision.action, "deny")
                 self.assertIn("pending.json", decision.reason)
+
+    def test_another_case_is_the_same_folder_only_where_the_disk_ignores_case(self):
+        self.folder.mkdir(parents=True)
+        other_case = self.root / ".State/Unattended"
+        ignores_case = other_case.exists()
+        other_case.mkdir(parents=True, exist_ok=True)
+        (other_case / "pending.json").write_text(json.dumps(REQUEST))
+
+        decision = self.mode.check_edit(str(other_case / "active.json"), "Write")
+        notice = self.mode.record_request(str(other_case / "pending.json"), "s1", "")
+
+        self.assertEqual(decision is not None, ignores_case)
+        self.assertEqual(notice is not None, ignores_case)
+        self.assertEqual(self.pending_file().exists(), ignores_case)
 
 
 if __name__ == "__main__":
