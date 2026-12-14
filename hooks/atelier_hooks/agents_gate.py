@@ -1,14 +1,10 @@
-import hashlib
 import os
 import shutil
 
 from .decision import deny
+from .digest import digest
 
 PROJECTS = "repositories"
-
-
-def _digest(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
 
 class AgentsGate:
@@ -60,7 +56,7 @@ class AgentsGate:
         return os.path.join(self._root, PROJECTS, project, "AGENTS.md")
 
     def _session_folder(self, session):
-        return os.path.join(self._state, _digest(session))
+        return os.path.join(self._state, digest(session))
 
     def _marker(self, project, session, agent):
-        return os.path.join(self._session_folder(session), _digest(agent), project)
+        return os.path.join(self._session_folder(session), digest(agent), project)
