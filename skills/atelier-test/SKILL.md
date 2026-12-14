@@ -36,6 +36,8 @@ Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the
    `<base-id>` is an `applicationId` without suffixes. Run the check for the one of each application module and flavor that the command tests. The app is installed if a line starts with `package:<base-id>`: this also finds IDs with a suffix, such as `.debug`.
 2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
 
+In unattended mode, the user's yes to the request already covers these runs, but only on the device that the active file names in `device`. Run the check, and on that device do not ask. On another device, or when the file names none, the feature is blocked.
+
 An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user and, after a yes, runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
 When you ask an agent to write or run tests, pass it this section.

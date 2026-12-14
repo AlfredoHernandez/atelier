@@ -56,7 +56,7 @@ Commit what changed with `atelier-commit`. Do not continue with a failing test. 
 Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, with the comment rules in "Code", and its limits: it edits no files and posts nothing to GitHub. Ask it to report each comment that breaks those rules, whatever its strictness.
 
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
-- If a finding needs a choice by the user, such as a change in design or in what the app does, ask.
+- If a finding needs a choice by the user, such as a change in design or in what the app does, ask. In unattended mode, follow "When a feature is blocked" in ADR 0011 instead.
 - After the fixes, repeat step 3, with the slow tests too, and commit with `atelier-commit`.
 - Fixes are large if they add a file or a class, or change how a part of the code works. Ask for another review of large fixes before step 5. If that review asks for large fixes again, make them and then ask the user whether to review once more. For other fixes, say that they were not reviewed again.
 

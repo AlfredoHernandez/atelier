@@ -72,6 +72,7 @@ KEY_PHRASES = {
         "In a supervised session, do not start the `babysit` role on your own",
         "Only the user's answer in the chat, or an automatic session, starts it",
         "or the session is automatic",
+        'In unattended mode, follow "When a feature is blocked" in ADR 0011 instead',
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
@@ -103,6 +104,8 @@ KEY_PHRASES = {
     "skills/atelier-test/SKILL.md": [
         "Do not change, disable or delete a test just to make it pass",
         "Do not keep rerunning it until it passes",
+        "but only on the device that the active file names in `device`",
+        "On another device, or when the file names none, the feature is blocked",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
