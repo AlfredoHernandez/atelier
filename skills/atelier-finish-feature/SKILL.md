@@ -19,7 +19,7 @@ For Atelier, `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows
 
 Every git command uses `git -C <path>`. Every `gh` command runs from the repo root, as `(cd <path> && gh ...)`.
 
-Follow "Working rules" in Atelier's `AGENTS.md`, with the rules that win over them.
+Follow "Working rules" in Atelier's `AGENTS.md`, with the rules that win over them. In an automatic session, "Session mode" there says which questions below you answer yourself.
 
 ## 2. Check the branch
 
@@ -33,7 +33,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If you are on the default branch or on no branch, stop and ask.
 - If the branch has no commits of its own and there are no changes, say so and stop.
 - If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
-- If the default branch has new commits, say so. Do not merge or rebase without permission. In unattended mode, ADR 0011 says when to merge the default branch into the task branch.
+- If the default branch has new commits, say so. Do not merge or rebase without permission. In an automatic session, do not merge or rebase it yourself: the `babysit` run of step 7 handles conflicts. In unattended mode, ADR 0011 says when to merge the default branch into the task branch.
 - For Atelier, also for its clone in the registry, if a user of Atelier would notice the change, add or update its line under `## Unreleased` in `CHANGELOG.md`.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
@@ -49,16 +49,16 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 
    It lists the real sleeps and clocks, the skipped tests, and the files with fewer tests or assertions than before. Fix each one, or say in the PR why it is right. If it could not run (exit 2), say so in the PR.
 
-Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR.
+Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR. In an automatic session, never continue with a failing test: fix it, or stop and say why in the report.
 
 ## 4. Review
 
 Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, with the comment rules in "Code", and its limits: it edits no files and posts nothing to GitHub. Ask it to report each comment that breaks those rules, whatever its strictness.
 
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
-- If a finding needs a choice by the user, such as a change in design or in what the app does, ask. In unattended mode, follow "When a feature is blocked" in ADR 0011 instead.
+- If a finding needs a choice by the user, such as a change in design or in what the app does, ask. In an automatic session, make the choice yourself, and say in the PR and the report what you chose and why. In unattended mode, follow "When a feature is blocked" in ADR 0011 instead.
 - After the fixes, repeat step 3, with the slow tests too, and commit with `atelier-commit`.
-- Fixes are large if they add a file or a class, or change how a part of the code works. Ask for another review of large fixes before step 5. If that review asks for large fixes again, make them and then ask the user whether to review once more. For other fixes, say that they were not reviewed again.
+- Fixes are large if they add a file or a class, or change how a part of the code works. Ask for another review of large fixes before step 5. If that review asks for large fixes again, make them and then ask the user whether to review once more. In an automatic session, decide yourself whether to review once more, and say why in the report. In unattended mode, ADR 0011 says when the feature is blocked instead. For other fixes, say that they were not reviewed again.
 
 ## 5. Write the PR
 
@@ -134,7 +134,7 @@ Give this report after the push. If you stopped to ask about the push, give it b
 
 Do not merge the PR. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
 
-In an automatic session, start one run of the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. This run must not merge the PR: tell it so, and that merging still needs the user. Tell it to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run. Put what it did and what waited in the report.
+In an automatic session, start one run of the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. In an automatic session, do not ask whether to start it, and do not end the report with a question. This run must not merge the PR: tell it so, and that merging still needs the user. Tell it to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run. Put what it did and what waited in the report.
 
 In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
 

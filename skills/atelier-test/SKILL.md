@@ -38,6 +38,8 @@ Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the
 
 In unattended mode, the main agent does not ask when step 2 would: the user's yes to the request already covers these runs, but only on the emulator that the hook's line names after "Slow tests may uninstall the app and its data on". Before each such run, the first line of `adb -s <serial> emu avd name` must be exactly that name; a physical device cannot print one. Otherwise, or when the line names no device, the feature is blocked.
 
+In an automatic session that is not in unattended mode, do not run them when step 2 would ask: the app's data is not yours to lose. List the run as not done in the report.
+
 An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user, or in unattended mode follows the paragraph above, and runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
 When you ask an agent to write or run tests, pass it this section.

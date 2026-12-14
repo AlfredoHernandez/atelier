@@ -35,6 +35,16 @@ KEY_PHRASES = {
         "The mode does not change what the hooks do",
         "When a hook asks, the action waits for an answer; if nobody answers, it does not run",
         'Never start it on your own, except as "Session mode" says',
+        "In an automatic session, start it on this session's PR instead",
+        'Any wording counts, such as "automatic", "unsupervised" or "no supervisado"',
+        "every other question that a rule, skill or agent would ask the user about this session's task is yours to answer",
+        "What the task is stays the user's: if it is unclear, ask",
+        "in a run that never merges, as `atelier-finish-feature` says",
+        "keep real user data and secrets out of commits and PRs",
+        "do not delete changes that this task did not make or data on a device",
+        "block the feature instead of choosing yourself",
+        "list each decision and why in your report",
+        "Never end a turn with such a question",
         "Not if the user says in the chat not to commit or to ask first. Not if a project or the user's own rules say so, unless the session is automatic",
         "Unattended mode works through a queue of features",
         "with the file tool to `.state/unattended/pending.json`",
@@ -71,6 +81,13 @@ KEY_PHRASES = {
         "This run must not merge the PR",
         "In a supervised session, do not start the `babysit` role on your own",
         "Only the user's answer in the chat, or an automatic session, starts it",
+        "In an automatic session, do not ask whether to start it",
+        "In an automatic session, make the choice yourself",
+        "In an automatic session, decide yourself whether to review once more",
+        "In unattended mode, ADR 0011 says when the feature is blocked instead",
+        "says which questions below you answer yourself",
+        "In an automatic session, do not merge or rebase it yourself",
+        "In an automatic session, never continue with a failing test",
         "or the session is automatic",
         'In unattended mode, follow "When a feature is blocked" in ADR 0011 instead',
         "In unattended mode, ADR 0011 says when to merge the default branch into the task branch",
@@ -109,6 +126,7 @@ KEY_PHRASES = {
         "the first line of `adb -s <serial> emu avd name` must be exactly that name",
         "Otherwise, or when the line names no device, the feature is blocked",
         "In unattended mode, ADR 0011 says when a test may change after a merge of the default branch",
+        "In an automatic session that is not in unattended mode, do not run them when step 2 would ask",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
@@ -150,7 +168,7 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 15_360
+MAX_AGENTS_BYTES = 16_384
 MAX_AGENTS_LINES = 125
 MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120

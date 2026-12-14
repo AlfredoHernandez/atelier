@@ -16,6 +16,7 @@ At the start of a session, the main agent asks the user whether it is **automati
 - The agent does not hold the task for the answer. Until the user answers, the session is supervised. So a run where nobody answers, such as `-p` mode or a scheduled task, works as before.
 - It is not asked again if the user already said the mode in the chat, such as in the first message.
 - The user can change the mode at any time in the chat.
+- Any wording counts, in any language, such as "automatic", "unsupervised" or "no supervisado". Added on 2026-12-14: in a trial the user said "no supervisado", the session stayed supervised and kept asking.
 
 ### How the answer is kept
 
@@ -32,9 +33,12 @@ Without asking, and only on this session's task branch and its PR:
 - Amend, reorder, squash or split commits that this session made and that are not on the remote yet.
 - Push the task branch and open its PR (already true since ADR 0009).
 - Change the title and body of that PR. ADR 0009 asked first.
-- After each push of `atelier-finish-feature`, start one run of `babysit` on that PR, unless a `/loop` or scheduled task already runs it. The run must not merge, and it pushes only with the command that ADR 0009 lets through.
+- After each push of `atelier-finish-feature`, start one run of `babysit` on that PR, unless a `/loop` or scheduled task already runs it. The run must not merge, and it pushes only with the command that ADR 0009 lets through. The agent never asks whether to start it. When this session's open PR has failing checks, review comments or conflicts, it starts a run instead of suggesting one.
+- Every other question that a rule, skill or agent would ask the user about this session's task, such as a review finding that needs a choice, whether to review once more or what to do with changes that are not in the PR. The agent chooses what it judges best, goes on, and lists each decision and why in its report. It never ends a turn with such a question. The limits below and a hook's question still ask, and so does an unclear task: what to build is the user's choice, how to build it is the agent's. It does not merge or rebase the default branch into the task branch itself: the `babysit` run handles conflicts. Added on 2026-12-14: in a trial the session still asked those questions, because this list named only the five actions above.
 
 Supervised keeps the rules as they are.
+
+Unattended mode (ADR 0011) is stricter: where a rule would ask, it blocks the feature, because it may merge.
 
 ### Limits in both modes
 
@@ -42,8 +46,8 @@ Supervised keeps the rules as they are.
 - Merge only when the user asks. An automatic `babysit` run never merges.
 - Ask before installing software.
 - Ask before a release, a tag or a push to the default branch: `atelier-release` keeps asking.
-- No real user data or secrets in commits.
-- Do not delete or overwrite changes that this task did not make.
+- No real user data or secrets in commits or PRs, such as a real account in a demo's screenshots.
+- Do not delete or overwrite changes that this task did not make, nor data on a device, such as a test run that uninstalls the app, an erase or a wipe. In an automatic session, the agent does not answer a skill's question about these: it skips that step and lists it in the report. Added on 2026-12-14, with the rule above that the agent answers the other questions.
 - The mode never changes the tool's own permission settings or mode.
 
 ### Hooks
@@ -68,7 +72,8 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 - Nothing enforces the mode. It is a rule that the agent follows, like the other rules.
 - The tool's own permission settings may still ask, in both modes. A session that must work alone also needs them set by the user.
 - A `babysit` run right after the PR opens may find the checks still running, and then has nothing to fix yet.
-- The budget of `AGENTS.md` went from 12800 to 14336 bytes, to make room for the section.
+- The budget of `AGENTS.md` went from 12800 to 14336 bytes, to make room for the section, and from 15360 to 16384 bytes on 2026-12-14, for the rule that the agent decides instead of asking.
+- An agent that decides alone may choose what the user would not. Each decision is in the report, so the user can change it in a later task.
 
 ## Verified
 
