@@ -26,7 +26,7 @@ A push of the task branch and the creation of its PR need no permission.
 ## Limits
 
 - The hook does not answer `allow`: Claude Code or Cursor may still ask, as their own permission settings say.
-- A branch of a project that does not use these names, such as one made by hand or by a bot, still asks, also in a `babysit` run.
+- A branch of a project that does not use these names, such as one made by hand or by a bot, still asks, also in a `babysit` run and in an automatic session ([ADR 0010](0010-session-mode.md)).
 - The repository's own git config and hooks still apply to an allowed push: `push.followTags` sends tags, a `pushurl` sends it elsewhere, and a `pre-push` hook runs. The hook does not read them.
 - `-C ~/…` asks: the hook does not expand `~`.
 - `gh pr create` no longer asks for any repository, also with `--repo`.

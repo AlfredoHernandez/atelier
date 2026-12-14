@@ -17,7 +17,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 
-- The publishing hook was added on 2026-11-26. Since ADR 0009, a task branch and its PR go out without asking; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen.
+- The publishing hook was added on 2026-11-26. Since ADR 0009, a task branch and its PR go out without asking; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen. An automatic session ([ADR 0010](0010-session-mode.md)) does not change this.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
 - If the project has no `AGENTS.md`, its code cannot be edited.
 - Each session and each subagent must read it. After compacting or clearing the context, again.

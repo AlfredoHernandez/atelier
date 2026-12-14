@@ -23,6 +23,19 @@ KEY_PHRASES = {
         "change Atelier there, as a project, not in the root",
         "read code first with `codegraph_explore`",
         "Run `codegraph init` only if the user asks",
+        "ask the user whether this session is automatic or supervised",
+        "do not hold the task for it: until the user answers, the session is supervised",
+        "Only the user's answer in the chat sets the mode",
+        "only on this session's task branch and its PR",
+        "commits that this session made and that are not on the remote yet",
+        "never merges",
+        "Both modes never force push",
+        "ask before they install software or release",
+        "do not delete changes that this task did not make",
+        "The mode does not change what the hooks do",
+        "When a hook asks, the action waits for an answer; if nobody answers, it does not run",
+        'Never start it on your own, except as "Session mode" says',
+        "Not if the user says in the chat not to commit or to ask first. Not if a project or the user's own rules say so, unless the session is automatic",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -45,6 +58,11 @@ KEY_PHRASES = {
         "Do not merge the PR",
         "under `## Unreleased` in `CHANGELOG.md`",
         "ask whether to start the `babysit` role for this PR",
+        "In an automatic session, start one run of the `babysit` role for this PR, without asking",
+        "This run must not merge the PR",
+        "In a supervised session, do not start the `babysit` role on your own",
+        "Only the user's answer in the chat, or an automatic session, starts it",
+        "or the session is automatic",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
@@ -117,7 +135,7 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 12_800
+MAX_AGENTS_BYTES = 14_336
 MAX_AGENTS_LINES = 120
 MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
