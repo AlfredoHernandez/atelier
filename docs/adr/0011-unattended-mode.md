@@ -65,7 +65,7 @@ It uses the merge method that the repository allows, as `babysit` does. If `gh p
 
 ### When a feature is blocked
 
-A feature is blocked when a skill or rule would ask the user anything, such as an unclear "done", a review finding that needs a choice, or software to install. In this mode the agent does not ask: it blocks the feature. It is also blocked when the review or CI is still failing after the tries above, when CI has not finished after 60 minutes, when the PR is still not `CLEAN` after CI passed and one more wait for GitHub, or when the merge fails. Then the agent:
+A feature is blocked when a skill or rule would ask the user anything, such as an unclear "done", a review finding that needs a choice, or software to install. In this mode the agent does not ask: it blocks the feature. It is also blocked when the review or CI is still failing after the tries above, when CI has not finished after 60 minutes, when the PR is still not `CLEAN` after CI passed and one more wait for GitHub, unless it is only behind the default branch or has conflicts, which "The queue" handles once per feature, or when the merge fails. Then the agent:
 
 - opens its PR as a draft if it has none (`gh pr create --draft`), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why;
 - writes the question for the user in the report;
