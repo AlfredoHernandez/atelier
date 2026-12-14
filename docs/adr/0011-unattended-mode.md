@@ -154,7 +154,7 @@ A skill for the loop comes only after two or three runs by hand, as "Changing At
 
 ## Step 1: the hooks
 
-Done on 2026-12-13, with unit tests only. The rules of step 2 are not written yet, so no agent is told to use the mode.
+Done on 2026-12-13, with unit tests only. The rules came in step 2.
 
 - `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
 - The hash is of the file's bytes: any change after the hook showed it cancels the request.
@@ -163,3 +163,7 @@ Done on 2026-12-13, with unit tests only. The rules of step 2 are not written ye
 - Expiry is checked by the `reset` hook and by the agent. `reset` shows the line again only after compaction; after `/clear` it deletes the session's files.
 - Cursor gets only the `edit` rule: it denies writes to `.state/unattended/` other than `pending.json` and allows deletes. With no hook to show the request or read the yes, Cursor has no unattended mode.
 - From Claude Code's hooks documentation, read on 2026-12-13: `UserPromptSubmit` gets `session_id` and `prompt`, and `additionalContext` reaches the agent as a system reminder that starts with the hook's name. It does not say whether `systemMessage` is shown for `PostToolUse` and `UserPromptSubmit`, nor whether `/clear` gives a new session id. These stay in "To be verified".
+
+## Step 2: the rules
+
+Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it.
