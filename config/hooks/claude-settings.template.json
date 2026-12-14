@@ -8,13 +8,23 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Read",
+        "matcher": "Read|Write",
+        "hooks": [{ "type": "command", "command": "@HOOK_COMMAND@" }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
         "hooks": [{ "type": "command", "command": "@HOOK_COMMAND@" }]
       }
     ],
     "SessionStart": [
       {
         "matcher": "compact|clear",
+        "hooks": [{ "type": "command", "command": "@HOOK_COMMAND@" }]
+      }
+    ],
+    "SessionEnd": [
+      {
         "hooks": [{ "type": "command", "command": "@HOOK_COMMAND@" }]
       }
     ]

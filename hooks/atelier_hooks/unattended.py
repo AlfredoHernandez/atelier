@@ -1,0 +1,209 @@
+import hashlib
+import json
+import os
+import unicodedata
+from datetime import datetime, timedelta
+
+from .decision import Notice, deny
+from .digest import digest
+
+FOLDER = os.path.join(".state", "unattended")
+REQUEST = "pending.json"
+DEFAULT_LIMIT = timedelta(hours=12)
+MAX_TEXT = 500
+LINE_BREAKING_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
+YES = {"sí", "si", "dale", "ok", "yes", "go"}
+EXPECTED = '{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with offset>"}'
+
+
+class InvalidRequest(ValueError):
+    pass
+
+
+def _text(value, field):
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
+        raise InvalidRequest("'{}' must be a non-empty text of at most {} characters".format(field, MAX_TEXT))
+    if any(unicodedata.category(character) in LINE_BREAKING_CATEGORIES for character in value):
+        raise InvalidRequest("'{}' must be one line, without control or invisible characters".format(field))
+    return value
+
+
+def _features(value):
+    if not isinstance(value, list) or not value:
+        raise InvalidRequest("'features' must be a non-empty list")
+    for feature in value:
+        if not isinstance(feature, dict):
+            raise InvalidRequest("each feature must be an object")
+        _text(feature.get("name"), "name")
+        _text(feature.get("done"), "done")
+    return value
+
+
+def _time(value):
+    try:
+        # Python 3.9, which macOS ships, does not read a final "Z".
+        moment = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    except (AttributeError, TypeError, ValueError):
+        raise InvalidRequest("'until' must be an ISO 8601 time")
+    if moment.tzinfo is None:
+        raise InvalidRequest("'until' needs a time zone offset")
+    return moment
+
+
+def _sha256(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def _is_yes(prompt):
+    return unicodedata.normalize("NFC", prompt).strip().lower().rstrip(".!") in YES
+
+
+def _read_bytes(path):
+    with open(path, "rb") as source:
+        return source.read()
+
+
+def _remove(*paths):
+    for path in paths:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+def _ignores_case(path):
+    return os.path.exists(path.upper()) and os.path.exists(path.lower())
+
+
+class UnattendedMode:
+    def __init__(self, root, now):
+        self._root = os.path.realpath(root)
+        self._folder = os.path.join(self._root, FOLDER)
+        self._request_file = os.path.join(self._folder, REQUEST)
+        self._now = now
+        self._fold = str.lower if _ignores_case(self._root) else str
+
+    def check_edit(self, path, tool):
+        target = os.path.realpath(path)
+        if tool == "Delete" or not self._inside_folder(target) or self._same_path(target, self._request_file):
+            return None
+        return deny("Atelier: only the hooks write in {}. Write a request to {} instead.".format(FOLDER, os.path.join(FOLDER, REQUEST)))
+
+    def record_request(self, path, session, agent):
+        if not self._same_path(os.path.realpath(path), self._request_file) or not session:
+            return None
+        if agent:
+            _remove(self._request_file)
+            return Notice("", "Atelier: a subagent wrote {}, so it was deleted. Only the main agent writes the request.".format(os.path.join(FOLDER, REQUEST)))
+        content = _read_bytes(self._request_file)
+        try:
+            request = self._parse(content)
+        except InvalidRequest as problem:
+            _remove(self._request_file)
+            return Notice("", "Atelier: the unattended mode request is not valid: {}. Write it again as {}.".format(problem, EXPECTED))
+        self._keep_pending(session, content)
+        message = self._request_message(request)
+        return Notice(message, "{} Wait for the user's answer and do not start the work yet.".format(message))
+
+    def answer(self, session, prompt):
+        pending = self._pending(session)
+        if not session or not os.path.exists(pending):
+            return None
+        content = _read_bytes(pending)
+        confirmed = self._stored_hash(session) == _sha256(content) and _is_yes(prompt)
+        _remove(pending, self._hash(session))
+        try:
+            request = self._parse(content) if confirmed else None
+        except InvalidRequest:
+            request = None
+        if request is None:
+            cancelled = "Atelier: the unattended mode request was cancelled. To try again, write a new request."
+            return Notice(cancelled, cancelled)
+        line = self._turn_on(session, request)
+        return Notice(line, line)
+
+    def restore(self, session):
+        active_file = self._active(session)
+        if not session or not os.path.exists(active_file):
+            return None
+        try:
+            with open(active_file) as source:
+                active = json.load(source)
+            line = self._line(session, active)
+            expired = self._now() >= _time(active["expires_at"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            expired = True
+        if expired:
+            _remove(active_file)
+            return None
+        return Notice("", line)
+
+    def end(self, session):
+        if session:
+            _remove(self._pending(session), self._hash(session), self._active(session))
+
+    def _same_path(self, path, other):
+        return self._fold(path) == self._fold(other)
+
+    def _inside_folder(self, target):
+        folder = self._fold(self._folder)
+        return os.path.commonpath([self._fold(target), folder]) == folder
+
+    def _parse(self, content):
+        try:
+            request = json.loads(content.decode("utf-8"))
+        except ValueError:
+            raise InvalidRequest("it is not JSON")
+        if not isinstance(request, dict):
+            raise InvalidRequest("it is not a JSON object")
+        _text(request.get("project"), "project")
+        _features(request.get("features"))
+        if "until" in request and _time(request["until"]) <= self._now():
+            raise InvalidRequest("'until' has passed")
+        return request
+
+    def _keep_pending(self, session, content):
+        os.replace(self._request_file, self._pending(session))
+        with open(self._hash(session), "w") as target:
+            target.write(_sha256(content))
+
+    def _turn_on(self, session, request):
+        expiry = _time(request["until"]) if "until" in request else self._now() + DEFAULT_LIMIT
+        active = {"project": request["project"], "features": request["features"], "expires_at": expiry.isoformat()}
+        with open(self._active(session), "w") as target:
+            json.dump(active, target)
+        return self._line(session, active)
+
+    def _request_message(self, request):
+        limit = self._shown(_time(request["until"])) if "until" in request else "12 hours after your yes"
+        features = "; ".join("{} (done: {})".format(feature["name"], feature["done"]) for feature in request["features"])
+        return "Atelier: unattended mode for {}: {}, until {}. Answer yes in your next message to turn it on.".format(
+            request["project"], features, limit
+        )
+
+    def _line(self, session, active):
+        return "Atelier: Unattended mode on until {} for {}: {}. File {}.".format(
+            self._shown(_time(active["expires_at"])),
+            active["project"],
+            ", ".join(feature["name"] for feature in active["features"]),
+            os.path.join(FOLDER, os.path.basename(self._active(session))),
+        )
+
+    def _shown(self, moment):
+        return moment.astimezone(self._now().tzinfo).isoformat(timespec="minutes")
+
+    def _stored_hash(self, session):
+        try:
+            with open(self._hash(session)) as source:
+                return source.read()
+        except FileNotFoundError:
+            return None
+
+    def _pending(self, session):
+        return os.path.join(self._folder, "pending-{}.json".format(digest(session)))
+
+    def _hash(self, session):
+        return os.path.join(self._folder, "pending-{}.sha256".format(digest(session)))
+
+    def _active(self, session):
+        return os.path.join(self._folder, "{}.json".format(digest(session)))

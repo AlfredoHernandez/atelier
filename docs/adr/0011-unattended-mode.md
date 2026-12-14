@@ -152,3 +152,15 @@ Each step is its own PR:
 3. A trial on a test repository with two or three small features, written up in "Verified" here.
 
 A skill for the loop comes only after two or three runs by hand, as "Changing Atelier" says.
+
+## Step 1: the hooks
+
+Done on 2026-12-13, with unit tests only. The rules of step 2 are not written yet, so no agent is told to use the mode.
+
+- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
+- The hash is of the file's bytes: any change after the hook showed it cancels the request.
+- The request goes to the user as `systemMessage` and to the agent as `additionalContext`. The yes, the line after compaction and the cancel go the same way.
+- With no limit from the user, the request says "12 hours after your yes", and the expiry counts from the yes. Times are shown in the machine's time zone, with its offset, so a wrong offset is visible before the yes.
+- Expiry is checked by the `reset` hook and by the agent. `reset` shows the line again only after compaction; after `/clear` it deletes the session's files.
+- Cursor gets only the `edit` rule: it denies writes to `.state/unattended/` other than `pending.json` and allows deletes. With no hook to show the request or read the yes, Cursor has no unattended mode.
+- From Claude Code's hooks documentation, read on 2026-12-13: `UserPromptSubmit` gets `session_id` and `prompt`, and `additionalContext` reaches the agent as a system reminder that starts with the hook's name. It does not say whether `systemMessage` is shown for `PostToolUse` and `UserPromptSubmit`, nor whether `/clear` gives a new session id. These stay in "To be verified".
