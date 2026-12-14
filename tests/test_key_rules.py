@@ -104,8 +104,9 @@ KEY_PHRASES = {
     "skills/atelier-test/SKILL.md": [
         "Do not change, disable or delete a test just to make it pass",
         "Do not keep rerunning it until it passes",
-        "but only on the device that the active file names in `device`",
-        "On another device, or when the file names none, the feature is blocked",
+        "but only on the emulator named in `device` in the hook's line",
+        "`adb -s <serial> emu avd name` must print exactly that name",
+        "Otherwise, or when the line names no device, the feature is blocked",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
