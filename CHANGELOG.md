@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- Each session now starts by asking whether it is automatic or supervised. Supervised works as before. Automatic works alone on its task branch and PR: it commits, amends or reorders commits that were not pushed yet, pushes, opens the PR, updates its text and starts one `babysit` run on it, without asking. Both modes still never force push, ask before installing software or releasing, and keep real data out of commits. The hooks do not change: when one asks and nobody answers, the action waits and the report lists it. See ADR 0010.
+
 ## 0.6.0 - 2026-12-13
 
 - `atelier-finish-feature` now pushes the task branch and opens its PR without asking, once the tests pass and the review is done. The hook lets only a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch go out without asking, and `gh pr create`. Any other push still asks, and so does a dry run. It still asks when a test failed and you chose to go on, and before it changes the text of an open PR. See ADR 0009.

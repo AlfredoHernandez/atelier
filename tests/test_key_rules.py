@@ -23,6 +23,13 @@ KEY_PHRASES = {
         "change Atelier there, as a project, not in the root",
         "read code first with `codegraph_explore`",
         "Run `codegraph init` only if the user asks",
+        "ask the user whether this session is automatic or supervised",
+        "If nobody can answer, the session is supervised",
+        "only on this session's task branch and its PR",
+        "commits that were not pushed yet",
+        "Both modes never force push",
+        "The mode does not change what the hooks do",
+        "When a hook asks and nobody answers, the action does not run",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -45,6 +52,7 @@ KEY_PHRASES = {
         "Do not merge the PR",
         "under `## Unreleased` in `CHANGELOG.md`",
         "ask whether to start the `babysit` role for this PR",
+        "In an automatic session, start one run of the `babysit` role for the PR you opened, without asking",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
@@ -117,7 +125,7 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 12_800
+MAX_AGENTS_BYTES = 14_336
 MAX_AGENTS_LINES = 120
 MAX_SKILL_DESCRIPTION_BYTES = 2_560
 MAX_AGENT_DESCRIPTION_BYTES = 5_120

@@ -4,7 +4,7 @@ Personal workspace for iOS and Android apps.
 
 ## Working rules
 
-These are Atelier's defaults. The main agent only: once per session, before your first answer, run `./scripts/update.sh --status` from the Atelier root. If it prints a line, show it to the user once. Update only if they ask. Before working, read these files if they exist and are not in your context:
+These are Atelier's defaults. The main agent only: once per session, before your first answer, run `./scripts/update.sh --status` from the Atelier root. If it prints a line, show it to the user once. Update only if they ask. Then ask the user whether this session is automatic or supervised, as "Session mode" says. Before working, read these files if they exist and are not in your context:
 
 - `config/rules.local.md`: what this user changes or adds.
 - `~/.claude/CLAUDE.md`: the user's global rules.
@@ -23,9 +23,15 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 - Work on a task branch, never on the default branch. If you are on it, create a branch before the first commit. Use worktrees only if the user asks.
 - When a logical change is complete, commit it without asking: one logical change per commit. Stage files by path, never `git add -A`. This is for the main agent: an agent called by another one commits only if its role allows it.
-- Never push, amend or rewrite commits without permission, except that `atelier-finish-feature` pushes the task branch and opens its PR. A permission covers only what the user approved, not the next time.
-- `babysit` is the exception: it runs only when the user asks for it. That request lets it commit, push, merge, rerun CI, resolve the threads it fixed and delete merged local branches, in that run. A `/loop` or scheduled task that the user sets up covers each of its runs until they stop it. Never start it on your own. When an open PR has failing checks, review comments or conflicts, suggest it.
+- Never push, amend or rewrite commits without permission, except that `atelier-finish-feature` pushes the task branch and opens its PR, and what an automatic session allows. A permission covers only what the user approved, not the next time.
+- `babysit` is the exception: it runs only when the user asks for it. That request lets it commit, push, merge, rerun CI, resolve the threads it fixed and delete merged local branches, in that run. A `/loop` or scheduled task that the user sets up covers each of its runs until they stop it. Never start it on your own, except as "Session mode" says. When an open PR has failing checks, review comments or conflicts, suggest it.
 - No attribution text in commits or PRs, such as `Co-Authored-By`. The line with Atelier's version that `atelier-finish-feature` adds at the end of a PR is not attribution: keep it.
+
+### Session mode
+
+Ask once, with the update line. Supervised: the rules above apply as written. Automatic: the session works alone, so do these without asking, only on this session's task branch and its PR: commit; amend, reorder, squash or split commits that were not pushed yet; push and open the PR; change the PR's text; start one run of `babysit` on it. Skip the question if the user already said the mode. If nobody can answer, the session is supervised. The answer is a chat answer, so it beats rules files, and it lasts until the user changes it. Keep it in the conversation, and pass it to the agents you call.
+
+Both modes never force push, ask before they install software or release, keep real user data and secrets out of commits, and do not delete changes that this task did not make. The mode does not change what the hooks do, nor the tool's own permission settings. When a hook asks and nobody answers, the action does not run: do not look for another way, go on with work that does not need it, and list what waited in your report.
 
 ### Code
 

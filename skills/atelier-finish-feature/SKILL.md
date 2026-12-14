@@ -96,7 +96,7 @@ First look for an open PR of this branch:
 
 Push the task branch and open its PR without asking: the request for the change covers it, once the tests of step 3 pass and the review of step 4 is done. Ask first if a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR. Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. Your tool's own permission settings may still ask. If the user, in the chat, a project's `AGENTS.md` or their own rules, asks to see the PR first or not to push, follow that and ask.
 
-If there is already a PR, push the new commits to it without asking. Show its current title and body, and the new text as a proposal, and ask whether to change them: the push does not cover that change.
+If there is already a PR, push the new commits to it without asking. Show its current title and body, and the new text as a proposal, and ask whether to change them: the push does not cover that change. In an automatic session, change them without asking and show both texts in the report.
 
 Then push, never with force:
 
@@ -132,7 +132,7 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 
 Give this report after the push. If you stopped to ask about the push, give it before the question. If `CI` is `none`, say that the tests ran only on this machine.
 
-Do not merge the PR. Do not start the `babysit` role on your own. After the push, end the report with a question instead:
+Do not merge the PR. In an automatic session, start one run of the `babysit` role for the PR you opened, without asking, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. Tell it that the session is automatic. A hook may still ask before its push: if nobody answers, that push does not run, and its report says so. In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
 
 - When you opened the PR, ask whether to start the `babysit` role for this PR. Say that one run fixes failing checks, review comments and conflicts. Say that it merges the PR when its checks pass and no review asks for changes, also with no approval. Say that `/loop` or a scheduled task repeats it.
 - When you pushed to an open PR, check it:
@@ -145,7 +145,7 @@ Do not merge the PR. Do not start the `babysit` role on your own. After the push
   If a check failed, a review thread is not resolved, a review asks for changes or `mergeable` is `CONFLICTING`, ask the same question. If checks still run or `mergeable` is `UNKNOWN`, say so: GitHub has not finished.
 - Do not ask when a `/loop` or scheduled task that you know of in this session already runs `babysit` on this PR.
 
-Only the user's answer in the chat starts it. To start it, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks.
+Only the user's answer in the chat, or an automatic session, starts it. To start it, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks.
 
 ## After the merge
 
