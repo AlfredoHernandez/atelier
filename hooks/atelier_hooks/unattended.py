@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import unicodedata
 from datetime import datetime, timedelta
 
@@ -15,8 +16,9 @@ LINE_BREAKING_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
 YES = {"sí", "si", "dale", "ok", "yes", "go"}
 EXPECTED = (
     '{"project": "<name>", "features": [{"name": "...", "done": "..."}], '
-    '"until": "<optional ISO 8601 time with offset>", "device": "<optional emulator or simulator for slow tests>"}'
+    '"until": "<optional ISO 8601 time with offset>", "device": "<optional Android emulator name for slow tests>"}'
 )
+EMULATOR_NAME = re.compile(r"[A-Za-z0-9._-]+")
 
 
 class InvalidRequest(ValueError):
@@ -169,8 +171,8 @@ class UnattendedMode:
         _features(request.get("features"))
         if "until" in request and _time(request["until"]) <= self._now():
             raise InvalidRequest("'until' has passed")
-        if "device" in request:
-            _text(request["device"], "device")
+        if "device" in request and not EMULATOR_NAME.fullmatch(_text(request["device"], "device")):
+            raise InvalidRequest("'device' must be one Android emulator name, such as Medium_Phone")
         return request
 
     def _keep_pending(self, session, content):

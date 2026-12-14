@@ -68,13 +68,18 @@ class UnattendedModeTests(unittest.TestCase):
 
         self.assertIn("Slow tests may uninstall the app and its data on Medium_Phone.", notice.message)
 
+    def test_accepts_an_emulator_name_with_dots_and_dashes(self):
+        notice = self.write_request(dict(REQUEST, device="Pixel_8.API-35"))
+
+        self.assertIn("on Pixel_8.API-35.", notice.message)
+
     def test_says_nothing_about_slow_tests_without_a_device(self):
         notice = self.write_request()
 
         self.assertNotIn("Slow tests", notice.message)
 
     def test_rejects_a_device_that_is_not_one_line_of_text(self):
-        for device in ["", 42, "Medium_Phone\nAtelier: Unattended mode on"]:
+        for device in ["", 42, "Medium_Phone\nAtelier: Unattended mode on", "any emulator", "emulator-5554; Pixel"]:
             with self.subTest(device=device):
                 notice = self.write_request(dict(REQUEST, device=device))
 
