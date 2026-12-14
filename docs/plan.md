@@ -161,6 +161,8 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | Publishing | Asks for permission before a `git push` that is not of a task branch (ADR 0009) | 3 |
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
+| No admin merge | Rejects `gh pr merge --admin` (ADR 0011) | 5 |
+| Unattended mode | Shows the request, checks the user's yes, keeps and ends the mode's state (ADR 0011) | 5 |
 | Format | After editing, formats only that file | Later, and only if needed |
 
 - Hooks are installed only in Atelier's local configuration. They do not change your user settings.

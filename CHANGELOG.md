@@ -5,6 +5,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - Each session now asks whether it is automatic or supervised, and works as supervised until you answer. Supervised works as before. Automatic works alone on its task branch and PR: it commits, amends or reorders its commits that were not pushed yet, pushes, opens the PR, updates its text and starts one `babysit` run on it that does not merge, without asking. Both modes still never force push, merge only when you ask, ask before installing software or releasing, and keep real data out of commits. The hooks do not change: when one asks, the action waits; if nobody answers, it does not run and the report lists it. See ADR 0010.
+- A hook now rejects `gh pr merge --admin`, which bypasses branch protection.
+- First part of unattended mode (ADR 0011), in Claude Code only: hooks that show you a request to work on a list of features, turn the mode on only after your short yes in the next message, show it again after compaction and end it with the session. No rule tells the agent to use it yet. Run `./setup.sh` in a new copy, or add the new hooks from `config/hooks/claude-settings.template.json` to your `.claude/settings.json`; `doctor.sh` warns when they are missing.
 
 ## 0.6.0 - 2026-12-13
 

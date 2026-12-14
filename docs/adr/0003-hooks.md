@@ -16,6 +16,10 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
+| No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
+| Unattended mode state: writing in `.state/unattended/` other than `pending.json`, as ADR 0011 says | `deny` |
+
+ADR 0011 also adds hooks that answer nothing to allow or deny: after the write of `pending.json`, on the user's message and at the end of the session. Only Claude Code has them.
 
 - The publishing hook was added on 2026-11-26. Since ADR 0009, a task branch and its PR go out without asking; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen. An automatic session ([ADR 0010](0010-session-mode.md)) does not change this.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
@@ -39,7 +43,7 @@ A hook filters common mistakes. It is not a security barrier.
 
 - `git add .` and `git commit -a` are not checked. The plan only asks for `add -A`.
 - Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
-- Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` or comments.
+- Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` without `--admin`, or comments.
 - Some commands that publish nothing also ask, such as `git push --help` and, since ADR 0009, `git push --dry-run`: `-n` can be the value of another option, as in `-o -n`.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook. In a trial on 2026-11-30, a Claude Code session wrote its Kotlin code with commands, so this hook did not check those edits. `AGENTS.md` now asks for the file tools to write and change files, which is only an instruction. It lets commands move, delete and restore files, and the hook does not check those either.
 - Not checked: git aliases, git inside a script, `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
