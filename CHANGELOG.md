@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- An automatic session no longer stops to ask. Any other question that a rule or skill would ask you, such as a review finding that needs a choice or whether to review again, it now answers itself, and its report lists each decision and why. It always starts a `babysit` run on its PR, also when it finds failing checks, review comments or conflicts on it, and never asks whether to. You can say the mode in any wording, such as "unsupervised" or "no supervisado". The limits stay: it never force pushes or merges, and it asks before installing software or releasing. Unattended mode does not change: what would ask still blocks the feature. See ADR 0010.
+
 ## 0.7.0 - 2026-12-14
 
 - Each session now asks whether it is automatic or supervised, and works as supervised until you answer. Supervised works as before. Automatic works alone on its task branch and PR: it commits, amends or reorders its commits that were not pushed yet, pushes, opens the PR, updates its text and starts one `babysit` run on it that does not merge, without asking. Both modes still never force push, merge only when you ask, ask before installing software or releasing, and keep real data out of commits. The hooks do not change: when one asks, the action waits; if nobody answers, it does not run and the report lists it. See ADR 0010.
