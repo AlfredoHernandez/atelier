@@ -4,7 +4,11 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- An automatic session now gets its PR merged. Before, its `babysit` run never merged and started while CI was still running, so you merged each PR by hand. Now the session waits for the PR's checks to finish, then starts `babysit`, which merges the PR when its checks pass and no review asks for changes. If a run pushes fixes, the session waits and runs it again, up to three times. It never merges a release PR, and unattended mode does not change. See ADR 0010.
+## 0.7.2 - 2026-12-14
+
+- An automatic session now gets its PR merged. Before, its `babysit` run never merged and started while CI was still running, so you merged each PR by hand. Now the session waits for the PR's checks to finish, then starts `babysit`, which merges the PR when its checks pass and no review asks for changes. If a run pushes fixes or reruns a flaky check, the session waits and runs it again, up to three times per push. It never merges a release PR. See ADR 0010.
+- Checks that GitHub has not reported yet count as pending, not as "no CI": the session keeps waiting, for up to 60 minutes, unless the project's `CI` is `none`.
+- Supervised sessions still merge only when you ask. Unattended mode still never merges through `babysit`.
 
 ## 0.7.1 - 2026-12-14
 
