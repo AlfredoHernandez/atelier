@@ -182,3 +182,15 @@ Run on 2026-12-14 on a public Android app with CI and a protected default branch
 - The cause: `atelier-test` asks before a slow test run when the app is installed on the device, even if the agent installed it. A run that failed halfway left the app installed, so every later feature would ask. Two review findings that offered "keep it as it is" also counted as choices for the user.
 - Fixed after the trial: the request may name one Android emulator in `device` for slow tests, which the hook shows and the yes covers; and a minor review finding that can stay as it is no longer blocks, while a bug or a major finding still does. Both are in the sections above.
 - Still to verify: a full run that merges, and whether the user sees `systemMessage`.
+
+## Step 4: the second trial
+
+Run on 2026-12-14 on the same app, after the fixes of step 3. The queue held the first trial's two drafts, in order, with `device` naming one emulator.
+
+- Both features merged, each after its slow tests, its fast tests and CI passed. None was blocked. Every merge met "Merge", with no `--admin` and no force push.
+- `device` worked: before each slow test run, the emulator reported the name from the line, and the user's yes covered four runs that uninstalled the app. The agent booted the emulator and shut it down at the end.
+- Minor review questions with "keep it as it is" went to the PR descriptions and the report, and did not block.
+- In Claude Code, waiting for CI in the background through `babysit` worked without polling by hand.
+- Two rules still conflicted. The second PR was behind the default branch, with a conflict from the first feature: `atelier-finish-feature` asks before such a merge. After the merge, a slow test of the queue failed, because the first feature's filter hid the text it typed: `atelier-test` asks before a test changes. The agent did both and listed them. Both are now in "The queue": the confirmed queue covers that merge, and a test of the queue may change only its data, when it still checks the same behavior.
+- Broken once, with no rule change: the agent wrote one commit message itself, without the `git-commit-messages` role.
+- Still to verify: the items in "To be verified" for Cursor, and whether the user sees `systemMessage` on screen. The status stays "proposed" until then.
