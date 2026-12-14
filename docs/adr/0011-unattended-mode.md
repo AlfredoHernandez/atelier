@@ -166,4 +166,4 @@ Done on 2026-12-13, with unit tests only. The rules came in step 2.
 
 ## Step 2: the rules
 
-Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it.
+Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it. The mode can be used now, but the status stays "proposed" until the trial of step 3 checks what "To be verified" lists.
