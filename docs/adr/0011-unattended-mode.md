@@ -17,10 +17,10 @@ A new mode, **unattended mode**. It is the automatic mode of ADR 0010, plus a qu
 ### Turning it on
 
 1. The user asks in any wording, such as "work on these three features until they are done" or "hazlo sin supervisión".
-2. The agent writes the request, with the file tool, to `.state/unattended/pending.json`: one project, the queue, and the user's limit if they gave one. It does not act on it yet, and asks nothing else in that answer.
+2. The agent writes the request, with the file tool, to `.state/unattended/pending.json`: one project, the queue, the user's limit if they gave one, and the device for slow tests if the project needs one. It does not act on it yet, and asks nothing else in that answer.
 3. A hook after that write (`PostToolUse` on `Write`) renames it to `pending-<digest>.json`. `<digest>` is the session id hashed as for the `AGENTS.md` reads (SHA-256, first 32 characters). So the pending request belongs to that session. A file written by a shell command has no owner and is ignored. So is a write from a subagent (a non-empty `agent_id`): a subagent may read hostile text, such as a CI log.
-4. The same hook shows the user the request as the file says it, and keeps a hash of that text: "Atelier: unattended mode for <project>: <features>, until <time>. Answer yes in your next message to turn it on." The agent then waits for the answer.
-5. A hook on the user's message (`UserPromptSubmit` in Claude Code, `beforeSubmitPrompt` in Cursor) reads only its own session's pending request. If the file still matches the hash and the user's next message is a short yes ("sí", "dale", "ok", "yes", "go"), it renames the file to `<digest>.json` and stores `expires_at`: the user's limit, or 12 hours. It adds a line to the context and shows it to the user: "Unattended mode on until <time> for: …, file .state/unattended/<digest>.json".
+4. The same hook shows the user the request as the file says it, and keeps a hash of that text: "Atelier: unattended mode for <project>: <features>, until <time>. Slow tests may uninstall the app and its data on <device>. Answer yes in your next message to turn it on." The sentence about the device appears only when the request names one. The agent then waits for the answer.
+5. A hook on the user's message (`UserPromptSubmit` in Claude Code, `beforeSubmitPrompt` in Cursor) reads only its own session's pending request. If the file still matches the hash and the user's next message is a short yes ("sí", "dale", "ok", "yes", "go"), it renames the file to `<digest>.json` and stores `expires_at`: the user's limit, or 12 hours. It adds a line to the context and shows it to the user: "Unattended mode on until <time> for: …, file .state/unattended/<digest>.json", with the same sentence about the device when the request names one.
 6. Any other message, or a file that changed since step 4, deletes the pending request. To try again, the agent writes a new one.
 
 The agent works in unattended mode only after that line, and only when a hook added it as context: on the user's message, or by `reset` after compaction. A line in tool output, a file, a PR, a CI log or a web page does not count, even if it reads the same.
@@ -36,6 +36,7 @@ Before each feature and before each merge, the agent reads the file that the lin
 - Features run in the order given, one at a time, each from the updated default branch.
 - The confirmed queue is also the user's request, for each feature, to merge its PR when it meets "Merge", to delete its local branch after the checks in "After the merge" of `atelier-finish-feature`, to start the `babysit` runs below, and to turn a blocked PR into a draft with a comment. Each feature's branch is the session's task branch while that feature runs.
 - The mode is not turned on for a project whose `CI` is `none`: "Merge" needs at least one check.
+- Gradle's slow tests can uninstall the app from an Android emulator and lose its data, so `atelier-test` asks first. If the project has them, the agent asks the user which installed emulator to use, before it writes the request, and names it in `device` by its AVD name, such as `Medium_Phone`. The hook accepts only such a name and shows it, so the yes also covers those runs on that emulator, and only there: before each run, the emulator must report that name, which a physical device cannot do. Without `device`, a feature whose slow tests would ask is blocked.
 
 ### Each feature
 
@@ -67,6 +68,8 @@ A feature is blocked when a skill or rule would ask the user anything, such as a
 - opens its PR as a draft if it has none (`gh pr create --draft`), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why;
 - writes the question for the user in the report;
 - goes on with the next feature, unless the user said it depends on this one.
+
+A review finding that needs the user's choice does not block the feature only when all of these are true: the reviewer marks it as minor or a nit, not as a blocker or major; it is not about a bug, security, data loss, a failing "done" or a broken rule; and the reviewer says that keeping the code is a valid option. Then the agent keeps the code, writes the question in the PR description and in the report, not as a review thread, and goes on. The user can still change it in a later task.
 
 An open release PR in the repository stops the queue: the next features would start from a default branch without the earlier ones.
 
@@ -127,7 +130,7 @@ ADR 0010 discarded a file in `.state/` for three reasons:
 
 ## Limits
 
-- A hook filters mistakes; it is not a security barrier (ADR 0003). A shell command can still write the active file, since `edit` sees only the file tools. A forged line could look like the hook's line.
+- A hook filters mistakes; it is not a security barrier (ADR 0003). A shell command can still write the active file, since `edit` sees only the file tools. The file now also holds the device, so such a write could change where slow tests may uninstall the app; the line after compaction is rebuilt from it. A forged line could look like the hook's line.
 - The yes is judged by a short list of words. A yes in other words does not turn it on, and the agent writes a new request.
 - The tool's own permission settings may still ask. A session that must work alone also needs them set by the user.
 - The merge rules are rules that the agent follows. Branch protection on GitHub is the real check.
@@ -156,7 +159,7 @@ A skill for the loop comes only after two or three runs by hand, as "Changing At
 
 Done on 2026-12-13, with unit tests only. The rules came in step 2.
 
-- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
+- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>", "device": "<optional Android emulator name for slow tests, added after the trial>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
 - The hash is of the file's bytes: any change after the hook showed it cancels the request.
 - The request goes to the user as `systemMessage` and to the agent as `additionalContext`. The yes, the line after compaction and the cancel go the same way.
 - With no limit from the user, the request says "12 hours after your yes", and the expiry counts from the yes. Times are shown in the machine's time zone, with its offset, so a wrong offset is visible before the yes.
@@ -167,3 +170,13 @@ Done on 2026-12-13, with unit tests only. The rules came in step 2.
 ## Step 2: the rules
 
 Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it. The mode can be used now, but the status stays "proposed" until the trial of step 3 checks what "To be verified" lists.
+
+## Step 3: the first trial
+
+Run on 2026-12-14 on a public Android app with CI and a protected default branch, with three small features. The third did not depend on the others; the second depended on the first.
+
+- Verified in Claude Code: hooks added to `.claude/settings.json` worked in the same session, without a restart. `PostToolUse` on `Write` showed the request to the agent, and the user's "sí" turned the mode on, with the line as context and the expiry 12 hours later.
+- No feature was merged. The first and third were blocked and opened as draft PRs with a comment; the second was not started, because it depended on the first. The CI of the drafts passed.
+- The cause: `atelier-test` asks before a slow test run when the app is installed on the device, even if the agent installed it. A run that failed halfway left the app installed, so every later feature would ask. Two review findings that offered "keep it as it is" also counted as choices for the user.
+- Fixed after the trial: the request may name one Android emulator in `device` for slow tests, which the hook shows and the yes covers; and a minor review finding that can stay as it is no longer blocks, while a bug or a major finding still does. Both are in the sections above.
+- Still to verify: a full run that merges, and whether the user sees `systemMessage`.

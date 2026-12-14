@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import unicodedata
 from datetime import datetime, timedelta
 
@@ -13,7 +14,11 @@ DEFAULT_LIMIT = timedelta(hours=12)
 MAX_TEXT = 500
 LINE_BREAKING_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
 YES = {"sí", "si", "dale", "ok", "yes", "go"}
-EXPECTED = '{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with offset>"}'
+EXPECTED = (
+    '{"project": "<name>", "features": [{"name": "...", "done": "..."}], '
+    '"until": "<optional ISO 8601 time with offset>", "device": "<optional Android emulator name for slow tests>"}'
+)
+EMULATOR_NAME = re.compile(r"[A-Za-z0-9._-]+")
 
 
 class InvalidRequest(ValueError):
@@ -69,6 +74,12 @@ def _remove(*paths):
             os.remove(path)
         except FileNotFoundError:
             pass
+
+
+def _device_note(request):
+    if "device" not in request:
+        return ""
+    return " Slow tests may uninstall the app and its data on {}.".format(request["device"])
 
 
 def _ignores_case(path):
@@ -160,6 +171,8 @@ class UnattendedMode:
         _features(request.get("features"))
         if "until" in request and _time(request["until"]) <= self._now():
             raise InvalidRequest("'until' has passed")
+        if "device" in request and not EMULATOR_NAME.fullmatch(_text(request["device"], "device")):
+            raise InvalidRequest("'device' must be one Android emulator name, such as Medium_Phone")
         return request
 
     def _keep_pending(self, session, content):
@@ -170,6 +183,8 @@ class UnattendedMode:
     def _turn_on(self, session, request):
         expiry = _time(request["until"]) if "until" in request else self._now() + DEFAULT_LIMIT
         active = {"project": request["project"], "features": request["features"], "expires_at": expiry.isoformat()}
+        if "device" in request:
+            active["device"] = request["device"]
         with open(self._active(session), "w") as target:
             json.dump(active, target)
         return self._line(session, active)
@@ -177,15 +192,16 @@ class UnattendedMode:
     def _request_message(self, request):
         limit = self._shown(_time(request["until"])) if "until" in request else "12 hours after your yes"
         features = "; ".join("{} (done: {})".format(feature["name"], feature["done"]) for feature in request["features"])
-        return "Atelier: unattended mode for {}: {}, until {}. Answer yes in your next message to turn it on.".format(
-            request["project"], features, limit
+        return "Atelier: unattended mode for {}: {}, until {}.{} Answer yes in your next message to turn it on.".format(
+            request["project"], features, limit, _device_note(request)
         )
 
     def _line(self, session, active):
-        return "Atelier: Unattended mode on until {} for {}: {}. File {}.".format(
+        return "Atelier: Unattended mode on until {} for {}: {}.{} File {}.".format(
             self._shown(_time(active["expires_at"])),
             active["project"],
             ", ".join(feature["name"] for feature in active["features"]),
+            _device_note(active),
             os.path.join(FOLDER, os.path.basename(self._active(session))),
         )
 
