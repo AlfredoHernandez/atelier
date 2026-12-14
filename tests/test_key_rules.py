@@ -35,7 +35,7 @@ KEY_PHRASES = {
         "The mode does not change what the hooks do",
         "When a hook asks, the action waits for an answer; if nobody answers, it does not run",
         'Never start it on your own, except as "Session mode" says',
-        "unless the session is automatic",
+        "Not if the user says in the chat not to commit or to ask first. Not if a project or the user's own rules say so, unless the session is automatic",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
