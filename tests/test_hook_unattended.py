@@ -114,6 +114,7 @@ class UnattendedModeTests(unittest.TestCase):
 
                 line = "Unattended mode on until 2026-12-14T21:00+00:00 for demo: Show the report date, Sort by name"
                 self.assertIn(line, notice.context)
+                self.assertTrue(notice.context.startswith("Atelier: Unattended mode on until "))
                 self.assertIn(".state/unattended/{}.json".format(self.digest), notice.context)
                 self.assertEqual(notice.message, notice.context)
                 active = json.loads(self.active_file().read_text())
