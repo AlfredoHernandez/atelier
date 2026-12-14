@@ -36,7 +36,7 @@ Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the
    `<base-id>` is an `applicationId` without suffixes. Run the check for the one of each application module and flavor that the command tests. The app is installed if a line starts with `package:<base-id>`: this also finds IDs with a suffix, such as `.debug`.
 2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
 
-In unattended mode, the main agent does not ask when step 2 would: the user's yes to the request already covers these runs, but only on the emulator named in `device` in the hook's line. Before each such run, `adb -s <serial> emu avd name` must print exactly that name; a physical device cannot. Otherwise, or when the line names no device, the feature is blocked.
+In unattended mode, the main agent does not ask when step 2 would: the user's yes to the request already covers these runs, but only on the emulator that the hook's line names after "Slow tests may uninstall the app and its data on". Before each such run, the first line of `adb -s <serial> emu avd name` must be exactly that name; a physical device cannot print one. Otherwise, or when the line names no device, the feature is blocked.
 
 An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user, or in unattended mode follows the paragraph above, and runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
