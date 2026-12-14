@@ -94,7 +94,7 @@ First look for an open PR of this branch:
 (cd <path> && gh pr list --head <branch> --state open --json number,url,title,body)
 ```
 
-Push the task branch and open its PR without asking: the request for the change covers it, once the tests of step 3 pass and the review of step 4 is done. Ask first if a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR. Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. Your tool's own permission settings may still ask. If the user, in the chat, a project's `AGENTS.md` or their own rules, asks to see the PR first or not to push, follow that and ask.
+Push the task branch and open its PR without asking: the request for the change covers it, once the tests of step 3 pass and the review of step 4 is done. Ask first if a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR. Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. Your tool's own permission settings may still ask. If the user, in the chat, a project's `AGENTS.md` or their own rules, asks to see the PR first or not to push, follow that and ask. In an automatic session, only the chat counts here, as "Session mode" in Atelier's `AGENTS.md` says.
 
 If there is already a PR, push the new commits to it without asking. Show its current title and body, and the new text as a proposal, and ask whether to change them: the push does not cover that change. In an automatic session, change them without asking and show both texts in the report.
 
@@ -108,7 +108,7 @@ If the push is rejected, stop and say so.
 
 Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title or body, backticks or `$` would run as commands.
 
-If there is already a PR and the user agreed to change its text:
+If there is already a PR and the user agreed to change its text, or the session is automatic:
 
 ```bash
 (cd <path> && gh pr edit <number> --title "$(cat <title-file>)" --body-file <body-file>)
@@ -132,7 +132,11 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 
 Give this report after the push. If you stopped to ask about the push, give it before the question. If `CI` is `none`, say that the tests ran only on this machine.
 
-Do not merge the PR. In an automatic session, start one run of the `babysit` role for the PR you opened, without asking, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. Tell it that the session is automatic. A hook may still ask before its push: if nobody answers, that push does not run, and its report says so. In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
+Do not merge the PR. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
+
+In an automatic session, start one run of the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. This run must not merge the PR: tell it so, and that merging still needs the user. Tell it to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run. Put what it did and what waited in the report.
+
+In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
 
 - When you opened the PR, ask whether to start the `babysit` role for this PR. Say that one run fixes failing checks, review comments and conflicts. Say that it merges the PR when its checks pass and no review asks for changes, also with no approval. Say that `/loop` or a scheduled task repeats it.
 - When you pushed to an open PR, check it:

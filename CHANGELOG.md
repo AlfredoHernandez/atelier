@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- Each session now starts by asking whether it is automatic or supervised. Supervised works as before. Automatic works alone on its task branch and PR: it commits, amends or reorders commits that were not pushed yet, pushes, opens the PR, updates its text and starts one `babysit` run on it, without asking. Both modes still never force push, ask before installing software or releasing, and keep real data out of commits. The hooks do not change: when one asks and nobody answers, the action waits and the report lists it. See ADR 0010.
+- Each session now asks whether it is automatic or supervised, and works as supervised until you answer. Supervised works as before. Automatic works alone on its task branch and PR: it commits, amends or reorders its commits that were not pushed yet, pushes, opens the PR, updates its text and starts one `babysit` run on it that does not merge, without asking. Both modes still never force push, merge only when you ask, ask before installing software or releasing, and keep real data out of commits. The hooks do not change: when one asks, the action waits; if nobody answers, it does not run and the report lists it. See ADR 0010.
 
 ## 0.6.0 - 2026-12-13
 

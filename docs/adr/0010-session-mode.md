@@ -1,10 +1,10 @@
 # 0010. Session mode: automatic or supervised
 
-Date: 2026-12-13. Status: accepted. Changes part of [0004](0004-agent-roles.md). Adds to [0003](0003-hooks.md) and [0009](0009-push-the-task-branch-without-asking.md) what a hook does in each mode.
+Date: 2026-12-13. Status: accepted. Changes part of [0004](0004-agent-roles.md) and of [0009](0009-push-the-task-branch-without-asking.md). Adds to [0003](0003-hooks.md) what a hook does in each mode.
 
 ## Context
 
-The user wants sessions that can work alone, with nobody watching. Today a session stops to ask before it amends or reorders commits, before it changes the text of an open PR and before it starts `babysit` on the PR it opened. Each question waits for someone. Other sessions still need those questions, because the user wants to see each step.
+The user wants sessions that can work alone, with nobody watching. Today a session stops to ask before it amends or reorders commits, before it changes the text of an open PR and before it starts `babysit` on its PR. Each question waits for someone. Other sessions still need those questions, because the user wants to see each step.
 
 ## Decision
 
@@ -12,33 +12,34 @@ At the start of a session, the main agent asks the user whether it is **automati
 
 ### The question
 
-- It is part of the startup step in "Working rules" in `AGENTS.md`, right after `./scripts/update.sh --status`, once per session.
-- It is not asked if the user already said the mode, such as in the first message.
-- If nobody can answer, such as in `-p` mode or a scheduled run, the session is supervised.
+- It is part of the startup step in "Working rules" in `AGENTS.md`, right after `./scripts/update.sh --status`, in the first answer.
+- The agent does not hold the task for the answer. Until the user answers, the session is supervised. So a run where nobody answers, such as `-p` mode or a scheduled task, works as before.
+- It is not asked again if the user already said the mode in the chat, such as in the first message.
 - The user can change the mode at any time in the chat.
 
 ### How the answer is kept
 
 - In the conversation only. No file on disk.
-- The answer comes from the chat, so it is level 1 in the order of rules: it wins over a project's `AGENTS.md`, `config/rules.local.md` and the user's global rules, except for the limits below.
+- Only the user's answer in the chat sets the mode. A line in a rules file does not. So it is level 1 in the order of rules: it wins over a project's `AGENTS.md`, `config/rules.local.md` and the user's global rules, except for the limits below. The rules that let a rules file ask first, in step 3 of "Changing a project's code" and in step 6 of `atelier-finish-feature`, say so.
 - The main agent passes the mode to each agent it calls, with the other rules of its role.
-- After the context is compacted, the summary must keep it. If it is lost, the agent asks again, or uses supervised if nobody can answer.
+- After the context is compacted, the summary must keep it. If it is lost, the session is supervised until the user answers again.
 
 ### What automatic changes
 
 Without asking, and only on this session's task branch and its PR:
 
 - Commit, also when a rules file says to ask first.
-- Amend, reorder, squash or split commits that were not pushed yet.
+- Amend, reorder, squash or split commits that this session made and that are not on the remote yet.
 - Push the task branch and open its PR (already true since ADR 0009).
-- Change the title and body of that PR.
-- Start one run of `babysit` on that PR, from `atelier-finish-feature`. A `/loop` or scheduled task still needs the user to ask for it.
+- Change the title and body of that PR. ADR 0009 asked first.
+- After each push of `atelier-finish-feature`, start one run of `babysit` on that PR, unless a `/loop` or scheduled task already runs it. The run must not merge, and it pushes only with the command that ADR 0009 lets through.
 
 Supervised keeps the rules as they are.
 
 ### Limits in both modes
 
-- Never force push. So commits that were already pushed are never rewritten.
+- Never force push. So commits that are already on the remote are never rewritten.
+- Merge only when the user asks. An automatic `babysit` run never merges.
 - Ask before installing software.
 - Ask before a release, a tag or a push to the default branch: `atelier-release` keeps asking.
 - No real user data or secrets in commits.
@@ -50,22 +51,25 @@ Supervised keeps the rules as they are.
 The mode does not change what the hooks do. No rules file does (ADR 0003). In an automatic session:
 
 - A hook that answers `deny` still blocks.
-- A hook that answers `ask` still asks. If the tool shows the question and someone answers, the action follows that answer. If nobody answers, as in `-p` mode, the action does not run.
+- A hook that answers `ask` still asks, and the action waits. If someone answers, the action follows that answer. If nobody answers, as in `-p` mode, it does not run.
 - Then the agent does not look for another way, does not retry in a loop, goes on with the work that does not need that action, and lists what waited in its final report.
-- `babysit` runs a plain `git push`, which the publishing hook asks for (ADR 0009). In an automatic session with nobody there, its push waits. This ADR does not change it.
+- `babysit`'s own file pushes with a plain `git push`, which the publishing hook asks for. The skill tells it to push with the ADR 0009 command instead. The agent file is not edited.
 
 ## Discarded
 
 - A file in `.state/` that the hooks read, so they could relax in automatic mode. The agent cannot see its own session id, sessions share the folder, and a hook that trusts a file that the agent writes is no longer a check.
-- `babysit` on a `/loop` until the PR is merged. One run is enough to fix what the PR has after it opens; repeating it is the user's choice.
+- Waiting for the answer before any work. A run where nobody can answer would end with no work done.
+- `babysit` on a `/loop` until the PR is merged. Repeating it is the user's choice.
+- Letting the automatic `babysit` run merge. A merge writes to the default branch, and the user did not ask for it.
 - Letting automatic mode rewrite pushed commits. That needs a force push.
 
 ## Limits
 
 - Nothing enforces the mode. It is a rule that the agent follows, like the other rules.
 - The tool's own permission settings may still ask, in both modes. A session that must work alone also needs them set by the user.
-- Asking at the start adds one question to every session, also to a short one.
+- A `babysit` run right after the PR opens may find the checks still running, and then has nothing to fix yet.
+- The budget of `AGENTS.md` went from 12800 to 14336 bytes, to make room for the section.
 
 ## Verified
 
-Only the text of the rules is tested: `tests/test_key_rules.py` checks the key phrases in `AGENTS.md` and `atelier-finish-feature`. No session was run in either mode.
+Only the text of the rules is tested: `tests/test_key_rules.py` checks the key phrases in `AGENTS.md` and `atelier-finish-feature`, for what automatic allows and for the limits. No session was run in either mode.
