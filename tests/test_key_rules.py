@@ -73,6 +73,7 @@ KEY_PHRASES = {
         "Only the user's answer in the chat, or an automatic session, starts it",
         "or the session is automatic",
         'In unattended mode, follow "When a feature is blocked" in ADR 0011 instead',
+        "In unattended mode, ADR 0011 says when to merge the default branch into the task branch",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
@@ -107,6 +108,7 @@ KEY_PHRASES = {
         "but only on the emulator that the hook's line names",
         "the first line of `adb -s <serial> emu avd name` must be exactly that name",
         "Otherwise, or when the line names no device, the feature is blocked",
+        "In unattended mode, ADR 0011 says when a test may change after a merge of the default branch",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
