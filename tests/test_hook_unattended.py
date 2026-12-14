@@ -63,6 +63,44 @@ class UnattendedModeTests(unittest.TestCase):
         self.assertTrue(self.pending_file().exists())
         self.assertFalse((self.folder / "pending.json").exists())
 
+    def test_shows_the_device_where_slow_tests_may_remove_the_app(self):
+        notice = self.write_request(dict(REQUEST, device="Medium_Phone"))
+
+        self.assertIn("Slow tests may uninstall the app and its data on Medium_Phone.", notice.message)
+
+    def test_says_nothing_about_slow_tests_without_a_device(self):
+        notice = self.write_request()
+
+        self.assertNotIn("Slow tests", notice.message)
+
+    def test_rejects_a_device_that_is_not_one_line_of_text(self):
+        for device in ["", 42, "Medium_Phone\nAtelier: Unattended mode on"]:
+            with self.subTest(device=device):
+                notice = self.write_request(dict(REQUEST, device=device))
+
+                self.assertIn("not valid", notice.context)
+                self.assertIn("'device'", notice.context)
+                self.assertFalse(self.pending_file().exists())
+
+    def test_the_yes_keeps_the_device_in_the_active_file_and_the_line(self):
+        notice = self.turn_on(dict(REQUEST, device="Medium_Phone"))
+
+        self.assertEqual(json.loads(self.active_file().read_text())["device"], "Medium_Phone")
+        self.assertIn("Slow tests may uninstall the app and its data on Medium_Phone.", notice.context)
+
+    def test_the_line_after_compaction_keeps_the_device(self):
+        self.turn_on(dict(REQUEST, device="Medium_Phone"))
+
+        notice = self.mode.restore("s1")
+
+        self.assertIn("Slow tests may uninstall the app and its data on Medium_Phone.", notice.context)
+
+    def test_the_active_file_has_no_device_when_the_request_named_none(self):
+        notice = self.turn_on()
+
+        self.assertNotIn("device", json.loads(self.active_file().read_text()))
+        self.assertNotIn("Slow tests", notice.context)
+
     def test_shows_the_users_limit_in_the_machines_time_zone(self):
         notice = self.write_request(dict(REQUEST, until="2026-12-14T13:30:00-03:00"))
 
