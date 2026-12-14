@@ -5,7 +5,7 @@ description: Takes a finished task of a project in the Atelier registry, or of A
 
 # Finish feature
 
-Take the task branch to a pull request. This skill never merges the PR and never force pushes.
+Take the task branch to a pull request. This skill never merges the PR itself and never force pushes.
 
 If a step fails or you cannot continue, stop and explain why. Do not skip a step in silence.
 
@@ -132,9 +132,17 @@ Say the PR URL, what ran and its result, who did the job of each role as "Roles"
 
 Give this report after the push. If you stopped to ask about the push, give it before the question. If `CI` is `none`, say that the tests ran only on this machine.
 
-Do not merge the PR. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
+Do not merge the PR yourself. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
 
-In an automatic session, start one run of the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. In an automatic session, do not ask whether to start it, and do not end the report with a question. This run must not merge the PR: tell it so, and that merging still needs the user. Tell it to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run. Put what it did and what waited in the report.
+In an automatic session, start the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. In an automatic session, do not ask whether to start it, and do not end the report with a question.
+
+- Before each run, wait for the PR's checks to finish, in the background, for up to 60 minutes: `(cd <path> && gh pr checks <number> --watch)`. A run that starts while they still run cannot merge. A non-zero exit after the checks finish only means that one failed: start the run. If `gh` reports no checks and the project's `CI` is not `none`, GitHub has not started them yet: try again within the same 60 minutes. Start at once only when `CI` is `none`. If the 60 minutes pass, start the run and tell it not to merge.
+- These runs may merge this PR when it is ready, as "Merge" in `babysit`'s own file says, and nothing else: tell each run so. No run merges a release PR.
+- If a run pushed fixes or reran a check, and the PR is still open, wait for the checks again and start another run. Start at most three runs per push of this skill. Then, if the PR is still open, say in the report why.
+- In unattended mode, start only the first run and tell it not to merge: ADR 0011 says when to start the others and when the PR is merged.
+- Tell each run to push only with `git -C <path> push -u origin <branch>:refs/heads/<branch>`, alone in its shell command, so that the publishing hook does not ask. A hook may still ask: the push then waits, and if nobody answers it does not run.
+
+Put what each run did, whether it merged the PR, and what waited in the report. When a run merged the PR, follow "After the merge" below.
 
 In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
 
@@ -153,10 +161,10 @@ Only the user's answer in the chat, or an automatic session, starts it. To start
 
 ## After the merge
 
-Only when the user says the PR was merged:
+Only when the user says the PR was merged, or when a `babysit` run of an automatic session merged it. If the run already deleted the local branch, skip steps 2 and 5:
 
 1. Check it: `(cd <path> && gh pr view <number> --json state,headRefOid)`. The state must be `MERGED`.
 2. Check that the local branch has no commits that the PR did not have: `git -C <path> rev-parse <branch>` must be `headRefOid`. If they differ, stop and show the commits.
 3. If there are uncommitted changes, show them and ask.
 4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
-5. Deleting the branch needs permission, unless the user or their rules already gave it. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
+5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run of an automatic session merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.

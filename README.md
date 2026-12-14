@@ -11,7 +11,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-build`: builds a project and fixes compile errors.
 - `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
 - `atelier-format`: formats only the changed files.
-- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it.
+- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it itself: in an automatic session, `babysit` merges it once it is ready.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
 - `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`.
@@ -27,7 +27,7 @@ Each project's commands come from its `AGENTS.md`.
 
 Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](#hooks) are checked by a program.
 
-At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as described here. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and starts one `babysit` run on the PR, which does not merge, without asking. Neither mode force pushes, merges without your request, installs software without asking or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](docs/adr/0010-session-mode.md).
+At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as described here. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software without asking or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](docs/adr/0010-session-mode.md).
 
 ## Getting started
 
