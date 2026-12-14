@@ -81,7 +81,7 @@ The log says how many tests ran. There may be one summary per test framework. Ch
 
 - Tell a compile error apart from a failing test. For the first, fix it as step 3 of the `atelier-build` skill says, but check it with the same test command: `Build` may not compile the tests.
 - Read the message and the test before changing code.
-- Do not change, disable or delete a test just to make it pass. If you think the test is wrong, explain why and ask.
+- Do not change, disable or delete a test just to make it pass. If you think the test is wrong, explain why and ask. In unattended mode, ADR 0011 says when a test may change after a merge of the default branch; otherwise the feature is blocked.
 - If a test sometimes passes and sometimes fails, say so. Do not keep rerunning it until it passes.
 
 Fix the code only if the user asked for the tests to pass or if the failure comes from your change. Otherwise, report it.
