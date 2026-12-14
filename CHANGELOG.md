@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- An automatic session now gets its PR merged. Before, its `babysit` run never merged and started while CI was still running, so you merged each PR by hand. Now the session waits for the PR's checks to finish, then starts `babysit`, which merges the PR when its checks pass and no review asks for changes. If a run pushes fixes, the session waits and runs it again, up to three times. It never merges a release PR, and unattended mode does not change. See ADR 0010.
+
 ## 0.7.1 - 2026-12-14
 
 - In an automatic session, the agent now answers by itself the questions about how to do its task. Examples are a review finding that needs a choice, or whether to review once more. Its report lists each decision and why. It still asks when the task itself is unclear. See ADR 0010.

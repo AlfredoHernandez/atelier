@@ -33,7 +33,7 @@ Without asking, and only on this session's task branch and its PR:
 - Amend, reorder, squash or split commits that this session made and that are not on the remote yet.
 - Push the task branch and open its PR (already true since ADR 0009).
 - Change the title and body of that PR. ADR 0009 asked first.
-- After each push of `atelier-finish-feature`, start one run of `babysit` on that PR, unless a `/loop` or scheduled task already runs it. The run must not merge, and it pushes only with the command that ADR 0009 lets through. The agent never asks whether to start it. When this session's open PR has failing checks, review comments or conflicts, it starts a run instead of suggesting one.
+- After each push of `atelier-finish-feature`, start `babysit` on that PR, unless a `/loop` or scheduled task already runs it. Before each run, wait for the PR's checks to finish, in the background, up to 60 minutes. If a run pushed fixes and the PR is still open, wait and run again, up to three runs per push. The runs may merge that PR, as `babysit`'s own merge rules say, and nothing else. They push only with the command that ADR 0009 lets through. Changed on 2026-12-14: the run did not merge and started right after the push, while CI still ran. The user had to merge each PR by hand and asked three times for `babysit` to merge. The agent never asks whether to start it. When this session's open PR has failing checks, review comments or conflicts, it starts a run instead of suggesting one.
 - Every other question that a rule, skill or agent would ask the user about this session's task, such as a review finding that needs a choice, whether to review once more or what to do with changes that are not in the PR. The agent chooses what it judges best, goes on, and lists each decision and why in its report. It never ends a turn with such a question. The limits below and a hook's question still ask, and so does an unclear task: what to build is the user's choice, how to build it is the agent's. It does not merge or rebase the default branch into the task branch itself: the `babysit` run handles conflicts. Added on 2026-12-14: in a trial the session still asked those questions, because this list named only the five actions above.
 
 Supervised keeps the rules as they are.
@@ -43,7 +43,7 @@ Unattended mode (ADR 0011) is stricter: where a rule would ask, it blocks the fe
 ### Limits in both modes
 
 - Never force push. So commits that are already on the remote are never rewritten.
-- Merge only when the user asks. An automatic `babysit` run never merges.
+- Merge only when the user asks, except that the `babysit` runs of an automatic session may merge its PR. They never merge a release PR, and never with `--admin`. In unattended mode, they never merge (ADR 0011).
 - Ask before installing software.
 - Ask before a release, a tag or a push to the default branch: `atelier-release` keeps asking.
 - No real user data or secrets in commits or PRs, such as a real account in a demo's screenshots.
@@ -64,14 +64,14 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 - A file in `.state/` that the hooks read, so they could relax in automatic mode. The agent cannot see its own session id, sessions share the folder, and a hook that trusts a file that the agent writes is no longer a check.
 - Waiting for the answer before any work. A run where nobody can answer would end with no work done.
 - `babysit` on a `/loop` until the PR is merged. Repeating it is the user's choice.
-- Letting the automatic `babysit` run merge. A merge writes to the default branch, and the user did not ask for it.
+- Letting the automatic `babysit` run merge. A merge writes to the default branch, and the user did not ask for it. Reversed on 2026-12-14: choosing an automatic session is that request, for its own PR. The checks that `babysit` needs before a merge, and branch protection on GitHub, still guard the default branch.
 - Letting automatic mode rewrite pushed commits. That needs a force push.
 
 ## Limits
 
 - Nothing enforces the mode. It is a rule that the agent follows, like the other rules.
 - The tool's own permission settings may still ask, in both modes. A session that must work alone also needs them set by the user.
-- A `babysit` run right after the PR opens may find the checks still running, and then has nothing to fix yet.
+- Waiting for the checks keeps the session busy for up to 60 minutes per run. A check that never ends stops the wait, and the run then cannot merge.
 - The budget of `AGENTS.md` went from 12800 to 14336 bytes, to make room for the section, and from 15360 to 16384 bytes on 2026-12-14, for the rule that the agent decides instead of asking.
 - An agent that decides alone may choose what the user would not. Each decision is in the report, so the user can change it in a later task.
 
