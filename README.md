@@ -48,15 +48,17 @@ The project is cloned into `repositories/`. Anything not committed and pushed do
 ## Updating Atelier
 
 ```bash
-./scripts/update.sh [--check | --yes | --status] [--main]
+./update.sh [--check | --yes | --status] [--main] [--no-fetch]
 ```
 
-It fetches from `origin` and shows what the latest release (the newest `v*` tag on `main`) brings: the new lines of `CHANGELOG.md`, or the commits, and the changed folders. It asks before it applies them. Then it moves `main` forward to that release and runs `./setup.sh`, which adds the links of new rules.
+It fetches from `origin` and shows what the latest release (the newest `v*` tag on `main`) brings: the new lines of `CHANGELOG.md`, or the commits, and the changed folders. It asks before it applies them. Then it moves `main` forward to that release and runs `./setup.sh`, which adds the links of new rules. `./update.sh --help` lists the options. The old command, `./scripts/update.sh`, still works.
 
 - `--check` only shows what is new. `--yes` applies it without asking, for agents and other places with no terminal. Without a terminal and without `--yes`, it fails and changes nothing.
 - `--main` follows the tip of `origin/main` instead of the latest release.
-- `--status` prints one line only when `main` can move forward to a newer version, and never fails. `AGENTS.md` asks the agent to run it once per session and tell you. It fetches at most once every 6 hours, with no password prompts from git. Over SSH it gives up after a few seconds; over https it stops when the transfer stalls. If you set your own SSH command, it uses it as it is, so ssh may still ask. Then it uses what git already has. It is quiet on any branch but `main`.
-- It only moves `main` forward. It stops and changes nothing when you are on another branch, when tracked files have uncommitted changes, or when your `main` has commits that the release does not have. Your own settings are in files that git ignores, so an update keeps them.
+- `--no-fetch` does not fetch from `origin`. It uses what git already has, so it works with no network.
+- On another branch that exists on `origin`, such as `nightly`, it follows that branch instead: it moves your branch forward to `origin/<branch>`. `--main` works only on `main`.
+- `--status` prints one line only when `main` can move forward to a newer version, and never fails. `AGENTS.md` asks the agent to run it once per session and tell you. It fetches at most once every 6 hours, with no password prompts from git. Over SSH it gives up after a few seconds; over https it stops when the transfer stalls. If you set your own SSH command, it uses it as it is, so ssh may still ask. Then it uses what git already has. With `--no-fetch`, it never fetches. It is quiet on a branch that is not on `origin`.
+- It only moves your branch forward. It stops and changes nothing when you are on a branch that is not on `origin`, when tracked files have uncommitted changes, or when your branch has commits that its target does not have. Your own settings are in files that git ignores, so an update keeps them.
 
 ## Opening Atelier
 
@@ -202,7 +204,7 @@ To change Atelier itself, add it as one of your projects:
 ./scripts/add-project.sh <Atelier's remote>
 ```
 
-It clones Atelier in `repositories/<name>`, named after the remote, such as `repositories/atelier`. The agent then changes Atelier there, with the same flow as any project, and the root stays on `main` and runs the tools. A merged change reaches the root with `./scripts/update.sh` after a release, or with `./scripts/update.sh --main` before one. See [ADR 0008](docs/adr/0008-change-atelier-from-its-clone.md).
+It clones Atelier in `repositories/<name>`, named after the remote, such as `repositories/atelier`. The agent then changes Atelier there, with the same flow as any project, and the root stays on `main` and runs the tools. A merged change reaches the root with `./update.sh` after a release, or with `./update.sh --main` before one. See [ADR 0008](docs/adr/0008-change-atelier-from-its-clone.md).
 
 ## Documents
 
