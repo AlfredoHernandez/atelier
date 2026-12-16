@@ -12,7 +12,7 @@ At the start of a session, the main agent asks the user whether it is **automati
 
 ### The question
 
-- It is part of the startup step in "Working rules" in `AGENTS.md`, right after `./scripts/update.sh --status`, in the first answer.
+- It is part of the startup step in "Working rules" in `AGENTS.md`, right after `./update.sh --status`, in the first answer.
 - The agent does not hold the task for the answer. Until the user answers, the session is supervised. So a run where nobody answers, such as `-p` mode or a scheduled task, works as before.
 - It is not asked again if the user already said the mode in the chat, such as in the first message.
 - The user can change the mode at any time in the chat.

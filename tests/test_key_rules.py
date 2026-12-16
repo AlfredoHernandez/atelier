@@ -18,7 +18,7 @@ KEY_PHRASES = {
         "it must fail on what it checks",
         "write a failing test first",
         "no real `sleep`",
-        "./scripts/update.sh --status",
+        "run `./update.sh --status` from the Atelier root",
         "A release runs the `atelier-release` skill instead",
         "change Atelier there, as a project, not in the root",
         "read code first with `codegraph_explore`",

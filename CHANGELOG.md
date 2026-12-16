@@ -6,6 +6,10 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 - The final report no longer lists who did each role, such as which agent wrote the commit messages, unless you ask. It still says so when a role's agent did not do the job, for example when it failed to start and a general agent or the main agent did it instead. See ADR 0004.
 - `atelier-commit` now says to ask the `git-commit-messages` role for the message of every commit, also a small one, such as a fix after a review. `AGENTS.md` says it too, because it loads in every session. Before, the main agent often wrote those messages itself, and its final report listed that as a broken rule.
+- Update Atelier with `./update.sh` from the root, next to `./setup.sh`. The old command, `./scripts/update.sh`, still works.
+- `./update.sh --help` lists the options.
+- `--no-fetch` updates from what git already has, with no network.
+- On another branch that exists on `origin` and has no `/` in its name, such as `nightly`, `./update.sh` now follows that branch. Before, it stopped on any branch but `main`. `--main` still works only on `main`. See ADR 0007.
 
 ## 0.7.2 - 2026-12-14
 

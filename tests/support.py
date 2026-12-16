@@ -62,8 +62,11 @@ class WorkspaceTestCase(unittest.TestCase):
         self.env["PATH"] = os.pathsep.join(folders)
 
     def run_script(self, name, *args):
+        return self.run_file(self.root / "scripts" / name, *args)
+
+    def run_file(self, path, *args):
         return subprocess.run(
-            [str(self.root / "scripts" / name), *args],
+            [str(path), *args],
             cwd=str(self.tmp),
             env=self.env,
             stdin=subprocess.DEVNULL,

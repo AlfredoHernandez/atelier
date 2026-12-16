@@ -11,7 +11,7 @@ Atelier was changed in its own root, the same checkout that runs the tools. A sk
 Atelier can be a project in its own registry: `./scripts/add-project.sh` with Atelier's remote clones it in `repositories/atelier`.
 
 - When the registry has a project whose remote is Atelier's own, Atelier is changed there, with the same flow as any project: `atelier-start-task`, tests first, `atelier-commit` and `atelier-finish-feature`.
-- The root stays on its default branch and runs the tools. A merged change reaches it with `./scripts/update.sh`, after a release, or `--main` to follow `main`.
+- The root stays on its default branch and runs the tools. A merged change reaches it with `./update.sh`, after a release, or `--main` to follow `main`.
 - `AGENTS.md` has a `## Project commands` section, as every project does. A test checks that its `Fast tests` command is the one that CI runs.
 - `./scripts/doctor.sh` runs only in the root: a clone has no registry or local configuration.
 - With no clone, Atelier is still changed in the root, as before.
