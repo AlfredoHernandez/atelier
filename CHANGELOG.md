@@ -9,7 +9,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - Update Atelier with `./update.sh` from the root, next to `./setup.sh`. The old command, `./scripts/update.sh`, still works.
 - `./update.sh --help` lists the options.
 - `--no-fetch` updates from what git already has, with no network.
-- On another branch that exists on `origin`, such as `nightly`, `./update.sh` now follows that branch. Before, it stopped on any branch but `main`. `--main` still works only on `main`. See ADR 0007.
+- On another branch that exists on `origin` and has no `/` in its name, such as `nightly`, `./update.sh` now follows that branch. Before, it stopped on any branch but `main`. `--main` still works only on `main`. See ADR 0007.
 
 ## 0.7.2 - 2026-12-14
 

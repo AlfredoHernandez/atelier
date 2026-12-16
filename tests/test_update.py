@@ -514,6 +514,25 @@ class UpdateCommandTests(UpdateFixture):
 
         self.assertIn("--help", result.stderr)
 
+    def test_help_wins_over_other_options_in_any_order(self):
+        for args in (["--force", "--help"], ["--check", "--yes", "-h"]):
+            with self.subTest(args=args):
+                result = self.update(*args)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("usage: ./update.sh", result.stdout)
+
+    def test_stops_on_a_detached_head(self):
+        self.git("-C", str(self.root), "switch", "-q", "--detach")
+        before = self.head()
+        self.release_empty("v0.2.0")
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("detached HEAD", result.stderr)
+        self.assertEqual(self.head(), before)
+
 
 class UpdateNoFetchTests(UpdateFixture):
     def test_check_does_not_see_a_release_that_was_not_fetched(self):
@@ -543,6 +562,16 @@ class UpdateNoFetchTests(UpdateFixture):
         result = self.update("--status", "--no-fetch")
 
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_says_to_fetch_when_git_has_no_origin_main(self):
+        self.git("-C", str(self.root), "update-ref", "-d", "refs/remotes/origin/main")
+
+        for args in (["--check", "--no-fetch"], ["--check", "--main", "--no-fetch"]):
+            with self.subTest(args=args):
+                result = self.update(*args)
+
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("without --no-fetch", result.stderr)
 
 
 class UpdateBranchChannelTests(UpdateFixture):
@@ -603,8 +632,37 @@ class UpdateBranchChannelTests(UpdateFixture):
         result = self.update("--yes", "--main")
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("--main", result.stderr)
+        self.assertIn("--main works only on main", result.stderr)
         self.assertEqual(self.head(), before)
+
+    def test_status_with_main_is_silent_on_another_branch(self):
+        self.follow_branch("nightly")
+        (self.root / ".git/FETCH_HEAD").unlink()
+        self.commit_upstream_on("nightly", "Nightly work")
+
+        result = self.update("--status", "--main")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_a_branch_with_a_slash_is_not_a_channel(self):
+        self.follow_branch("feature/mine")
+        before = self.head()
+        self.commit_upstream_on("feature/mine", "Task work")
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git switch main", result.stderr)
+        self.assertEqual(self.head(), before)
+
+    def test_status_is_silent_on_a_branch_with_a_slash(self):
+        self.follow_branch("feature/mine")
+        (self.root / ".git/FETCH_HEAD").unlink()
+        self.commit_upstream_on("feature/mine", "Task work")
+
+        result = self.update("--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
 
 if __name__ == "__main__":

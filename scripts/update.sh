@@ -17,7 +17,8 @@ usage: $SYNOPSIS
 
 Moves Atelier forward to a newer version, then runs ./setup.sh.
 On $DEFAULT_BRANCH, it follows the newest release tag. On another branch that
-exists on origin, such as nightly, it follows that branch.
+exists on origin and has no / in its name, such as nightly, it follows that
+branch.
 
   --check     show what is new; change nothing
   --yes       apply without asking, also with no terminal
@@ -59,8 +60,9 @@ fetch_without_prompts() {
 
 target_for() {
   local branch="$1" follow_main="$2"
+  is_followed "$branch" || return 0
   if [ "$branch" != "$DEFAULT_BRANCH" ]; then
-    branch_on_origin "$branch"
+    echo "origin/$branch"
   elif [ "$follow_main" = true ]; then
     echo "origin/$DEFAULT_BRANCH"
   else
@@ -68,10 +70,13 @@ target_for() {
   fi
 }
 
-branch_on_origin() {
-  if repo rev-parse --verify --quiet "refs/remotes/origin/$1" >/dev/null; then
-    echo "origin/$1"
-  fi
+# Task and release branches, such as feature/x or release/1.0.0, are not versions to follow.
+is_channel() {
+  [ "$1" = "$DEFAULT_BRANCH" ] || [[ $1 != */* ]]
+}
+
+is_followed() {
+  is_channel "$1" && repo rev-parse --verify --quiet "refs/remotes/origin/$1" >/dev/null
 }
 
 command_for() {
@@ -117,9 +122,11 @@ require_main_channel_on_default_branch() {
 require_target() {
   local target="$1" branch="$2"
   [ -z "$target" ] || return 0
-  [ "$branch" != "$DEFAULT_BRANCH" ] ||
-    fail "no release tag found. To follow the tip of $DEFAULT_BRANCH, add --main"
-  fail "Atelier is on '$branch', which has no branch on origin to follow. Run 'git switch $DEFAULT_BRANCH' and try again"
+  [ "$branch" = "$DEFAULT_BRANCH" ] ||
+    fail "Atelier is on '$branch', which is not a branch on origin to follow. Run 'git switch $DEFAULT_BRANCH' and try again"
+  is_followed "$branch" ||
+    fail "git has no origin/$DEFAULT_BRANCH yet. Run it without --no-fetch"
+  fail "no release tag found. To follow the tip of $DEFAULT_BRANCH, add --main"
 }
 
 require_fast_forward() {
@@ -175,12 +182,16 @@ main() {
   local mode=ask follow_main=false fetch=true branch target
   for arg in "$@"; do
     case "$arg" in
+    -h | --help) print_help; return 0 ;;
+    esac
+  done
+  for arg in "$@"; do
+    case "$arg" in
     --check) [ "$mode" = ask ] || usage; mode=check ;;
     --yes) [ "$mode" = ask ] || usage; mode=yes ;;
     --status) [ "$mode" = ask ] || usage; mode=status ;;
     --main) follow_main=true ;;
     --no-fetch) fetch=false ;;
-    -h | --help) print_help && return 0 ;;
     *) usage ;;
     esac
   done

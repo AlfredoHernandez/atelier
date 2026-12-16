@@ -78,6 +78,7 @@ atelier/
   AGENTS.md            workspace rules (single source)
   CLAUDE.md            adapter: imports AGENTS.md and the local rules
   setup.sh             local setup and hook installation; safe to run again
+  update.sh            updates Atelier to the latest release (ADR 0007)
   skills/atelier-<name>/SKILL.md
   .claude/skills  ->   ../skills
   .cursor/skills  ->   ../skills
@@ -95,7 +96,7 @@ atelier/
   scripts/add-project.sh   clones a project and registers it
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
   scripts/swift-hook.sh    installs the Swift format hook in a project (ADR 0006)
-  update.sh            updates Atelier to the latest release (ADR 0007)
+  scripts/update.sh    the logic of ./update.sh
   memories/knowledge/  ignored by git
   repositories/        your projects, ignored by git
   tests/               tests for hooks and scripts
