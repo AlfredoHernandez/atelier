@@ -70,7 +70,7 @@ Whoever calls a role finds who does it:
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
 - Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, the main agent starts a general agent, again with no model, that reads all of `agents/<name>.md` and follows it. Give it the role's limits and the `tools` in that file as the only ones it may use, read-only if your tool can and the role edits no files. If in this session the error showed that one of these agents did not start because of its model, you may skip the attempt for another whose file names the same model and start the general agent: say that you did not try it, and why. Only if the general agent fails, follow the file yourself. A review that you do yourself is not independent.
-- In your final report, say who did the job of each role: its agent, a general agent or you. Say that an agent, general or not, failed only if you tried to start it, and quote the error.
+- Do not list in your report who did the job of each role, unless the user asks. When the agent that a role resolves to did not do the job, always say who did it instead: a general agent or you. Say that an agent, general or not, failed only if you tried to start it, and quote the error.
 
 ## Map
 

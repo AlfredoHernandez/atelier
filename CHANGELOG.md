@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The final report no longer lists who did each role, such as which agent wrote the commit messages, unless you ask. It still says so when a role's agent did not do the job, for example when it failed to start and a general agent or the main agent did it instead. See ADR 0004.
+
 ## 0.7.2 - 2026-12-14
 
 - An automatic session now gets its PR merged. Before, its `babysit` run never merged and started while CI was still running, so you merged each PR by hand. Now the session waits for the PR's checks to finish, then starts `babysit`, which merges the PR when its checks pass and no review asks for changes. If a run pushes fixes or reruns a flaky check, the session waits and runs it again, up to three times per push. It never merges a release PR. See ADR 0010.

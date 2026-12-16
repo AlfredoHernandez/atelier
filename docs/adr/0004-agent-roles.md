@@ -63,7 +63,7 @@ The user wants these agents in every project too, without a second copy that wou
 - The caller passes the called agent the rules that apply to its job, such as the limits of its role ("Contracts") and the commit format.
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
 - When the tool does not offer one of Atelier's agents or cannot start it, the main agent starts a general agent, with no model, that follows its file. It gets the role's limits and the tools in that file. If in the same session the error showed that one of these agents did not start because of its model, the caller may skip the attempt for another agent whose file names the same model, and says so with the reason. This saves a start that is expected to fail the same way. Only if the general agent fails does the caller follow the file in its own context, and a review done there is not independent. Why: see the last trials in "Verified".
-- The caller's final report says who did the job of each role. It calls an agent failed only if it tried to start it, and quotes the error.
+- The caller's final report does not list who did the job of each role, unless the user asks: in every report, that list was noise. It says who did a role only when the agent that the role resolves to did not do it, because then the job may not follow that agent's file, and a review may not be independent. It calls an agent failed only if it tried to start it, and quotes the error.
 - These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
 
 ### Contracts

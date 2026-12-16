@@ -56,6 +56,8 @@ KEY_PHRASES = {
         "up to three `babysit` runs per PR, none of which merges",
         "Where a rule would ask the user, block the feature instead",
         "Never for a project whose `CI` is `none`",
+        "Do not list in your report who did the job of each role, unless the user asks",
+        "When the agent that a role resolves to did not do the job, always say who did it instead",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
@@ -97,6 +99,7 @@ KEY_PHRASES = {
         "or the session is automatic",
         'In unattended mode, follow "When a feature is blocked" in ADR 0011 instead',
         "In unattended mode, ADR 0011 says when to merge the default branch into the task branch",
+        "Do not list who did each role, except as",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
