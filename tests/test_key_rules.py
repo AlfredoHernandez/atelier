@@ -56,6 +56,7 @@ KEY_PHRASES = {
         "up to three `babysit` runs per PR, none of which merges",
         "Where a rule would ask the user, block the feature instead",
         "Never for a project whose `CI` is `none`",
+        "Commit each logical change with `atelier-commit`, also a small fix",
         "Do not list in your report who did the job of each role, unless the user asks",
         "When the agent that a role resolves to did not do the job, always say who did it instead",
     ],
@@ -70,6 +71,7 @@ KEY_PHRASES = {
         "Never use `git add -A`",
         "Do not use `--no-verify`",
         "It must also add no secret",
+        "Ask it each time you commit, even for one small fix after a review",
     ],
     "skills/atelier-finish-feature/SKILL.md": [
         "never merges the PR itself and never force pushes",
