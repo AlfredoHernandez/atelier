@@ -72,7 +72,7 @@ target_for() {
 
 # Task and release branches, such as feature/x or release/1.0.0, are not versions to follow.
 is_channel() {
-  [ "$1" = "$DEFAULT_BRANCH" ] || [[ $1 != */* ]]
+  [[ $1 != */* ]]
 }
 
 is_followed() {
@@ -120,12 +120,16 @@ require_main_channel_on_default_branch() {
 }
 
 require_target() {
-  local target="$1" branch="$2"
+  local target="$1" branch="$2" fetch="$3"
   [ -z "$target" ] || return 0
-  [ "$branch" = "$DEFAULT_BRANCH" ] ||
-    fail "Atelier is on '$branch', which is not a branch on origin to follow. Run 'git switch $DEFAULT_BRANCH' and try again"
-  is_followed "$branch" ||
-    fail "git has no origin/$DEFAULT_BRANCH yet. Run it without --no-fetch"
+  is_channel "$branch" ||
+    fail "Atelier is on '$branch'. Branches with a / in their name, such as task and release branches, are not followed. Run 'git switch $DEFAULT_BRANCH' and try again"
+  if ! is_followed "$branch"; then
+    [ "$fetch" = true ] || fail "git has no origin/$branch yet. Run it without --no-fetch"
+    [ "$branch" = "$DEFAULT_BRANCH" ] ||
+      fail "Atelier is on '$branch', which origin does not have. Run 'git switch $DEFAULT_BRANCH' and try again"
+    fail "git has no origin/$DEFAULT_BRANCH, even after a fetch. Check that origin has a $DEFAULT_BRANCH branch and that git fetches it"
+  fi
   fail "no release tag found. To follow the tip of $DEFAULT_BRANCH, add --main"
 }
 
@@ -205,7 +209,7 @@ main() {
   require_main_channel_on_default_branch "$branch" "$follow_main"
   [ "$fetch" = false ] || fetch_releases
   target="$(target_for "$branch" "$follow_main")"
-  require_target "$target" "$branch"
+  require_target "$target" "$branch" "$fetch"
 
   if repo merge-base --is-ancestor "$target" HEAD; then
     echo "Atelier is up to date with $target"

@@ -573,6 +573,26 @@ class UpdateNoFetchTests(UpdateFixture):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("without --no-fetch", result.stderr)
 
+    def test_does_not_blame_no_fetch_when_the_fetch_ran(self):
+        self.git("-C", str(self.upstream), "branch", "nightly")
+        self.git("-C", str(self.root), "config", "remote.origin.fetch", "+refs/heads/nightly:refs/remotes/origin/nightly")
+        self.git("-C", str(self.root), "update-ref", "-d", "refs/remotes/origin/main")
+
+        result = self.update("--check")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertNotIn("--no-fetch", result.stderr)
+        self.assertIn("even after a fetch", result.stderr)
+
+    def test_says_to_fetch_a_channel_that_git_does_not_have_yet(self):
+        self.git("-C", str(self.upstream), "branch", "nightly")
+        self.git("-C", str(self.root), "switch", "-q", "-c", "nightly")
+
+        result = self.update("--check", "--no-fetch")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("without --no-fetch", result.stderr)
+
 
 class UpdateBranchChannelTests(UpdateFixture):
     def test_check_shows_new_commits_of_the_branch_on_origin(self):
@@ -652,8 +672,18 @@ class UpdateBranchChannelTests(UpdateFixture):
         result = self.update("--yes")
 
         self.assertNotEqual(result.returncode, 0)
+        self.assertIn("with a / in their name", result.stderr)
         self.assertIn("git switch main", result.stderr)
         self.assertEqual(self.head(), before)
+
+    def test_says_when_origin_does_not_have_the_branch(self):
+        self.git("-C", str(self.root), "switch", "-q", "-c", "mine")
+
+        result = self.update("--check")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("origin does not have", result.stderr)
+        self.assertIn("git switch main", result.stderr)
 
     def test_status_is_silent_on_a_branch_with_a_slash(self):
         self.follow_branch("feature/mine")
