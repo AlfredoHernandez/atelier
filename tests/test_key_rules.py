@@ -57,6 +57,7 @@ KEY_PHRASES = {
         "Where a rule would ask the user, block the feature instead",
         "Never for a project whose `CI` is `none`",
         "Do not list in your report who did the job of each role, unless the user asks",
+        "When the agent that a role resolves to did not do the job, always say who did it instead",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
