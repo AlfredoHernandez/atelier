@@ -124,7 +124,7 @@ Repeat `--label` for each label, and leave it out if none fits.
 
 ## 7. Report
 
-Say the PR URL, what ran and its result, who did the job of each role as "Roles" in Atelier's `AGENTS.md` asks, what the review found and what you fixed, and what is still pending. Say too:
+Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. Do not list who did each role, except as "Roles" in Atelier's `AGENTS.md` says. Say too:
 
 - What the format did, also when the project has no format command.
 - The gaps in the tests, as in step 5.
