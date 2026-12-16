@@ -70,6 +70,7 @@ KEY_PHRASES = {
         "Never use `git add -A`",
         "Do not use `--no-verify`",
         "It must also add no secret",
+        "Do this for every commit, also a small one, such as a fix after a review",
     ],
     "skills/atelier-finish-feature/SKILL.md": [
         "never merges the PR itself and never force pushes",
