@@ -41,7 +41,7 @@ Leave out secrets, local configuration and generated files, such as `.env` files
 
 ## 3. Get the messages
 
-Ask the `git-commit-messages` role. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Do this for every commit, also a small one, such as a fix after a review, and also when you already know what the message should say. Give it:
+Ask the `git-commit-messages` role. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Ask it each time you commit, even for one small fix after a review. Ask it also when you already know what the message should say. Give it:
 
 - The repo path and the files that belong to the task.
 - The commit format from the rules that apply, such as `config/rules.local.md` or the project's `AGENTS.md`.
