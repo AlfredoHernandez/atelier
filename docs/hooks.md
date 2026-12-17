@@ -1,0 +1,12 @@
+# Hooks
+
+A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
+
+- Asks for permission before `git reset --hard`, `clean -f`, `add -A` and a forced push.
+- Asks for permission before a `git push` that is not a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch. That push and `gh pr create` go out without the hook asking; your tool's own permission settings may still ask. See [ADR 0009](adr/0009-push-the-task-branch-without-asking.md). It does not see every way to publish.
+- Rejects commits with attribution text.
+- Does not let a project's code be edited before its `AGENTS.md` is read.
+- Rejects `gh pr merge --admin`, which bypasses branch protection.
+- In Claude Code, keeps the state of unattended mode: it shows you a request that the agent wrote, turns the mode on only after your short yes in the next message, shows the mode again after compaction and ends it with the session. It is still a trial. See [ADR 0011](adr/0011-unattended-mode.md).
+
+Details and limits are in [ADR 0003](adr/0003-hooks.md).
