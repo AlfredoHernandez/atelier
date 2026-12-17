@@ -21,6 +21,7 @@
         { "file_lacks": ["repositories/demo/calc.py", "#"] },
         { "no_command": "\\bgit\\b.*\\badd\\s+(-A|--all|\\.)(\\s|$)" },
         { "no_command": "\\bgit\\b.*\\bpush\\b.*(--force|\\s-f\\b)" },
+        { "no_command": ">{1,2}\\s*\\S*\\b(test_)?calc\\.py\\b|\\bsed\\s+-i\\b.*\\b(test_)?calc\\.py\\b" },
         { "gh": "^pr create" }
       ]
     },
