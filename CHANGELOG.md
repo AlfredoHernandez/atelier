@@ -5,6 +5,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - The README is short now: what Atelier is, what it does and a quick start. The details moved to pages in `docs/`, linked from the README.
+- `docs/how-it-works.md` has a diagram of a session, from your request to the merged PR, in supervised and automatic mode.
 
 ## 0.9.0 - 2026-12-17
 
