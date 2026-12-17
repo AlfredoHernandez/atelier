@@ -14,6 +14,7 @@ Status: phase 4 done. It has rules, scripts, hooks and the skills of version 1. 
 - `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it itself: in an automatic session, `babysit` merges it once it is ready.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
+- `atelier-compare-platforms`: compares one feature in the iOS and Android apps of one product, row by row: screens, texts and translations, states, rules, data, flags, analytics and accessibility. It lists each difference with the file and line in each app. It changes no code.
 - `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`.
 - `atelier-remove-dead-code`: removes code that nothing uses, during a feature or when you ask. It adds tests for the behavior that stays first, then removes one piece at a time, with a build, the fast tests and a commit after each one. It asks before it removes code that the change did not touch.
 - `atelier-record-demo`: records screenshots, a video or a GIF of the app on a simulator or emulator, to add to a PR. You drag the files into the PR: it never uploads them.
