@@ -17,9 +17,13 @@ To write or change tests, follow the platform rule.
 
 ## 2. Choose what to run
 
-1. If there are new or changed tests, run only those first. Start from the `Fast tests` command and limit which tests it runs.
-2. Then run all the fast tests.
-3. Run `Slow tests` only before the PR, when the feature is ready, or if the user asks.
+Run only the tests that the change can affect. List the changed files with `git -C <path> status --short` and `git -C <path> diff --name-only <base>...HEAD`, where `<base>` is `origin/<default_branch>` before the PR, or the commit of the last full run while you work.
+
+1. If every changed file matches a pattern in `Skip tests for`, run no tests. That field is in `## Project commands`. Say which files changed and that they match. Without the field, or with `none`, this step never applies. Never guess that a file is safe to skip: a test or the build may read it, such as a text file that a test checks.
+2. If there are new or changed tests, run only those first. Start from the `Fast tests` command and limit which tests it runs.
+3. If all the changes are inside one module, and `## Project commands` has `Module tests` that is not `none`, run that command for the module instead of all the fast tests while you work: put the module's name where the command has `<module>`. A module that another module or the app depends on is not isolated: check the build files, such as `settings.gradle.kts`, the `build.gradle.kts` of each module or `Package.swift`, and run all the fast tests when anything depends on it.
+4. Otherwise, run all the fast tests.
+5. Run `Slow tests` only before the PR, when the feature is ready, or if the user asks.
 
 If `Slow tests` is `none`, say so when it would be time to run them.
 

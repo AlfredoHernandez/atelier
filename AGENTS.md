@@ -40,6 +40,7 @@ Unattended mode works through a queue of features with nobody watching: read all
 ### Code
 
 - TDD with fast tests: for new or changed behavior, write the test first and run it. Before you write the code, it must fail on what it checks, not only on a compile error. Then run all the fast tests. Run slow tests before the PR. A test checks behavior. Comparing a constant with its own value is not a test, unless something outside the code relies on that exact value, such as a key saved on disk: do not add code only for such a check. If only a slow test, such as a UI test, can check a behavior, write that one. If the project has no slow tests, ask before you add them. If a change only alters how something looks, do not invent a test. Use the project's screenshot tests if it has them, and look at each image that they record. If not, say so, and check it on screen or say that nobody saw it. To check it, you may change how a simulator or emulator shows things, such as light or dark mode or the text size, without asking: note each value before, and put it back.
+- Run only the tests that a change can affect, as `atelier-test` says. Run no tests for a change whose files all match `Skip tests for` in `## Project commands`.
 - To fix a bug, write a failing test first. For a bug only in how something looks, the end of the rule above applies instead.
 - Tests are deterministic: no real `sleep`. The test controls time and concurrency.
 - Keep functions small, with one job. Prefer composition over inheritance. Follow SOLID and clean architecture.
@@ -117,6 +118,7 @@ Atelier's own commands, for its clone. They are not defaults for other projects.
 - Build: none
 - Fast tests: `python3 -m unittest discover -s tests`
 - Slow tests: none
+- Skip tests for: `README.md`, `docs/**`
 - Format: none
 - Tickets: none
 - CI: github-actions
