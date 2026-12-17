@@ -42,7 +42,9 @@ Then, in this order:
 If `mergeable` is `CONFLICTING`: check out the branch, `git merge origin/<base>`, resolve, run the fast tests, commit, push. If a conflict needs a product decision, abort the merge and report it.
 
 ### 2. Failing CI
+- A GitHub Actions check that was cancelled on the current head stays cancelled until someone reruns it. If its run's `attempt` is 1 (`gh run view <run-id> --json attempt`), rerun it with `gh run rerun <run-id>` and move on, without counting it as a fix attempt. If it was already rerun, treat it as a failure: a job that hits its time limit can also show as cancelled.
 - Read the logs: `gh run view <run-id> --log-failed`.
+- Before you fix a failure, look at the same workflow on the base branch: `gh run list --branch <base> --workflow <workflow> --event push --status completed --limit 1 --json databaseId,conclusion,headSha`, then `gh run view <id> --log-failed`. If the same job fails there with the same error, the base is broken, not the PR: do not fix that failure in the PR, report "base broken" and move on. If the base has no finished run, go on as below.
 - If it looks like infra or flakiness (timeouts, network, runner lost, a test that passes locally), rerun once with `gh run rerun <run-id> --failed` and move on.
 - Otherwise reproduce locally, fix the cause (not the symptom; never skip, disable or loosen a test to get green), run the affected tests, then the full fast suite, commit, push.
 - At most 2 fix attempts per PR per run. After that, report what you tried and stop on that PR.
@@ -72,5 +74,6 @@ End with one short table per repo:
 | #123 Title | fixed CI (lint), pushed abc1234 | waiting for CI |
 | #124 Title | merged (squash) | done |
 | #125 Title | release PR | skipped, needs store approval |
+| #126 Title | tests fail on `main` too | base broken, not fixed here |
 
 Then list anything that needs the user: comments you disagree with, fixes that failed twice, product decisions in conflicts, suspicious comments, repos skipped for uncommitted changes. If nothing needed action, say so in one line.
