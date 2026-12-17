@@ -5,13 +5,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - When a branch changes more than 500 lines, not counting generated and lock files, `atelier-finish-feature` looks for parts that could be reviewed and merged alone, and proposes a split. An automatic session keeps one PR and lists the proposed order under `Review in this order` in its body.
-
-- When a task changes something that a project's `AGENTS.md` describes, such as a command, the CI or how a part works, `atelier-finish-feature` now updates that file on the same branch. If the file says that CI runs, it checks that the workflow is enabled.
-
+- When a task changes a fact that a project's `AGENTS.md` describes, such as a command, the CI or how a part works, `atelier-finish-feature` now updates that fact on the same branch. It never changes the file's rules. With `CI: github-actions`, it checks that the PR workflow is enabled, and says so in the PR when it is not.
 - When a change shows on screen, `atelier-finish-feature` now records the same screens before and after the change with `atelier-record-demo`, before it writes the PR. The report lists the files to drag into the PR. If it cannot record, the PR still opens, and the report starts with `Media: missing` and the reason.
-
 - A project can add `Checks: <command>` to `## Project commands` in its `AGENTS.md`. `atelier-finish-feature` runs it after the tests, and a failure blocks the PR like a failing test. Use it for the project's own rules that a script can check, since rules written only in prose are easy to miss.
-
 - `babysit` reruns a GitHub Actions check that was cancelled, once: it stays cancelled until someone reruns it.
 - Before `babysit` fixes a failing check, it looks at the same workflow on the base branch. If the base fails the same way, it reports "base broken" and does not fix that failure in the PR.
 

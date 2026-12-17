@@ -132,7 +132,7 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
 | `atelier-format` | Formats only the changed files | swiftformat, ktlint |
-| `atelier-finish-feature` | Tests, review, push of the task branch and PR | `code-review` and `pr-description` roles, `gh` |
+| `atelier-finish-feature` | Tests, the project's `Checks`, review, screens before and after, push of the task branch and PR | `code-review` and `pr-description` roles, `atelier-record-demo`, `gh` |
 | `atelier-device` | Picks a simulator or emulator that is already installed | `simctl`, `adb`, `emulator` |
 
 "Changing a project's code" in `AGENTS.md` chains them for any request that changes code, so you do not have to name them.
