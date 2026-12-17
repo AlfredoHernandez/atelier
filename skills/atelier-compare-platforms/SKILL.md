@@ -1,6 +1,6 @@
 ---
 name: atelier-compare-platforms
-description: Compares one feature in the iOS and Android apps of one product and lists where they differ, with no code change. Use it when the user asks if both apps match.
+description: Compares one feature in the iOS and Android apps of one product and lists where they differ. Use it when the user asks if both apps match, or what one app lacks.
 ---
 
 # Compare platforms
@@ -11,19 +11,19 @@ This skill changes no code and makes no commits. If you find a bug, report it. T
 
 ## 1. Pick the two projects
 
-Read `config/repositories.local.json` at the Atelier root. Use the two projects that the user named. If they named one product, look for an iOS and an Android project with the same name before the platform, such as `shop-ios` and `shop-android`, and say which ones you picked. If you find none or more than two, ask.
+Read `config/repositories.local.json` at the Atelier root. Use the two projects that the user named. If they named one product, look for an iOS and an Android project with the same name before the platform, such as `shop-ios` and `shop-android`, and say which ones you picked. If you do not find exactly one iOS and one Android project, ask.
 
-For each one, follow "Working on a project" in Atelier's `AGENTS.md`: read its `AGENTS.md` and check that its `Platform` is `ios` or `android`. If it has `.codegraph/`, read its code with it.
+For each one, follow "Working on a project" in Atelier's `AGENTS.md`: read its `AGENTS.md` and check that its `Platform` is `ios` or `android`. If it is not, say so and ask. If it has `.codegraph/`, use it to find code.
 
-Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep <pattern> <ref>`.
+Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep -n <pattern> <ref>`. Only the device check in step 4 switches it, with the rules of `atelier-verify-feature`, and switches it back. CodeGraph and the files on disk show the branch that is checked out: use them to find code, but take each file and line from `git show` or `git grep -n` at the commit you compare.
 
 ## 2. Know what to compare
 
 The scope is what the user named:
 
 - A feature: compare it on each default branch, after `git -C <path> fetch origin`. Read `origin/<default_branch>`.
-- A PR on each app: read each PR's text and diff with `(cd <path> && gh pr view <number> --json title,body,headRefOid)` and `(cd <path> && gh pr diff <number>)`, and compare the code at each `headRefOid`.
-- One PR on one app: compare its change with the code of the other app that does the same job, to find what the other app is missing.
+- A PR on each app: read each PR's text and diff with `(cd <path> && gh pr view <number> --json title,body,headRefOid)` and `(cd <path> && gh pr diff <number>)`. Get its code with `git -C <path> fetch origin pull/<number>/head`, and compare the code at each `headRefOid`.
+- One PR on one app: get it as above, and compare its change with the code of the other app that does the same job, on `origin/<default_branch>` after `git -C <path> fetch origin`, to find what the other app is missing.
 
 If the scope is unclear, ask.
 
@@ -32,7 +32,7 @@ If the scope is unclear, ask.
 Find the code of the feature in each app. Then list what a user could notice, each as one row:
 
 - Screens and the order to reach them.
-- Texts, in every language that each app ships: on iOS, string catalogs or `Localizable.strings`; on Android, `strings.xml` in each `values-<language>` folder. A text that one app translates and the other does not is a difference.
+- Texts, in every language that each app ships: on iOS, string catalogs or `Localizable.strings`; and `.stringsdict` for plurals; on Android, `strings.xml` in `values/` and in each `values-<language>` folder. A text that one app translates and the other does not is a difference.
 - States: loading, empty, error, offline, and what retries.
 - Rules: validation, rounding, limits, dates and time zones, sorting.
 - Data: which endpoints, fields and keys each app reads or saves, and the defaults when a value is missing.
@@ -52,7 +52,7 @@ Give each row one result:
 - **Platform convention**: it differs on purpose, because each platform does it its own way, such as the back button or the share sheet. Say why you think so.
 - **Unsure**: the code does not settle it, for example because the value comes from the server.
 
-For a row that shows on screen and is still unsure, check it on a device with the `atelier-verify-feature` skill, on each app, if the user agrees. In an automatic session, do it without asking, with that skill's rules about the branch and the user's data. In unattended mode, do not: mark it **Unsure**.
+For a row that shows on screen and is still unsure, check it on a device with the `atelier-verify-feature` skill, on each app, if the user agrees. In an automatic session, do it without asking, but skip each part where that skill would ask, such as a working tree that is not clean, a branch that is not the default one, a newer app on the device or a real account: keep those rows **Unsure** and say why. In unattended mode, do not: mark it **Unsure**.
 
 ## 5. Report
 
