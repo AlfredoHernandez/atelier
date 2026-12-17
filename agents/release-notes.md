@@ -16,7 +16,7 @@ You write user-facing release notes from a range of commits. You translate techn
    - One tag given: `git log <tag>..HEAD`.
    - No tag given: try `git describe --tags --abbrev=0`. If a tag exists, run `git log <tag>..HEAD`; if none exists, run `git log HEAD` to include the full history (note that `git log A..B` is exclusive of `A`, so falling back to the root commit as a range start would drop the initial commit).
 2. Read commit subjects and bodies with `git log --no-merges --pretty=format:'%h%n%s%n%b%n--' <range>`. Ignore merge commits and strip PR numbers such as `(#13)` from the subjects.
-3. If a subject is too short to judge, read the merged PR (`gh pr view <number>`). Its Why and Use cases give better wording than the commit alone.
+3. If a subject is too short to judge, read the merged PR (`gh pr view <number>`). Its Summary gives better wording than the commit alone. Older PRs have a Why and Use cases instead.
 4. If the project has a `CHANGELOG.md`, read its top entries and match the format, version and date style.
 5. If the app is localized, ask which languages the notes need before writing.
 6. Classify, filter, and translate each commit.

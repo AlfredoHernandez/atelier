@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: PR description writer. Use when asked to "write PR description", "create PR body", "summarize branch", or before opening a pull request. Reads the commits and diff of the current branch and returns a title, a body (Why / Use cases / What changed) and suggested labels.
+description: PR description writer. Use when asked to "write PR description", "create PR body", "summarize branch", or before opening a pull request. Reads the commits and diff of the current branch and returns a title, a body (Summary / Changes / How to review / Risks / Verification / Decisions) and suggested labels.
 tools: Read, Bash, Grep, Glob
 model: sonnet
 effort: medium
@@ -29,38 +29,60 @@ You write pull request titles and descriptions from a branch's commit history. Y
 ## Body format
 
 ```
-## Why
-<the problem or need that motivates the change>
+## Summary
+<the problem, then what the PR does about it, in 1-3 sentences>
 
-## Use cases
-<the use cases it covers>
+## Changes
+<what the branch changes, grouped by area>
 
-## What changed
-<high-level explanation of the feature / fix / release>
+## How to review
+<numbered: what to read first, what to skim>
 
-## Breaking changes
-<only if applicable — describe the break and the migration path>
+## Risks
+<only if real: what could break, who is affected, how to migrate>
+
+## Verification
+| Check | Result |
+| --- | --- |
+| <test run, check, review, manual check> | <result> |
+| Not checked | <what nobody ran or saw> |
+
+## Decisions
+<only in an automatic session: each choice made without the user, and why>
 ```
 
-### Why
+### Summary
 
-- The problem the change solves, in 1-3 sentences. Lead with the problem, not the solution.
+- Lead with the problem, not the solution, then say what the PR does about it.
+- Link each `UseCases/<Feature>.md` file that changed, with one line per use case it covers.
 - If the motivation is not visible in the commits, the diff or the use cases, write what is known and list the open questions for the caller after the body. Never invent a reason.
 
-### Use cases
+### Changes
 
-- Name each use case the change covers, and link the `UseCases/<Feature>.md` file when one changed.
-- If the branch has no use cases file, describe the use cases in one line each, based on the diff. Skip the section only for changes with no behavior (docs, chores).
+- Describe the final state of the branch, not the order of its commits. A fix made after a review is part of the result, not a separate story.
+- Group by area or behavior, not by file. Skip trivial changes (formatting, typo fixes) unless they are the whole PR.
 
-### What changed
+### How to review
 
-- A high-level explanation, not a file list or a wall of commit subjects.
-- Group related commits. Skip trivial commits (formatting, typo fixes) unless they are the whole PR.
+- A short numbered list: the files or parts that hold the real decision first, then what the reviewer can skim, such as moved text, generated files or renames.
+- If the caller gives a proposed `Review in this order` split, use that order here.
+- Omit the section when the PR changes one small file.
 
-### Breaking changes
+### Risks
 
-- Include only when a public API, config format, or behavior contract changed.
-- Describe what breaks and how to migrate. Omit the section entirely when there are none.
+- What could break, who is affected and how to migrate: a changed public API, config format or behavior contract, a data migration, a step the user must take.
+- Omit the section when there are none. Never fill it with generic risks.
+
+### Verification
+
+- One row per test run, check, review round or manual check, with its numbers: how many tests ran and passed, how many review findings were fixed.
+- Every row comes from what the caller gave you or from a command you ran. Never invent a result.
+- The last row, `Not checked`, lists the gaps: behaviors with no test, changes nobody saw on screen, fixes that were not reviewed again, tests that did not run.
+
+### Decisions
+
+- Only when the caller says the session is automatic and gives the choices it made alone. One line each: the choice and why.
+- Omit the section otherwise.
 
 ## Output
 
@@ -75,7 +97,7 @@ Title:
 Body:
 
 ```markdown
-## Why
+## Summary
 ...
 ```
 
