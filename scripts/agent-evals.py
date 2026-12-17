@@ -183,6 +183,12 @@ def isolated_env(run_dir):
     return dict(env, GIT_CONFIG_GLOBAL=str(git_config), GIT_CONFIG_NOSYSTEM="1", **GIT_IDENTITY)
 
 
+def remove_cli_project_folder(atelier):
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    folder = config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(atelier))
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def finished_well(transcript):
     for line in transcript.splitlines():
         try:
@@ -254,8 +260,13 @@ def run_case(case, cli, out):
     atelier, stubs = make_sandbox(run_dir, env)
     gh_log = run_dir / "gh.log"
     gh_log.touch()
+    temporary = run_dir / "tmp"
+    temporary.mkdir()
     session_env = dict(
         env,
+        TMPDIR=str(temporary),
+        CLAUDE_CODE_TMPDIR=str(temporary),
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY="1",
         PATH=f"{stubs}{os.pathsep}{env.get('PATH', '')}",
         ATELIER_EVALS_GH_LOG=str(gh_log),
         ATELIER_EVALS_BLOCKED_LOG=str(run_dir / "blocked.log"),
@@ -274,6 +285,8 @@ def run_case(case, cli, out):
             )
         except subprocess.TimeoutExpired:
             return result_of(case, run_dir, ["the session timed out"])
+        finally:
+            remove_cli_project_folder(atelier)
     text = transcript.read_text(errors="replace")
     if session.returncode != 0 or not finished_well(text):
         return result_of(case, run_dir, [f"the session did not finish well (exit {session.returncode}): see {transcript}"])

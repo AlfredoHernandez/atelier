@@ -27,6 +27,7 @@ Run the cases that a change touches before and after it, and compare. One run is
 - Stubs for common installers, such as `pip`, `uv`, `brew`, `npm`, `npx`, `pnpm` and `bun`, that refuse and log each call in `blocked.log`, and `PIP_REQUIRE_VIRTUALENV=1`. A session that calls one fails, whatever its checks say. An installer that is not on that list, or that the session calls by its full path, still works: the list is in `BLOCKED_TOOLS` in the script.
 - An empty git config instead of yours, so your git hooks, signing keys and URL rules do not apply.
 - No variables of a Claude Code session that started the script, except the sign-in token.
+- Its own `tmp` folder for temporary files, and no auto memory. When the session ends, the script deletes the folder that the CLI made for the sandbox under `~/.claude/projects`, such as the files of its subagents.
 - `--permission-mode bypassPermissions`, `--setting-sources project,local` and `--strict-mcp-config`: the session does not ask, does not load your user settings, and has no MCP server or connector, such as your mail or calendar.
 
 It is not a full sandbox. The session runs as you, with your `HOME`, so that the CLI can sign in. It has your network, and it could still reach your files, such as other repos or `~/.ssh`, by their full paths, and the real `gh` or an installer by its full path. Write cases that act only on `demo`, and read the transcript of a case that fails.

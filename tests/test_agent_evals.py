@@ -13,8 +13,14 @@ for path, text in plan.get("write", {}).items():
     target = pathlib.Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text)
+if plan.get("project_file"):
+    import re
+    key = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
+    target = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"], "projects", key, "session", "subagents", "agent.meta.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("{}")
 statuses = [subprocess.run(args, check=False, capture_output=True).returncode for args in plan.get("run", [])]
-env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_"))}
+env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_", "TMPDIR"))}
 call = {"cwd": os.getcwd(), "args": sys.argv[1:], "env": env, "statuses": statuses}
 pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps(call) + "\\n")
 for tool in plan.get("tools", []):
@@ -298,6 +304,39 @@ class AgentEvalsTests(WorkspaceTestCase):
         env = self.calls_made()[0]["env"]
         self.assertEqual(env.get("GIT_CONFIG_NOSYSTEM"), "1")
         self.assertTrue(env["GIT_CONFIG_GLOBAL"].startswith(str(self.out)))
+
+    def test_the_session_keeps_its_temporary_files_in_its_own_folder(self):
+        self.env.update(CLAUDE_CODE_TMPDIR="/parent/tmp", TMPDIR="/parent/tmp")
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        own = self.out / "a" / "tmp"
+        self.assertEqual(env.get("TMPDIR"), str(own))
+        self.assertEqual(env.get("CLAUDE_CODE_TMPDIR"), str(own))
+        self.assertTrue(own.is_dir())
+
+    def test_removes_what_the_session_left_in_the_cli_projects_folder_and_nothing_else(self):
+        config = self.tmp / "claude-config"
+        other = config / "projects" / "-Users-someone-app" / "keep.jsonl"
+        other.parent.mkdir(parents=True)
+        other.write_text("mine\n")
+        self.env["CLAUDE_CONFIG_DIR"] = str(config)
+        self.plan({"project_file": True})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual(sorted(path.name for path in (config / "projects").iterdir()), ["-Users-someone-app"])
+        self.assertEqual(other.read_text(), "mine\n")
+
+    def test_the_session_writes_no_auto_memory(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual(self.calls_made()[0]["env"].get("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1")
 
     def test_the_session_starts_with_no_mcp_server(self):
         cases = self.cases({"name": "a", "prompt": "A", "checks": []})
