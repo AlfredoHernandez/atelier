@@ -35,6 +35,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
 - If the default branch has new commits, say so. Do not merge or rebase without permission. In an automatic session, do not merge or rebase it yourself: the `babysit` run of step 7 handles conflicts. In unattended mode, ADR 0011 says when to merge the default branch into the task branch.
 - For Atelier, also for its clone in the registry, if a user of Atelier would notice the change, add or update its line under `## Unreleased` in `CHANGELOG.md`.
+- If the task changed something that the project's `AGENTS.md` describes, such as a command, the CI, where code lives or how a part works, update that file on this branch, in its own commit. If it says that CI runs, check that the workflow is enabled: `(cd <path> && gh workflow list --all)`.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
 
 ## 3. Format and test
