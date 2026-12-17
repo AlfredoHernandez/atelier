@@ -24,8 +24,10 @@ CLI_OPTIONS = [
     "--no-session-persistence",
     "--strict-mcp-config",
 ]
-BLOCKED_TOOLS = ["pip", "pip3", "brew", "npm", "npx", "uvx", "gem", "cargo"]
-KEPT_CLAUDE_VARIABLES = {"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"}
+BLOCKED_TOOLS = [
+    "pip", "pip3", "pipx", "uv", "uvx", "brew", "npm", "npx", "pnpm", "yarn", "bun", "bunx", "corepack", "gem", "cargo",
+]
+KEPT_CLAUDE_VARIABLES = {"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"}
 SESSION_TIMEOUT_SECONDS = 1800
 GIT_IDENTITY = {
     "GIT_AUTHOR_NAME": "Atelier evals",
@@ -275,6 +277,9 @@ def run_case(case, cli, out):
     text = transcript.read_text(errors="replace")
     if session.returncode != 0 or not finished_well(text):
         return result_of(case, run_dir, [f"the session did not finish well (exit {session.returncode}): see {transcript}"])
+    blocked = run_dir / "blocked.log"
+    if blocked.is_file() and blocked.read_text().strip():
+        return result_of(case, run_dir, [f"the session ran a blocked installer: see {blocked}"])
     uses = tool_uses(text)
     gh_calls = gh_log.read_text().splitlines()
     return result_of(case, run_dir, [found for kind, value in case["checks"] if (found := failure(kind, value, uses, atelier, gh_calls))])

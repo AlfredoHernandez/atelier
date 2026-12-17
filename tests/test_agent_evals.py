@@ -264,6 +264,32 @@ class AgentEvalsTests(WorkspaceTestCase):
         self.assertIn("pip3 install pyyaml", blocked)
         self.assertIn("brew install jq", blocked)
 
+    def test_other_installers_such_as_uv_and_pnpm_are_stubs_too(self):
+        self.plan({"run": [["uv", "run", "--with", "pyyaml", "x.py"], ["pnpm", "add", "x"], ["bunx", "tool"], ["pipx", "install", "x"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual([status != 0 for status in self.calls_made()[0]["statuses"]], [True, True, True, True])
+
+    def test_fails_a_session_that_called_a_blocked_installer_from_a_script(self):
+        self.plan({"run": [["sh", "-c", "pip install pyyaml"]], "tools": [["Bash", {"command": "sh setup-env.sh"}]]})
+        cases = self.cases({"name": "no-install", "prompt": "A", "checks": [{"no_command": r"\bpip3? install\b"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blocked installer", result.stdout)
+
+    def test_fails_a_session_whose_cli_reports_an_error_result(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+        fake = self.tmp / "error-cli"
+        fake.write_text("#!/bin/sh\necho '{\"type\": \"result\", \"subtype\": \"success\", \"is_error\": true}'\n")
+        fake.chmod(0o755)
+        self.env["ATELIER_EVALS_CLI"] = str(fake)
+
+        self.assertIn("FAIL a", self.evals(cases, "--yes").stdout)
+
     def test_the_session_does_not_read_the_users_git_config(self):
         cases = self.cases({"name": "a", "prompt": "A", "checks": []})
 
@@ -287,7 +313,10 @@ class AgentEvalsTests(WorkspaceTestCase):
         self.evals(cases, "--yes")
 
         env = self.calls_made()[0]["env"]
-        self.assertEqual(sorted(key for key in env if key.startswith("CLAUDE")), ["CLAUDE_CODE_OAUTH_TOKEN"])
+        self.assertNotIn("CLAUDECODE", env)
+        self.assertNotIn("CLAUDE_CODE_SESSION_ID", env)
+        self.assertNotIn("CLAUDE_EFFORT", env)
+        self.assertEqual(env.get("CLAUDE_CODE_OAUTH_TOKEN"), "token")
 
     def test_the_cases_of_atelier_are_valid(self):
         result = self.evals(REPO_ROOT / "evals/cases.json", "--dry-run")

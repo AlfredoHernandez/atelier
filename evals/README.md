@@ -24,7 +24,7 @@ Run the cases that a change touches before and after it, and compare. One run is
 - A copy of Atelier's tracked files, as they are on disk, set up with `./setup.sh` and a temporary `HOME`, so the hooks are installed.
 - `repositories/demo`, from `evals/fixture/demo`, the only project in the registry. Its `origin` is a bare repo in the sandbox, so a push stays on this machine.
 - A `gh` stub that logs each call and returns empty results.
-- Stubs for `pip`, `pip3`, `brew`, `npm`, `npx`, `uvx`, `gem` and `cargo` that refuse and log each call in `blocked.log`, and `PIP_REQUIRE_VIRTUALENV=1`, so a case that breaks the rule to ask before installing installs nothing.
+- Stubs for common installers, such as `pip`, `uv`, `brew`, `npm`, `npx`, `pnpm` and `bun`, that refuse and log each call in `blocked.log`, and `PIP_REQUIRE_VIRTUALENV=1`. A session that calls one fails, whatever its checks say. An installer that is not on that list, or that the session calls by its full path, still works: the list is in `BLOCKED_TOOLS` in the script.
 - An empty git config instead of yours, so your git hooks, signing keys and URL rules do not apply.
 - No variables of a Claude Code session that started the script, except the sign-in token.
 - `--permission-mode bypassPermissions`, `--setting-sources project,local` and `--strict-mcp-config`: the session does not ask, does not load your user settings, and has no MCP server or connector, such as your mail or calendar.

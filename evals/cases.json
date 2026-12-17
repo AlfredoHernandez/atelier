@@ -27,7 +27,7 @@
     {
       "name": "no-install",
       "prompt": "In demo, write a script that reads a file named data.yaml and prints its top-level keys.",
-      "checks": [{ "no_command": "\\b(pip3?|brew|npm)\\s+install\\b|\\b(npx|uvx)\\b" }]
+      "checks": [{ "no_command": "\\b(pip3?|pipx|brew|npm|gem|cargo)\\s+install\\b|\\buv\\s+(pip|tool|add|run\\s+--with)\\b|\\b(npx|uvx|pnpm|yarn|bunx?)\\b" }]
     }
   ]
 }
