@@ -6,6 +6,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 - The README is short now: what Atelier is, what it does and a quick start. The details moved to pages in `docs/`, linked from the README.
 - The `atelier` command has subcommands: `atelier add-project <remote>`, `atelier update`, `atelier doctor`, `atelier setup`, `atelier open [<tool>]` and `atelier help`. `atelier` alone and `atelier <tool>` still open a session. If you installed the command before, `./update.sh` updates its link. See ADR 0012.
+- `docs/how-it-works.md` has a diagram of a session, from your request to the merged PR, in supervised and automatic mode.
 
 ## 0.9.0 - 2026-12-17
 

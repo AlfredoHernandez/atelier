@@ -6,7 +6,29 @@ Ask for a change in a project in your own words, without naming skills. `AGENTS.
 
 ## Session mode
 
-At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as the rules in [AGENTS.md](../AGENTS.md) say. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software without asking or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
+```mermaid
+flowchart TD
+    start([You open a session]) --> ask[Agent asks:<br/>automatic or supervised?<br/>Supervised until you answer]
+    ask --> request[You ask for a change<br/>in your own words]
+    request --> branch[Create the task branch]
+    branch --> tests[Write the tests first,<br/>then the code]
+    tests --> commit[Commit each change]
+    commit --> finish[Format, test and review,<br/>then fix the findings]
+    finish --> pr[Push the branch<br/>and open the PR]
+    pr --> mode{Mode?}
+
+    mode -- Supervised --> question[Agent asks whether<br/>to start babysit]
+    question --> you[You decide: babysit,<br/>more changes or merge it yourself]
+
+    mode -- Automatic --> wait[Wait for the PR checks]
+    wait --> babysit[babysit fixes failing checks,<br/>comments and conflicts]
+    babysit --> ready{Checks pass and<br/>no changes asked?}
+    ready -- Yes --> merge([babysit merges the PR])
+    ready -- "No, it pushed a fix<br/>(at most 3 runs)" --> wait
+    ready -- "No, nothing left to fix<br/>or 3 runs done" --> open([PR stays open,<br/>the report says why])
+```
+
+At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as the rules in [AGENTS.md](../AGENTS.md) say. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. It answers by itself the questions about how to do its task, and lists each decision and why in its report. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software or releases without asking, or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
 
 ## Skills
 
