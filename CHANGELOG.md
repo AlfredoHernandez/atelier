@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier-finish-feature` now marks its part of a PR body with hidden comments. When it writes the text again after new commits, it changes only that part: images, notes or ticked boxes that someone added outside it stay. A PR opened before this change has no marks, so its text is still replaced as a whole, and the report keeps the old text. The new `scripts/merge-pr-body.py` does the merge.
 - When a branch changes more than 500 lines, not counting generated and lock files, `atelier-finish-feature` looks for parts that could be reviewed and merged alone, and proposes a split. An automatic session keeps one PR and lists the proposed order under `Review in this order` in its body.
 - When a task changes a fact that a project's `AGENTS.md` describes, such as a command, the CI or how a part works, `atelier-finish-feature` now updates that fact on the same branch. It never changes the file's rules. With `CI: github-actions`, it checks that the PR workflow is enabled, and says so in the PR when it is not.
 - When a change shows on screen, `atelier-finish-feature` now records the same screens before and after the change with `atelier-record-demo`, before it writes the PR. The report lists the files to drag into the PR. If it cannot record, the PR still opens, and the report starts with `Media: missing` and the reason.
