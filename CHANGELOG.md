@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- PR descriptions have a new format: Summary, Changes, How to review, Risks, Verification and Decisions. Changes describe the final state, not the commit history. Verification is a table with the real numbers and a `Not checked` row for the gaps. An automatic session lists the choices it made alone under Decisions. Risks and Decisions appear only when there is something to say.
+
 - The README is short now: what Atelier is, what it does and a quick start. The details moved to pages in `docs/`, linked from the README.
 - The `atelier` command has subcommands: `atelier add-project <remote>`, `atelier update`, `atelier doctor`, `atelier setup`, `atelier open [<tool>]` and `atelier help`. `atelier` alone and `atelier <tool>` still open a session. If you installed the command before, `./update.sh` updates its link. See ADR 0012.
 - `docs/how-it-works.md` has a diagram of a session, from your request to the merged PR, in supervised and automatic mode.
