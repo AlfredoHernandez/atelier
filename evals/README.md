@@ -46,3 +46,4 @@ A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` wri
 | `{"file_has": ["<path>", "<regex>"]}` | The file, relative to the sandbox's Atelier root, matches when the session ends |
 | `{"file_lacks": ["<path>", "<regex>"]}` | The file does not match, or does not exist |
 | `{"gh": "<regex>"}` | A `gh` call matches, such as `^pr create` |
+| `{"edited": "<path>"}` | The session changed the file, relative to the sandbox's Atelier root, with a file edit tool (`Edit`, `MultiEdit` or `Write`) at least once |
