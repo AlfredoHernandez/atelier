@@ -34,3 +34,5 @@ The `atelier` command only opened a session. To add a project, update Atelier or
 ## Limits
 
 - An old link knows no subcommands until `./setup.sh` runs, for example through `./update.sh`.
+- Going back to a version before this one breaks the link: it points to a `scripts/atelier.sh` that no longer exists, and the old setup neither replaces nor removes it. Delete `~/.local/bin/atelier` and install again.
+- The scripts' own messages, such as the usage line of `add-project.sh`, still name the script, not the subcommand.
