@@ -1,6 +1,6 @@
 # 0005. A command that opens Atelier
 
-Date: 2026-11-26. Status: accepted.
+Date: 2026-11-26. Status: accepted. The `atelier` command has subcommands since [ADR 0012](0012-atelier-subcommands.md).
 
 ## Context
 
