@@ -67,6 +67,11 @@ KEY_PHRASES = {
         "suggest the `babysit` role",
         "`git` and `gh` would act on the Atelier repo",
     ],
+    "skills/atelier-compare-platforms/SKILL.md": [
+        "This skill changes no code and makes no commits",
+        "Do not switch a project's branch",
+        "Keep real user data out of it",
+    ],
     "skills/atelier-commit/SKILL.md": [
         "Never use `git add -A`",
         "Do not use `--no-verify`",
