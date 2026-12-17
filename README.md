@@ -18,14 +18,17 @@ Status: before version 1.0, still being tried on real tasks. See [Working on Ate
 You need `git`, `jq` and `python3`.
 
 ```bash
-./setup.sh                          # set up Atelier
-./scripts/add-project.sh <remote>   # add an app repo
-./scripts/open.sh                   # open a session in Claude Code or Cursor
+./setup.sh                    # set up Atelier
+./setup.sh --install-command  # add the `atelier` command
+atelier add-project <remote>  # add an app repo
+atelier                       # open a session in Claude Code or Cursor
 ```
+
+If the terminal does not find `atelier`, add `~/.local/bin` to your `PATH` (see [Setup](docs/setup.md#the-atelier-command)), or run `./scripts/add-project.sh` and `./scripts/open.sh` instead.
 
 Then ask for what you need, for example: "Add a logout button to the settings screen in my-app-ios".
 
-To update Atelier later: `./update.sh`.
+Other commands: `atelier update` gets a new version, `atelier doctor` checks the workspace and `atelier help` lists them all.
 
 ## Documentation
 

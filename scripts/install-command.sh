@@ -1,12 +1,17 @@
 # shellcheck shell=bash
 
 COMMAND_LINK="$HOME/.local/bin/atelier"
-COMMAND_TARGET="$ATELIER_ROOT/scripts/open.sh"
+COMMAND_TARGET="$ATELIER_ROOT/scripts/atelier.sh"
+OLD_COMMAND_TARGET="$ATELIER_ROOT/scripts/open.sh"
 # shellcheck disable=SC2088 # shown to the user, not used as a path
 COMMAND_LABEL="~/.local/bin/atelier"
 
 is_command_installed() {
   link_points_to "$COMMAND_LINK" "$COMMAND_TARGET"
+}
+
+is_old_command_installed() {
+  link_points_to "$COMMAND_LINK" "$OLD_COMMAND_TARGET"
 }
 
 warn_if_not_in_path() {
@@ -16,7 +21,15 @@ warn_if_not_in_path() {
   esac
 }
 
+migrate_old_command() {
+  is_old_command_installed || return 0
+  rm "$COMMAND_LINK"
+  ln -s "$COMMAND_TARGET" "$COMMAND_LINK"
+  echo "Command updated: $COMMAND_LABEL"
+}
+
 install_command() {
+  migrate_old_command
   if ! is_command_installed; then
     if [ -e "$COMMAND_LINK" ] || [ -L "$COMMAND_LINK" ]; then
       fail "$COMMAND_LABEL already exists; not replacing it. If it is an old Atelier link, delete it and try again"
@@ -28,13 +41,14 @@ install_command() {
   warn_if_not_in_path
 }
 
-offer_command() {
+migrate_or_offer_command() {
+  migrate_old_command
   is_command_installed ||
-    echo "To open Atelier from any folder with 'atelier': ./setup.sh --install-command"
+    echo "To run Atelier from any folder with 'atelier': ./setup.sh --install-command"
 }
 
 uninstall_command() {
-  if is_command_installed; then
+  if is_command_installed || is_old_command_installed; then
     rm "$COMMAND_LINK"
     echo "Command removed: $COMMAND_LABEL"
   elif [ -e "$COMMAND_LINK" ] || [ -L "$COMMAND_LINK" ]; then

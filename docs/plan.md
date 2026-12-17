@@ -94,6 +94,7 @@ atelier/
   templates/           AGENTS.md for a project (ios, android)
   scripts/doctor.sh    checks that everything is fine
   scripts/add-project.sh   clones a project and registers it
+  scripts/atelier.sh   the `atelier` command and its subcommands (ADR 0012)
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
   scripts/swift-hook.sh    installs the Swift format hook in a project (ADR 0006)
   scripts/update.sh    the logic of ./update.sh

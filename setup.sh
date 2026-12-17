@@ -110,7 +110,7 @@ fi
 if [ "$*" = "--install-command" ]; then
   install_command
 else
-  offer_command
+  migrate_or_offer_command
 fi
 
 echo "Done. Check the workspace with ./scripts/doctor.sh"

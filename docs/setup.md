@@ -8,21 +8,26 @@ Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a ses
 
 ```bash
 ./setup.sh
+./setup.sh --install-command
 ```
+
+The second line adds [the `atelier` command](#the-atelier-command). It is optional. Then add a project:
 
 ```bash
-./scripts/add-project.sh <remote> [--name <name>]
+atelier add-project <remote> [--name <name>]
 ```
 
-The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
+Without [the `atelier` command](#the-atelier-command), run `./scripts/add-project.sh` with the same arguments. The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either.
 
 ## Opening Atelier
 
-Atelier's rules and hooks load in sessions opened at its root. This script opens one there:
+Atelier's rules and hooks load in sessions opened at its root. This command opens one there:
 
 ```bash
-./scripts/open.sh [claude|claude-desktop|cursor|cursor-agent]
+atelier open [claude|claude-desktop|cursor|cursor-agent]
 ```
+
+`atelier cursor` is a short form of `atelier open cursor`. Without the command, run `./scripts/open.sh`.
 
 | Name | Opens | Needs |
 |---|---|---|
@@ -33,19 +38,31 @@ Atelier's rules and hooks load in sessions opened at its root. This script opens
 
 `claude-desktop` only prepares the new session: it chooses the folder, shown under the message box, and sends nothing. Send your first message to start the session.
 
-Without a name, it opens your favorite. In a terminal, `./setup.sh` asks for it if there is none. To choose or change it, with or without a name:
+Without a name, `atelier` opens your favorite. In a terminal, `./setup.sh` asks for it if there is none. To choose or change it, with or without a name:
 
 ```bash
 ./setup.sh --favorite
 ```
 
-To use a short command from any folder, install `atelier`. It is optional:
+## The `atelier` command
+
+To run Atelier from any folder, install the `atelier` command. It is optional:
 
 ```bash
 ./setup.sh --install-command
 ```
 
-Then `atelier` opens your favorite, and `atelier cursor` opens Cursor only this time. To undo it:
+| Command | Does | Same as |
+|---|---|---|
+| `atelier` | Opens a session with your favorite tool | `./scripts/open.sh` |
+| `atelier open [<tool>]` | Opens a session with that tool | `./scripts/open.sh [<tool>]` |
+| `atelier add-project <remote> [--name <name>]` | Clones a project and adds it to the registry | `./scripts/add-project.sh` |
+| `atelier update [<options>]` | Updates Atelier. See [Updating](updating.md) | `./update.sh` |
+| `atelier doctor` | Checks the workspace | `./scripts/doctor.sh` |
+| `atelier setup [<options>]` | Runs the setup again, or changes one setting | `./setup.sh` |
+| `atelier help` | Lists the commands | |
+
+To undo it:
 
 ```bash
 ./setup.sh --uninstall-command
@@ -53,6 +70,7 @@ Then `atelier` opens your favorite, and `atelier cursor` opens Cursor only this 
 
 - It creates one link, `~/.local/bin/atelier`. That folder must be in your `PATH`, the list of folders where the terminal looks for commands. It does not edit your shell files.
 - It never replaces a file. If you move the Atelier folder, delete the link and install again. See [ADR 0005](adr/0005-open-command.md).
+- An older link that only opened sessions is updated by `./setup.sh`, which `./update.sh` also runs. Until then, the old link knows no subcommands: run `./update.sh` the first time.
 
 ## Agents in your other projects
 

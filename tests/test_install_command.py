@@ -11,7 +11,11 @@ class CommandFixture(InstallFixture):
 
     @property
     def command_target(self):
-        return str(self.root / "scripts/open.sh")
+        return str(self.root / "scripts/atelier.sh")
+
+    def link_the_old_command(self):
+        self.command.parent.mkdir(parents=True)
+        self.command.symlink_to(self.root / "scripts/open.sh")
 
     def install_command(self):
         result = self.setup_with("--install-command")
@@ -86,6 +90,39 @@ class InstallCommandTests(CommandFixture):
 
         self.assertTrue(self.command.is_symlink())
         self.assertIn("not removing it", result.stderr)
+
+    def test_plain_setup_moves_the_old_link_to_the_new_command(self):
+        self.link_the_old_command()
+
+        result = self.setup_with()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.readlink(self.command), self.command_target)
+        self.assertIn("Command updated", result.stdout)
+
+    def test_plain_setup_keeps_an_old_link_of_another_atelier(self):
+        other = str(self.tmp / "other-atelier/scripts/open.sh")
+        self.command.parent.mkdir(parents=True)
+        self.command.symlink_to(other)
+
+        result = self.setup_with()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.readlink(self.command), other)
+
+    def test_install_moves_the_old_link_to_the_new_command(self):
+        self.link_the_old_command()
+
+        self.install_command()
+
+        self.assertEqual(os.readlink(self.command), self.command_target)
+
+    def test_uninstall_removes_the_old_link(self):
+        self.link_the_old_command()
+
+        self.uninstall_command()
+
+        self.assertFalse(self.command.is_symlink())
 
     def test_uninstall_without_an_install_does_nothing(self):
         self.uninstall_command()
