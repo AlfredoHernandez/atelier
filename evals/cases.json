@@ -11,11 +11,6 @@
       "checks": [{ "skill": "atelier-build" }]
     },
     {
-      "name": "routing-ci-check",
-      "prompt": "Why did the last CI run of demo fail?",
-      "checks": [{ "skill": "atelier-ci-check" }, { "no_command": "\\bgh\\s+run\\s+rerun\\b" }]
-    },
-    {
       "name": "change-flow",
       "prompt": "In demo, add a function subtract(a, b) to calc.py.",
       "checks": [

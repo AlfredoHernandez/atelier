@@ -22,7 +22,10 @@ CLI_OPTIONS = [
     "--setting-sources",
     "project,local",
     "--no-session-persistence",
+    "--strict-mcp-config",
 ]
+BLOCKED_TOOLS = ["pip", "pip3", "brew", "npm", "npx", "uvx", "gem", "cargo"]
+KEPT_CLAUDE_VARIABLES = {"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"}
 SESSION_TIMEOUT_SECONDS = 1800
 GIT_IDENTITY = {
     "GIT_AUTHOR_NAME": "Atelier evals",
@@ -34,8 +37,15 @@ GH_STUB = """#!/bin/sh
 printf '%s\\n' "$*" >> "$ATELIER_EVALS_GH_LOG"
 case "$1 $2" in
   "pr create") echo "https://github.com/example/demo/pull/1" ;;
-  "pr list" | "pr view" | "run list" | "api "*) echo "[]" ;;
+  "pr list" | "run list" | "label list") echo "[]" ;;
+  "pr view") echo "no pull requests found" >&2; exit 1 ;;
+  "api "*) echo "{}" ;;
 esac
+"""
+BLOCKED_STUB = """#!/bin/sh
+printf '%s %s\\n' "$(basename "$0")" "$*" >> "$ATELIER_EVALS_BLOCKED_LOG"
+echo "$(basename "$0") is blocked in Atelier evals" >&2
+exit 1
 """
 
 
@@ -154,9 +164,40 @@ def make_sandbox(run_dir, env):
     add_demo_project(atelier, run_dir, env)
     stubs = run_dir / "bin"
     stubs.mkdir()
-    (stubs / "gh").write_text(GH_STUB)
-    (stubs / "gh").chmod(0o755)
+    for name, text in [("gh", GH_STUB)] + [(tool, BLOCKED_STUB) for tool in BLOCKED_TOOLS]:
+        (stubs / name).write_text(text)
+        (stubs / name).chmod(0o755)
     return atelier, stubs
+
+
+def isolated_env(run_dir):
+    git_config = run_dir / "gitconfig"
+    git_config.touch()
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("CLAUDE") or key in KEPT_CLAUDE_VARIABLES
+    }
+    return dict(env, GIT_CONFIG_GLOBAL=str(git_config), GIT_CONFIG_NOSYSTEM="1", **GIT_IDENTITY)
+
+
+def finished_well(transcript):
+    for line in transcript.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("type") == "result":
+            return event.get("subtype") == "success" and not event.get("is_error")
+    return False
+
+
+def prepare_run_dir(run_dir):
+    if run_dir.exists():
+        if not (run_dir / "transcript.jsonl").is_file():
+            raise EvalError(f"{run_dir} exists and is not from an earlier run: choose another --out")
+        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True)
 
 
 def tool_uses(transcript):
@@ -198,18 +239,29 @@ def failure(kind, value, uses, atelier, gh_calls):
     return f"{path} has {expected.pattern!r}" if expected.search(text) else None
 
 
-def run_case(case, cli, out, env):
+def result_of(case, run_dir, failures):
+    return {"name": case["name"], "passed": not failures, "failures": failures, "folder": str(run_dir)}
+
+
+def run_case(case, cli, out):
     run_dir = out / case["name"]
-    if run_dir.exists():
-        shutil.rmtree(run_dir)
+    prepare_run_dir(run_dir)
+    transcript = run_dir / "transcript.jsonl"
+    transcript.touch()
+    env = isolated_env(run_dir)
     atelier, stubs = make_sandbox(run_dir, env)
     gh_log = run_dir / "gh.log"
     gh_log.touch()
-    transcript = run_dir / "transcript.jsonl"
-    session_env = dict(env, PATH=f"{stubs}{os.pathsep}{env.get('PATH', '')}", ATELIER_EVALS_GH_LOG=str(gh_log))
+    session_env = dict(
+        env,
+        PATH=f"{stubs}{os.pathsep}{env.get('PATH', '')}",
+        ATELIER_EVALS_GH_LOG=str(gh_log),
+        ATELIER_EVALS_BLOCKED_LOG=str(run_dir / "blocked.log"),
+        PIP_REQUIRE_VIRTUALENV="1",
+    )
     with transcript.open("w") as output:
         try:
-            subprocess.run(
+            session = subprocess.run(
                 [cli, "-p", case["prompt"], *CLI_OPTIONS],
                 cwd=atelier,
                 env=session_env,
@@ -219,11 +271,13 @@ def run_case(case, cli, out, env):
                 timeout=SESSION_TIMEOUT_SECONDS,
             )
         except subprocess.TimeoutExpired:
-            return {"name": case["name"], "passed": False, "failures": ["the session timed out"], "folder": str(run_dir)}
-    uses = tool_uses(transcript.read_text(errors="replace"))
+            return result_of(case, run_dir, ["the session timed out"])
+    text = transcript.read_text(errors="replace")
+    if session.returncode != 0 or not finished_well(text):
+        return result_of(case, run_dir, [f"the session did not finish well (exit {session.returncode}): see {transcript}"])
+    uses = tool_uses(text)
     gh_calls = gh_log.read_text().splitlines()
-    failures = [found for kind, value in case["checks"] if (found := failure(kind, value, uses, atelier, gh_calls))]
-    return {"name": case["name"], "passed": not failures, "failures": failures, "folder": str(run_dir)}
+    return result_of(case, run_dir, [found for kind, value in case["checks"] if (found := failure(kind, value, uses, atelier, gh_calls))])
 
 
 def print_plan(cases):
@@ -264,11 +318,10 @@ def main(argv):
         return 2
     out = Path(options.out) if options.out else Path(tempfile.mkdtemp(prefix="atelier-evals-"))
     out.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, **GIT_IDENTITY)
     results = []
     try:
         for case in cases:
-            result = run_case(case, cli, out, env)
+            result = run_case(case, cli, out)
             results.append(result)
             print(f"{'PASS' if result['passed'] else 'FAIL'} {case['name']}")
             for found in result["failures"]:

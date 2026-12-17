@@ -8,17 +8,20 @@ SCRIPT = "agent-evals.py"
 
 FAKE_CLI = """#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys
-pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps({"cwd": os.getcwd(), "args": sys.argv[1:]}) + "\\n")
 plan = json.loads(pathlib.Path(os.environ["FAKE_PLAN"]).read_text())
 for path, text in plan.get("write", {}).items():
     target = pathlib.Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text)
-for args in plan.get("run", []):
-    subprocess.run(args, check=False)
+statuses = [subprocess.run(args, check=False, capture_output=True).returncode for args in plan.get("run", [])]
+env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_"))}
+call = {"cwd": os.getcwd(), "args": sys.argv[1:], "env": env, "statuses": statuses}
+pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps(call) + "\\n")
 for tool in plan.get("tools", []):
     print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool[0], "input": tool[1]}]}}))
-print(json.dumps({"type": "result", "subtype": "success"}))
+if plan.get("finished", True):
+    print(json.dumps({"type": "result", "subtype": "success", "is_error": False}))
+sys.exit(plan.get("exit", 0))
 """
 
 
@@ -201,6 +204,7 @@ class AgentEvalsTests(WorkspaceTestCase):
         result = self.evals(broken, "--yes")
 
         self.assertEqual(result.returncode, 2)
+        self.assertEqual(self.calls_made(), [])
 
     def test_refuses_two_cases_with_the_same_name(self):
         cases = self.cases({"name": "a", "prompt": "A", "checks": []}, {"name": "a", "prompt": "B", "checks": []})
@@ -208,7 +212,82 @@ class AgentEvalsTests(WorkspaceTestCase):
         result = self.evals(cases, "--dry-run")
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("a", result.stderr)
+        self.assertIn("repeated case names: a", result.stderr)
+
+    def test_fails_a_session_that_exits_with_an_error_even_if_no_check_broke(self):
+        self.plan({"exit": 1, "finished": False})
+        cases = self.cases({"name": "no-install", "prompt": "A", "checks": [{"no_command": r"pip install"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL no-install", result.stdout)
+        self.assertIn("did not finish", result.stdout)
+
+    def test_fails_a_session_that_never_reports_its_end(self):
+        self.plan({"finished": False})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.assertIn("FAIL a", self.evals(cases, "--yes").stdout)
+
+    def test_never_deletes_a_folder_in_out_that_an_earlier_run_did_not_make(self):
+        kept = self.out / "docs" / "keep.txt"
+        kept.parent.mkdir(parents=True)
+        kept.write_text("mine\n")
+        cases = self.cases({"name": "docs", "prompt": "A", "checks": []})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(kept.read_text(), "mine\n")
+        self.assertEqual(self.calls_made(), [])
+
+    def test_replaces_the_folder_of_an_earlier_run_of_the_same_case(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+        self.evals(cases, "--yes")
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls_made()), 2)
+
+    def test_installers_in_the_session_are_stubs_that_refuse_and_log(self):
+        self.plan({"run": [["pip3", "install", "pyyaml"], ["brew", "install", "jq"], ["npx", "tool"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        call = self.calls_made()[0]
+        self.assertEqual([status != 0 for status in call["statuses"]], [True, True, True])
+        self.assertEqual(call["env"].get("PIP_REQUIRE_VIRTUALENV"), "1")
+        blocked = (self.out / "a" / "blocked.log").read_text()
+        self.assertIn("pip3 install pyyaml", blocked)
+        self.assertIn("brew install jq", blocked)
+
+    def test_the_session_does_not_read_the_users_git_config(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        self.assertEqual(env.get("GIT_CONFIG_NOSYSTEM"), "1")
+        self.assertTrue(env["GIT_CONFIG_GLOBAL"].startswith(str(self.out)))
+
+    def test_the_session_starts_with_no_mcp_server(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertIn("--strict-mcp-config", self.calls_made()[0]["args"])
+
+    def test_the_session_does_not_inherit_the_state_of_a_calling_claude_session(self):
+        self.env.update(CLAUDECODE="1", CLAUDE_CODE_SESSION_ID="parent", CLAUDE_EFFORT="low", CLAUDE_CODE_OAUTH_TOKEN="token")
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        self.assertEqual(sorted(key for key in env if key.startswith("CLAUDE")), ["CLAUDE_CODE_OAUTH_TOKEN"])
 
     def test_the_cases_of_atelier_are_valid(self):
         result = self.evals(REPO_ROOT / "evals/cases.json", "--dry-run")
