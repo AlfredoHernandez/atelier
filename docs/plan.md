@@ -100,6 +100,7 @@ atelier/
   memories/knowledge/  ignored by git
   repositories/        your projects, ignored by git
   tests/               tests for hooks and scripts
+  docs/                guides for users, linked from the README
   docs/adr/            decisions (ADR: short note with a decision and its reason)
 ```
 

@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The README is short now: what Atelier is, what it does and a quick start. The details moved to pages in `docs/`, linked from the README.
+
 ## 0.9.0 - 2026-12-17
 
 - Agent behavior evals: `python3 scripts/agent-evals.py evals/cases.json --yes` starts a real Claude Code session for each case, in a sandbox copy of Atelier with a demo project, and grades what it did: the first skill it loaded, the commands it ran or did not run, the files it changed with a file edit tool, the files it left and the `gh` calls. It starts nothing without `--yes`, since each session uses your model's usage. A session that fails or never finishes counts as failed. The sandbox has no MCP servers, an empty git config, its own temporary folder, no auto memory, and installers such as `pip`, `uv`, `brew` and `npm` that refuse and fail the case. See `evals/README.md` for what a session can still reach.

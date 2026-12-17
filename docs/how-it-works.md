@@ -1,0 +1,29 @@
+# How Atelier works
+
+## How a code change works
+
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](hooks.md) are checked by a program.
+
+## Session mode
+
+At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as described here. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software without asking or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
+
+## Skills
+
+- `atelier-start-task`: picks a project from the registry, reads its `AGENTS.md`, updates the default branch and creates the task branch.
+- `atelier-commit`: saves the work as atomic commits, with messages from the `git-commit-messages` role.
+- `atelier-build`: builds a project and fixes compile errors.
+- `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
+- `atelier-format`: formats only the changed files.
+- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it itself: in an automatic session, `babysit` merges it once it is ready.
+- `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
+- `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
+- `atelier-compare-platforms`: compares one feature in the iOS and Android apps of one product, row by row: screens, texts and translations, states, rules, data, flags, analytics and accessibility. It lists each difference with the file and line in each app. It changes no code.
+- `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`.
+- `atelier-remove-dead-code`: removes code that nothing uses, during a feature or when you ask. It adds tests for the behavior that stays first, then removes one piece at a time, with a build, the fast tests and a commit after each one. It asks before it removes code that the change did not touch.
+- `atelier-record-demo`: records screenshots, a video or a GIF of the app on a simulator or emulator, to add to a PR. You drag the files into the PR: it never uploads them.
+- `atelier-release`: makes the `release/X.Y.Z` branch with the changelog and the version, and opens its PR with your permission. Once the store publishes the version, or once its CI passes for a project with no store such as Atelier, it tags the release and creates its GitHub release. It never merges the release PR on its own.
+
+The `atelier-` prefix keeps a personal skill with a common name, such as `build`, from hiding Atelier's one.
+
+Each project's commands come from its `AGENTS.md`.
