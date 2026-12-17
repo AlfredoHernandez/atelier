@@ -110,6 +110,12 @@ KEY_PHRASES = {
         "Do not list who did each role, except as",
         "the full suite of fast tests at least once on the final branch",
     ],
+    "agents/pr-description.md": [
+        "## How to review",
+        "## Verification",
+        "Every row comes from what the caller gave you or from a command you ran",
+        "Describe the final state of the branch, not the order of its commits",
+    ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
         "Do not silence a data race error",
