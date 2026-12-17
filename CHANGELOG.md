@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- When a change shows on screen, `atelier-finish-feature` now records the same screens before and after the change with `atelier-record-demo`, before it writes the PR. The report lists the files to drag into the PR. If it cannot record, the PR still opens, and the report starts with `Media: missing` and the reason.
+
 - A project can add `Checks: <command>` to `## Project commands` in its `AGENTS.md`. `atelier-finish-feature` runs it after the tests, and a failure blocks the PR like a failing test. Use it for the project's own rules that a script can check, since rules written only in prose are easy to miss.
 
 - `babysit` reruns a GitHub Actions check that was cancelled, once: it stays cancelled until someone reruns it.

@@ -63,6 +63,8 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 ## 5. Write the PR
 
+If the diff changes what shows on screen, record it first with the `atelier-record-demo` skill: the same screens before, on `origin/<default_branch>`, and after, on the task branch, on one device with the same data. Skip it for a PR that is already open when the screens did not change since its last recording. If it cannot record, go on without it: the PR still opens, and the report starts with `Media: missing`, with the reason. The user drags the files into the PR, so list their paths in the report.
+
 Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, the findings of `check-test-changes.py` that stay and why, and its limit: it does not create the PR.
 
 A gap is a behavior with no automated test, or whose code was written before a test for it had failed, such as a screen whose tests came afterwards. A change only in how something looks is a gap too, even with screenshot tests: say whether someone saw it, on screen or in a screenshot. Include the gaps that an agent you called reported.
