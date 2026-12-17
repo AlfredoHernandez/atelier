@@ -96,8 +96,8 @@ In a few lines, say:
 
 If the user already asked for the implementation, continue with it, and do not stop when the code works. Run the rest of "Changing a project's code" in Atelier's `AGENTS.md`:
 
-1. Write each test first and see it fail. Then write the code. Edit files with the file edit tools.
-2. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, unless they or a rule in that section say to.
-3. End with `atelier-finish-feature`, which pushes the branch and opens its PR.
+1. Write the tests first, as "Code" and the platform rule say, and run them with `atelier-test`. Then write the code. Edit files with the file edit tools.
+2. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, except in the cases that step 3 of that section lists.
+3. End with `atelier-finish-feature`, which pushes the branch and opens its PR, or pushes new commits to an open one.
 
 Otherwise, wait.
