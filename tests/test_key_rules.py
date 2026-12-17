@@ -134,6 +134,8 @@ KEY_PHRASES = {
     ],
     "skills/atelier-start-task/SKILL.md": [
         "Do not merge, rebase or reset on your own",
+        "do not stop when the code works",
+        "is already their request to commit it",
     ],
     "skills/atelier-test/SKILL.md": [
         "Do not change, disable or delete a test just to make it pass",

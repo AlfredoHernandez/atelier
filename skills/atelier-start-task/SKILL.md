@@ -5,7 +5,7 @@ description: Before coding, picks a project in the Atelier registry, reads its A
 
 # Start task
 
-Get the project ready to start. It ends with the branch created: it writes no code, makes no commits and does not push.
+Get the project ready to start. This skill ends with the branch created: it writes no code, makes no commits and does not push. The task does not end with it: see step 7.
 
 You need to know what the task is: a description or a ticket. If it is missing, ask.
 
@@ -94,4 +94,10 @@ In a few lines, say:
 - The platform and the commands you will use. Point out the ones that are `none` or missing.
 - Any warning from the previous steps.
 
-If the user already asked for the implementation, continue with it. Otherwise, wait.
+If the user already asked for the implementation, continue with it, and do not stop when the code works. Run the rest of "Changing a project's code" in Atelier's `AGENTS.md`:
+
+1. Write each test first and see it fail. Then write the code. Edit files with the file edit tools.
+2. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, unless they or a rule in that section say to.
+3. End with `atelier-finish-feature`, which pushes the branch and opens its PR.
+
+Otherwise, wait.
