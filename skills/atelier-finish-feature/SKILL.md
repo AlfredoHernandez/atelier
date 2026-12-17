@@ -35,7 +35,9 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 - If `(cd <path> && gh pr list --head <branch> --state all --json state,url)` shows a merged or closed PR and no open one, stop and ask: a new PR from this branch could repeat merged work.
 - If the default branch has new commits, say so. Do not merge or rebase without permission. In an automatic session, do not merge or rebase it yourself: the `babysit` run of step 7 handles conflicts. In unattended mode, ADR 0011 says when to merge the default branch into the task branch.
 - For Atelier, also for its clone in the registry, if a user of Atelier would notice the change, add or update its line under `## Unreleased` in `CHANGELOG.md`.
+- If the task changed something that the project's `AGENTS.md` describes, such as a command, the CI, where code lives or how a part works, update the facts in that file on this branch, in its own commit. Never change its rules or permissions without the user. For Atelier, change only its `## Project commands`. If `CI` is `github-actions`, check that the workflow that runs on PRs is enabled: `(cd <path> && gh workflow list --all --json name,path,state)`. If it is not `active`, do not enable it without permission: say so in the PR and the report, and in step 7 do not wait for its checks.
 - Commit the changes of the task with the `atelier-commit` skill. If other changes remain, show them and ask what to do before step 3: formatting would change them, and the tests would run with code that is not in the PR. Do not stash or discard them without permission. If the user keeps them, do not run a format command that would change them, and say in the PR that the tests ran with those changes and, if so, that the format did not run.
+- Then count the changed lines, added plus deleted, with `git -C <path> diff --numstat origin/<default_branch>...HEAD`. Leave out binary files (`-` in the counts), lock files and generated files, such as those marked `linguist-generated` in `.gitattributes`. Over 500, look for parts that a reviewer could read and merge alone, such as a refactor before the feature. If there are some, propose a split: the parts, their order, and which ones depend on others. Ask the user whether to split. A yes means new task branches with `atelier-start-task`, one per part, never a rewrite of this branch. In an automatic session, do not split: keep one PR, and put the proposed order under `Review in this order` in its body.
 
 ## 3. Format and test
 
@@ -48,6 +50,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
    ```
 
    It lists the real sleeps and clocks, the skipped tests, and the files with fewer tests or assertions than before. Fix each one, or say in the PR why it is right. If it could not run (exit 2), say so in the PR.
+4. If `## Project commands` has `Checks` and it is not `none`, run it from the project root with the command form of step 3 of `atelier-test`, with its output in a log. These are the project's own rules that a script can check, such as a lint or a search for forbidden code. A non-zero exit blocks the PR like a failing test: fix the cause. If the check itself is wrong, explain why and ask; in an automatic session, stop and say why in the report.
 
 Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR. In an automatic session, never continue with a failing test: fix it, or stop and say why in the report.
 
@@ -62,7 +65,9 @@ Ask the `code-review` role to review the branch against `origin/<default_branch>
 
 ## 5. Write the PR
 
-Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests and the review, the gaps in the tests, the findings of `check-test-changes.py` that stay and why, and its limit: it does not create the PR.
+If the diff changes what shows on screen, record it first with the `atelier-record-demo` skill: the same screens before, on `origin/<default_branch>`, then after, on the task branch, on one device, in that order. If the device already has a newer build than the default branch, follow `atelier-verify-feature` before you install the older one. Never clear the app's data to make both runs match. The shot list is the screens that the diff changes: do not ask for it. The task branch is committed, so leaving it to build the default branch needs no question. For any other question of those skills, such as installing `ffmpeg`, changing a system setting or recording a real account: in an automatic session, skip that part and say so; in unattended mode, do not record. Skip it for a PR that is already open when the screens did not change since its last recording. If it cannot record, go on without it: the PR still opens, and the report starts with `Media: missing`, with the reason. The user drags the files into the PR, so list their paths in the report.
+
+Ask the `pr-description` role for a title, a body and labels. Give it the repo path, the base branch, the results of the tests, the `Checks` and the review, the gaps in the tests, the findings of `check-test-changes.py` that stay and why, the proposed `Review in this order` of step 2 if there is one, whether the screens were recorded, and its limit: it does not create the PR.
 
 A gap is a behavior with no automated test, or whose code was written before a test for it had failed, such as a screen whose tests came afterwards. A change only in how something looks is a gap too, even with screenshot tests: say whether someone saw it, on screen or in a screenshot. Include the gaps that an agent you called reported.
 
@@ -127,6 +132,7 @@ Repeat `--label` for each label, and leave it out if none fits.
 Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. Do not list who did each role, except as "Roles" in Atelier's `AGENTS.md` says. Say too:
 
 - What the format did, also when the project has no format command.
+- The recorded files, or `Media: missing` with the reason as the report's first line, as step 5 says.
 - The gaps in the tests, as in step 5.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
