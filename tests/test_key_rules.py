@@ -149,7 +149,8 @@ KEY_PHRASES = {
         "In an automatic session that is not in unattended mode, do not run them when step 2 would ask",
         "If every changed file matches a pattern in `Skip tests for`, run no tests",
         "Never guess that a file is safe to skip",
-        "A module that another module or the app depends on is not isolated",
+        "for the changed modules and for every module that uses them, directly or through another one",
+        "--no-renames",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",
