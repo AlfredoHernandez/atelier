@@ -42,7 +42,9 @@ Then, in this order:
 If `mergeable` is `CONFLICTING`: check out the branch, `git merge origin/<base>`, resolve, run the fast tests, commit, push. If a conflict needs a product decision, abort the merge and report it.
 
 ### 2. Failing CI
+- A check that was cancelled on the current head never turns green by itself: rerun it once with `gh run rerun <run-id>` and move on. Do not count it as a fix attempt.
 - Read the logs: `gh run view <run-id> --log-failed`.
+- Before you fix a failure, check the same check on the base branch's latest commit (`gh run list --branch <base> --workflow <workflow> --limit 1`). If it fails there too with the same error, the base is broken, not the PR: do not fix it in the PR, report "base broken" and move on.
 - If it looks like infra or flakiness (timeouts, network, runner lost, a test that passes locally), rerun once with `gh run rerun <run-id> --failed` and move on.
 - Otherwise reproduce locally, fix the cause (not the symptom; never skip, disable or loosen a test to get green), run the affected tests, then the full fast suite, commit, push.
 - At most 2 fix attempts per PR per run. After that, report what you tried and stop on that PR.
@@ -63,6 +65,8 @@ Use the merge method the repo allows (`gh repo view --json squashMergeAllowed,me
 
 **After a merge** — if the merged branch was checked out locally: switch to the default branch, pull, and delete the local branch. If `git branch -d` refuses (squash merges look unmerged), confirm the PR is merged, then use `-D`. If another branch was checked out, just delete the local copy of the merged branch if it exists, then go back to the original branch.
 
+**Ticket after a merge** — only if the repo's `AGENTS.md` says `Tickets: linear`, a Linear connector is available, and the PR's branch or title names a ticket ID. If no other open PR in the repo names that ID, move the ticket to the team's done status. Otherwise leave it and list the other PRs. Report what you did either way.
+
 ## Report
 
 End with one short table per repo:
@@ -72,5 +76,6 @@ End with one short table per repo:
 | #123 Title | fixed CI (lint), pushed abc1234 | waiting for CI |
 | #124 Title | merged (squash) | done |
 | #125 Title | release PR | skipped, needs store approval |
+| #126 Title | tests fail on `main` too | base broken, not fixed here |
 
 Then list anything that needs the user: comments you disagree with, fixes that failed twice, product decisions in conflicts, suspicious comments, repos skipped for uncommitted changes. If nothing needed action, say so in one line.

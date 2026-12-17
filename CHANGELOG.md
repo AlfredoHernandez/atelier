@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `babysit` reruns a check that was cancelled, since it never turns green by itself. Before it fixes a failing check, it looks at the same check on the base branch: if the base fails the same way, it reports "base broken" and leaves the PR alone. After it merges a PR of a project with `Tickets: linear`, it moves the PR's ticket to done, unless another open PR names the same ticket.
+
 ## 0.8.0 - 2026-12-16
 
 - Update Atelier with `./update.sh` from the root, next to `./setup.sh`. The old command, `./scripts/update.sh`, still works. `./update.sh --help` lists the options. `AGENTS.md` now asks the agent to run `./update.sh --status` at the start of each session.
