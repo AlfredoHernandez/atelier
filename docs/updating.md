@@ -4,6 +4,8 @@
 ./update.sh [--check | --yes | --status] [--main] [--no-fetch]
 ```
 
+With [the `atelier` command](setup.md#the-atelier-command), `atelier update` takes the same options.
+
 It fetches from `origin` and shows what the latest release (the newest `v*` tag on `main`) brings: the new lines of `CHANGELOG.md`, or the commits, and the changed folders. It asks before it applies them. Then it moves `main` forward to that release and runs `./setup.sh`, which adds the links of new rules. `./update.sh --help` lists the options. The old command, `./scripts/update.sh`, still works.
 
 - `--check` only shows what is new. `--yes` applies it without asking, for agents and other places with no terminal. Without a terminal and without `--yes`, it fails and changes nothing.
