@@ -23,7 +23,10 @@ class AtelierCommandTests(WorkspaceTestCase):
     def add_fake(self, relative):
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('#!/bin/sh\necho "' + relative + '|$(pwd -P)|$*" >>"' + str(self.calls) + '"\n')
+        path.write_text(
+            '#!/bin/sh\n{ printf "%s|%s|" "' + relative + '" "$(pwd -P)"; '
+            'for argument; do printf "[%s]" "$argument"; done; echo; } >>"' + str(self.calls) + '"\n'
+        )
         path.chmod(0o755)
 
     def called(self):
@@ -40,7 +43,7 @@ class AtelierCommandTests(WorkspaceTestCase):
                 result = self.run_atelier(subcommand, "one", "two words")
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.called(), ["|".join([target, str(self.tmp), "one two words"])])
+                self.assertEqual(self.called(), ["|".join([target, str(self.tmp), "[one][two words]"])])
 
     def test_without_arguments_it_opens_the_favorite(self):
         result = self.run_atelier()
@@ -56,7 +59,7 @@ class AtelierCommandTests(WorkspaceTestCase):
                 result = self.run_atelier(opener)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.called(), ["|".join(["scripts/open.sh", str(self.tmp), opener])])
+                self.assertEqual(self.called(), ["|".join(["scripts/open.sh", str(self.tmp), "[" + opener + "]"])])
 
     def test_help_lists_the_subcommands_and_runs_nothing(self):
         for flag in ["help", "-h", "--help"]:
