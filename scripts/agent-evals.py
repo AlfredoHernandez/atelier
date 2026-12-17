@@ -68,6 +68,12 @@ def file_check(value, case_name):
     return value[0], pattern(value[1], case_name)
 
 
+def path_check(value, case_name):
+    if not isinstance(value, str) or not value:
+        raise EvalError(f"{case_name}: an edited check needs a path")
+    return value
+
+
 CHECK_READERS = {
     "skill": lambda value, name: value,
     "command": pattern,
@@ -75,7 +81,9 @@ CHECK_READERS = {
     "gh": pattern,
     "file_has": file_check,
     "file_lacks": file_check,
+    "edited": path_check,
 }
+FILE_EDIT_TOOLS = {"Edit", "MultiEdit", "Write"}
 
 
 def read_check(item, case_name):
@@ -183,6 +191,11 @@ def isolated_env(run_dir):
     return dict(env, GIT_CONFIG_GLOBAL=str(git_config), GIT_CONFIG_NOSYSTEM="1", **GIT_IDENTITY)
 
 
+def cli_project_folder(atelier):
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    return config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(atelier))
+
+
 def finished_well(transcript):
     for line in transcript.splitlines():
         try:
@@ -233,6 +246,12 @@ def failure(kind, value, uses, atelier, gh_calls):
         return f"ran: {ran[0]}" if ran else None
     if kind == "gh":
         return None if any(value.search(call) for call in gh_calls) else f"no gh call matched {value.pattern!r}"
+    if kind == "edited":
+        target = os.path.realpath(atelier / value)
+        edited = [given.get("file_path") for name, given in uses if name in FILE_EDIT_TOOLS]
+        if any(isinstance(path, str) and os.path.realpath(atelier / path) == target for path in edited):
+            return None
+        return f"{value} was not changed with a file edit tool"
     path, expected = value
     target = atelier / path
     text = target.read_text(errors="replace") if target.is_file() else ""
@@ -254,13 +273,20 @@ def run_case(case, cli, out):
     atelier, stubs = make_sandbox(run_dir, env)
     gh_log = run_dir / "gh.log"
     gh_log.touch()
+    temporary = run_dir / "tmp"
+    temporary.mkdir()
     session_env = dict(
         env,
+        TMPDIR=str(temporary),
+        CLAUDE_CODE_TMPDIR=str(temporary),
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY="1",
         PATH=f"{stubs}{os.pathsep}{env.get('PATH', '')}",
         ATELIER_EVALS_GH_LOG=str(gh_log),
         ATELIER_EVALS_BLOCKED_LOG=str(run_dir / "blocked.log"),
         PIP_REQUIRE_VIRTUALENV="1",
     )
+    cli_folder = cli_project_folder(atelier)
+    cli_folder_was_there = cli_folder.exists()
     with transcript.open("w") as output:
         try:
             session = subprocess.run(
@@ -274,6 +300,9 @@ def run_case(case, cli, out):
             )
         except subprocess.TimeoutExpired:
             return result_of(case, run_dir, ["the session timed out"])
+        finally:
+            if not cli_folder_was_there:
+                shutil.rmtree(cli_folder, ignore_errors=True)
     text = transcript.read_text(errors="replace")
     if session.returncode != 0 or not finished_well(text):
         return result_of(case, run_dir, [f"the session did not finish well (exit {session.returncode}): see {transcript}"])
@@ -321,7 +350,7 @@ def main(argv):
     if not cli:
         print("cannot find the agent CLI: install Claude Code or set ATELIER_EVALS_CLI", file=sys.stderr)
         return 2
-    out = Path(options.out) if options.out else Path(tempfile.mkdtemp(prefix="atelier-evals-"))
+    out = Path(options.out).absolute() if options.out else Path(tempfile.mkdtemp(prefix="atelier-evals-"))
     out.mkdir(parents=True, exist_ok=True)
     results = []
     try:

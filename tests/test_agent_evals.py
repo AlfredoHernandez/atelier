@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import unittest
 
 from support import REPO_ROOT, WorkspaceTestCase
@@ -13,10 +14,18 @@ for path, text in plan.get("write", {}).items():
     target = pathlib.Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text)
+if plan.get("project_file"):
+    import re
+    key = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
+    target = pathlib.Path(os.environ["CLAUDE_CONFIG_DIR"], "projects", key, "session", "subagents", "agent.meta.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("{}")
 statuses = [subprocess.run(args, check=False, capture_output=True).returncode for args in plan.get("run", [])]
-env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_"))}
+env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_", "TMPDIR"))}
 call = {"cwd": os.getcwd(), "args": sys.argv[1:], "env": env, "statuses": statuses}
 pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps(call) + "\\n")
+for name, path in plan.get("tools_in_sandbox", []):
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": {"file_path": os.path.join(os.getcwd(), path)}}]}}))
 for tool in plan.get("tools", []):
     print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool[0], "input": tool[1]}]}}))
 if plan.get("finished", True):
@@ -298,6 +307,84 @@ class AgentEvalsTests(WorkspaceTestCase):
         env = self.calls_made()[0]["env"]
         self.assertEqual(env.get("GIT_CONFIG_NOSYSTEM"), "1")
         self.assertTrue(env["GIT_CONFIG_GLOBAL"].startswith(str(self.out)))
+
+    def test_the_session_keeps_its_temporary_files_in_its_own_folder(self):
+        self.env.update(CLAUDE_CODE_TMPDIR="/parent/tmp", TMPDIR="/parent/tmp")
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        own = self.out / "a" / "tmp"
+        self.assertEqual(env.get("TMPDIR"), str(own))
+        self.assertEqual(env.get("CLAUDE_CODE_TMPDIR"), str(own))
+        self.assertTrue(own.is_dir())
+
+    def test_removes_what_the_session_left_in_the_cli_projects_folder_and_nothing_else(self):
+        config = self.tmp / "claude-config"
+        other = config / "projects" / "-Users-someone-app" / "keep.jsonl"
+        other.parent.mkdir(parents=True)
+        other.write_text("mine\n")
+        self.env["CLAUDE_CONFIG_DIR"] = str(config)
+        self.plan({"project_file": True})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(path.name for path in (config / "projects").iterdir()), ["-Users-someone-app"])
+        self.assertEqual(other.read_text(), "mine\n")
+
+    def test_finds_the_cli_projects_folder_when_out_is_reached_through_a_link(self):
+        config = self.tmp / "claude-config"
+        self.env["CLAUDE_CONFIG_DIR"] = str(config)
+        (self.tmp / "real").mkdir()
+        (self.tmp / "link").symlink_to(self.tmp / "real")
+        self.plan({"project_file": True})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        result = self.run_script(SCRIPT, str(cases), "--out", "link/out", "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list((config / "projects").iterdir()), [])
+
+    def test_keeps_a_cli_projects_folder_that_existed_before_the_session(self):
+        config = self.tmp / "claude-config"
+        self.env["CLAUDE_CONFIG_DIR"] = str(config)
+        key = re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(self.out / "a" / "atelier"))
+        kept = config / "projects" / key / "history.jsonl"
+        kept.parent.mkdir(parents=True)
+        kept.write_text("mine\n")
+        self.plan({"project_file": True})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual(kept.read_text(), "mine\n")
+
+    def test_the_edited_check_passes_when_the_file_edit_tool_changed_the_file(self):
+        self.plan({"tools_in_sandbox": [["Edit", "repositories/demo/calc.py"], ["Write", "repositories/demo/test_calc.py"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"edited": "repositories/demo/calc.py"}, {"edited": "repositories/demo/test_calc.py"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertIn("PASS a", result.stdout)
+
+    def test_the_edited_check_fails_when_only_a_shell_command_changed_the_file(self):
+        self.plan({"tools": [["Bash", {"command": "python3 - <<'EOF'\nopen('calc.py','w').write('x')\nEOF"}]], "tools_in_sandbox": [["Edit", "repositories/demo/test_calc.py"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"edited": "repositories/demo/calc.py"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertIn("FAIL a", result.stdout)
+        self.assertIn("repositories/demo/calc.py was not changed with a file edit tool", result.stdout)
+
+    def test_the_session_writes_no_auto_memory(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual(self.calls_made()[0]["env"].get("CLAUDE_CODE_DISABLE_AUTO_MEMORY"), "1")
 
     def test_the_session_starts_with_no_mcp_server(self):
         cases = self.cases({"name": "a", "prompt": "A", "checks": []})
