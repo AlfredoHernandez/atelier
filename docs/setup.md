@@ -8,7 +8,10 @@ Atelier's agents are in `agents/`, so Claude Code and Cursor offer them in a ses
 
 ```bash
 ./setup.sh
+./setup.sh --install-command
 ```
+
+The second line adds [the `atelier` command](#the-atelier-command). It is optional. Then add a project:
 
 ```bash
 atelier add-project <remote> [--name <name>]
@@ -24,7 +27,7 @@ Atelier's rules and hooks load in sessions opened at its root. This command open
 atelier open [claude|claude-desktop|cursor|cursor-agent]
 ```
 
-`atelier` alone opens your favorite, and `atelier cursor` still works as before. Without the command, run `./scripts/open.sh`.
+`atelier cursor` is a short form of `atelier open cursor`. Without the command, run `./scripts/open.sh`.
 
 | Name | Opens | Needs |
 |---|---|---|
@@ -35,7 +38,7 @@ atelier open [claude|claude-desktop|cursor|cursor-agent]
 
 `claude-desktop` only prepares the new session: it chooses the folder, shown under the message box, and sends nothing. Send your first message to start the session.
 
-Without a name, it opens your favorite. In a terminal, `./setup.sh` asks for it if there is none. To choose or change it, with or without a name:
+Without a name, `atelier` opens your favorite. In a terminal, `./setup.sh` asks for it if there is none. To choose or change it, with or without a name:
 
 ```bash
 ./setup.sh --favorite

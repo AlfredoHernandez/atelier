@@ -24,6 +24,8 @@ atelier add-project <remote>  # add an app repo
 atelier                       # open a session in Claude Code or Cursor
 ```
 
+If the terminal does not find `atelier`, add `~/.local/bin` to your `PATH` (see [Setup](docs/setup.md#the-atelier-command)), or run `./scripts/add-project.sh` and `./scripts/open.sh` instead.
+
 Then ask for what you need, for example: "Add a logout button to the settings screen in my-app-ios".
 
 Other commands: `atelier update` gets a new version, `atelier doctor` checks the workspace and `atelier help` lists them all.
