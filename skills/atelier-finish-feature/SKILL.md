@@ -89,7 +89,7 @@ End the body with the version of Atelier that was used. It is not attribution. P
 _Atelier version: `<version>`_
 ```
 
-`<version>` is what `git -C <Atelier root> describe --tags --always` prints, run in Atelier and not in the project. If the command fails, the last line is `_Atelier version: unknown_`. The line appears once, as the last line, also when you write the text again.
+`<version>` is what `git -C <Atelier root> describe --tags --always` prints, run in Atelier and not in the project. If the command fails, the last line is `_Atelier version: unknown_`. The line appears once, as the last line of the text you write, also when you write it again. Text that others add after Atelier's part can follow it.
 
 ## 6. Push and open the PR
 
@@ -111,7 +111,16 @@ git -C <path> push -u origin <branch>:refs/heads/<branch>
 
 If the push is rejected, stop and say so.
 
-Write the title and the body to two files in the temporary folder, outside Atelier: in a quoted title or body, backticks or `$` would run as commands.
+Write the title and the body of step 5 to two files in the temporary folder, outside Atelier: in a quoted title or body, backticks or `$` would run as commands.
+
+Atelier's part of a PR body sits between `<!-- atelier:start -->` and `<!-- atelier:end -->`. What others add outside it, such as images, notes or ticked boxes, stays when Atelier writes its part again. Build the body to send with the script, from a current body file: an empty one for a new PR, or for an open PR its body read just now, since someone may have changed it since you read it:
+
+```bash
+(cd <path> && gh pr view <number> --json body -q .body) > <current-file>
+python3 <Atelier root>/scripts/merge-pr-body.py <current-file> <generated-file> > <body-file>
+```
+
+If it exits 2, its markers are broken: do not change the PR's text, and say why in the report. If it says that the body has no markers, a PR from before this rule, the old text is replaced as a whole: keep its old body in the report.
 
 If there is already a PR and the user agreed to change its text, or the session is automatic:
 
