@@ -4,7 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `babysit` reruns a check that was cancelled, since it never turns green by itself. Before it fixes a failing check, it looks at the same check on the base branch: if the base fails the same way, it reports "base broken" and leaves the PR alone. After it merges a PR of a project with `Tickets: linear`, it moves the PR's ticket to done, unless another open PR names the same ticket.
+- `babysit` reruns a GitHub Actions check that was cancelled, once: it stays cancelled until someone reruns it.
+- Before `babysit` fixes a failing check, it looks at the same workflow on the base branch. If the base fails the same way, it reports "base broken" and does not fix that failure in the PR.
 
 ## 0.8.0 - 2026-12-16
 

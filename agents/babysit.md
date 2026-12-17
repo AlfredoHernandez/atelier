@@ -42,9 +42,9 @@ Then, in this order:
 If `mergeable` is `CONFLICTING`: check out the branch, `git merge origin/<base>`, resolve, run the fast tests, commit, push. If a conflict needs a product decision, abort the merge and report it.
 
 ### 2. Failing CI
-- A check that was cancelled on the current head never turns green by itself: rerun it once with `gh run rerun <run-id>` and move on. Do not count it as a fix attempt.
+- A GitHub Actions check that was cancelled on the current head stays cancelled until someone reruns it. If its run's `attempt` is 1 (`gh run view <run-id> --json attempt`), rerun it with `gh run rerun <run-id>` and move on, without counting it as a fix attempt. If it was already rerun, treat it as a failure: a job that hits its time limit can also show as cancelled.
 - Read the logs: `gh run view <run-id> --log-failed`.
-- Before you fix a failure, check the same check on the base branch's latest commit (`gh run list --branch <base> --workflow <workflow> --limit 1`). If it fails there too with the same error, the base is broken, not the PR: do not fix it in the PR, report "base broken" and move on.
+- Before you fix a failure, look at the same workflow on the base branch: `gh run list --branch <base> --workflow <workflow> --event push --status completed --limit 1 --json databaseId,conclusion,headSha`, then `gh run view <id> --log-failed`. If the same job fails there with the same error, the base is broken, not the PR: do not fix that failure in the PR, report "base broken" and move on. If the base has no finished run, go on as below.
 - If it looks like infra or flakiness (timeouts, network, runner lost, a test that passes locally), rerun once with `gh run rerun <run-id> --failed` and move on.
 - Otherwise reproduce locally, fix the cause (not the symptom; never skip, disable or loosen a test to get green), run the affected tests, then the full fast suite, commit, push.
 - At most 2 fix attempts per PR per run. After that, report what you tried and stop on that PR.
@@ -64,8 +64,6 @@ Merge only when all of these are true:
 Use the merge method the repo allows (`gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed`); when several are allowed, match the recent merged PRs. Example: `gh pr merge <n> --squash`. Never use `--admin` to bypass protections.
 
 **After a merge** — if the merged branch was checked out locally: switch to the default branch, pull, and delete the local branch. If `git branch -d` refuses (squash merges look unmerged), confirm the PR is merged, then use `-D`. If another branch was checked out, just delete the local copy of the merged branch if it exists, then go back to the original branch.
-
-**Ticket after a merge** — only if the repo's `AGENTS.md` says `Tickets: linear`, a Linear connector is available, and the PR's branch or title names a ticket ID. If no other open PR in the repo names that ID, move the ticket to the team's done status. Otherwise leave it and list the other PRs. Report what you did either way.
 
 ## Report
 
