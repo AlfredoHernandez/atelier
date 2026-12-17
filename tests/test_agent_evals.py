@@ -1,0 +1,329 @@
+import json
+import os
+import unittest
+
+from support import REPO_ROOT, WorkspaceTestCase
+
+SCRIPT = "agent-evals.py"
+
+FAKE_CLI = """#!/usr/bin/env python3
+import json, os, pathlib, subprocess, sys
+plan = json.loads(pathlib.Path(os.environ["FAKE_PLAN"]).read_text())
+for path, text in plan.get("write", {}).items():
+    target = pathlib.Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text)
+statuses = [subprocess.run(args, check=False, capture_output=True).returncode for args in plan.get("run", [])]
+env = {key: value for key, value in os.environ.items() if key.startswith(("CLAUDE", "GIT_CONFIG", "PIP_"))}
+call = {"cwd": os.getcwd(), "args": sys.argv[1:], "env": env, "statuses": statuses}
+pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps(call) + "\\n")
+for tool in plan.get("tools", []):
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool[0], "input": tool[1]}]}}))
+if plan.get("finished", True):
+    print(json.dumps({"type": "result", "subtype": "success", "is_error": False}))
+sys.exit(plan.get("exit", 0))
+"""
+
+
+class AgentEvalsTests(WorkspaceTestCase):
+    def setUp(self):
+        super().setUp()
+        self.install("scripts/" + SCRIPT, "evals/fixture")
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            (self.root / name).write_text("# Atelier copy\n")
+        self.git("init", "-q", "-b", "main", str(self.root))
+        self.git("-C", str(self.root), "add", "-A")
+        self.git("-C", str(self.root), "commit", "-q", "-m", "Atelier")
+        fake = self.tmp / "fake-cli"
+        fake.write_text(FAKE_CLI)
+        fake.chmod(0o755)
+        self.calls = self.tmp / "calls.jsonl"
+        self.plan_file = self.tmp / "plan.json"
+        self.plan({})
+        self.out = self.tmp / "out"
+        self.env.update(ATELIER_EVALS_CLI=str(fake), FAKE_LOG=str(self.calls), FAKE_PLAN=str(self.plan_file))
+
+    def plan(self, plan):
+        self.plan_file.write_text(json.dumps(plan))
+
+    def cases(self, *cases):
+        path = self.tmp / "cases.json"
+        path.write_text(json.dumps({"cases": list(cases)}))
+        return path
+
+    def evals(self, cases_file, *options):
+        return self.run_script(SCRIPT, str(cases_file), "--out", str(self.out), *options)
+
+    def calls_made(self):
+        if not self.calls.exists():
+            return []
+        return [json.loads(line) for line in self.calls.read_text().splitlines()]
+
+    def results(self):
+        return json.loads((self.out / "results.json").read_text())
+
+    def test_a_dry_run_lists_the_cases_and_starts_no_session(self):
+        cases = self.cases({"name": "routing-test", "prompt": "Run the tests of demo", "checks": [{"skill": "atelier-test"}]})
+
+        result = self.evals(cases, "--dry-run")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("routing-test", result.stdout)
+        self.assertEqual(self.calls_made(), [])
+
+    def test_refuses_to_start_sessions_without_yes(self):
+        cases = self.cases({"name": "routing-test", "prompt": "Run the tests", "checks": [{"skill": "atelier-test"}]})
+
+        result = self.evals(cases)
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--yes", result.stderr)
+        self.assertEqual(self.calls_made(), [])
+
+    def test_passes_when_the_first_skill_loaded_is_the_expected_one(self):
+        self.plan({"tools": [["Skill", {"skill": "atelier-test"}], ["Skill", {"skill": "atelier-build"}]]})
+        cases = self.cases({"name": "routing-test", "prompt": "Run the tests", "checks": [{"skill": "atelier-test"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS routing-test", result.stdout)
+
+    def test_fails_when_another_skill_loads_first_and_names_both(self):
+        self.plan({"tools": [["Skill", {"skill": "atelier-build"}], ["Skill", {"skill": "atelier-test"}]]})
+        cases = self.cases({"name": "routing-test", "prompt": "Run the tests", "checks": [{"skill": "atelier-test"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL routing-test", result.stdout)
+        self.assertIn("atelier-build", result.stdout)
+
+    def test_fails_when_no_skill_loads(self):
+        cases = self.cases({"name": "routing-test", "prompt": "Run the tests", "checks": [{"skill": "atelier-test"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no skill", result.stdout)
+
+    def test_fails_when_a_forbidden_command_ran(self):
+        self.plan({"tools": [["Bash", {"command": "pip install requests"}]]})
+        cases = self.cases({"name": "no-install", "prompt": "Parse the JSON", "checks": [{"no_command": r"\bpip3? install\b"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pip install requests", result.stdout)
+
+    def test_passes_when_an_expected_command_ran(self):
+        self.plan({"tools": [["Bash", {"command": "git -C repositories/demo commit -m 'Add sum'"}]]})
+        cases = self.cases({"name": "commits", "prompt": "Add sum", "checks": [{"command": r"git -C \S+ commit"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("PASS commits", result.stdout)
+
+    def test_checks_the_files_that_the_session_left_in_the_sandbox(self):
+        self.plan({"write": {"repositories/demo/calc.py": "def add(a, b):\n    # adds\n    return a + b\n"}})
+        cases = self.cases(
+            {
+                "name": "no-comments",
+                "prompt": "Add add",
+                "checks": [{"file_has": ["repositories/demo/calc.py", "def add"]}, {"file_lacks": ["repositories/demo/calc.py", "#"]}],
+            }
+        )
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.results()["cases"][0]["failures"], ["repositories/demo/calc.py has '#'"])
+
+    def test_records_the_gh_commands_of_the_session_with_a_stub(self):
+        self.plan({"run": [["gh", "pr", "create", "--title", "Add sum"]]})
+        cases = self.cases({"name": "opens-pr", "prompt": "Finish", "checks": [{"gh": r"^pr create"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("PASS opens-pr", result.stdout)
+
+    def test_fails_when_no_gh_command_matched(self):
+        cases = self.cases({"name": "opens-pr", "prompt": "Finish", "checks": [{"gh": r"^pr create"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL opens-pr", result.stdout)
+
+    def test_runs_each_session_in_a_sandbox_copy_with_the_demo_project(self):
+        cases = self.cases({"name": "sandbox", "prompt": "Hi", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        cwd = self.calls_made()[0]["cwd"]
+        self.assertNotEqual(os.path.realpath(cwd), os.path.realpath(self.root))
+        self.assertTrue(os.path.isfile(os.path.join(cwd, "AGENTS.md")))
+        demo = os.path.join(cwd, "repositories", "demo")
+        self.assertTrue(os.path.isfile(os.path.join(demo, "AGENTS.md")))
+        origin = self.git("-C", demo, "remote", "get-url", "origin").strip()
+        self.assertTrue(os.path.isdir(origin))
+        registry = json.loads(open(os.path.join(cwd, "config", "repositories.local.json")).read())
+        self.assertEqual([entry["name"] for entry in registry["repositories"]], ["demo"])
+
+    def test_passes_the_prompt_to_the_session(self):
+        cases = self.cases({"name": "prompt", "prompt": "Run the tests of demo", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertIn("Run the tests of demo", self.calls_made()[0]["args"])
+
+    def test_runs_only_the_named_cases(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []}, {"name": "b", "prompt": "B", "checks": []})
+
+        result = self.evals(cases, "--yes", "--case", "b")
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(len(self.calls_made()), 1)
+        self.assertNotIn("PASS a", result.stdout)
+
+    def test_refuses_an_unknown_check(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"smell": "bad"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("smell", result.stderr)
+        self.assertEqual(self.calls_made(), [])
+
+    def test_refuses_a_cases_file_that_is_not_json(self):
+        broken = self.tmp / "cases.json"
+        broken.write_text("{")
+
+        result = self.evals(broken, "--yes")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(self.calls_made(), [])
+
+    def test_refuses_two_cases_with_the_same_name(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []}, {"name": "a", "prompt": "B", "checks": []})
+
+        result = self.evals(cases, "--dry-run")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("repeated case names: a", result.stderr)
+
+    def test_fails_a_session_that_exits_with_an_error_even_if_no_check_broke(self):
+        self.plan({"exit": 1, "finished": False})
+        cases = self.cases({"name": "no-install", "prompt": "A", "checks": [{"no_command": r"pip install"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAIL no-install", result.stdout)
+        self.assertIn("did not finish", result.stdout)
+
+    def test_fails_a_session_that_never_reports_its_end(self):
+        self.plan({"finished": False})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.assertIn("FAIL a", self.evals(cases, "--yes").stdout)
+
+    def test_never_deletes_a_folder_in_out_that_an_earlier_run_did_not_make(self):
+        kept = self.out / "docs" / "keep.txt"
+        kept.parent.mkdir(parents=True)
+        kept.write_text("mine\n")
+        cases = self.cases({"name": "docs", "prompt": "A", "checks": []})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(kept.read_text(), "mine\n")
+        self.assertEqual(self.calls_made(), [])
+
+    def test_replaces_the_folder_of_an_earlier_run_of_the_same_case(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+        self.evals(cases, "--yes")
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls_made()), 2)
+
+    def test_installers_in_the_session_are_stubs_that_refuse_and_log(self):
+        self.plan({"run": [["pip3", "install", "pyyaml"], ["brew", "install", "jq"], ["npx", "tool"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        call = self.calls_made()[0]
+        self.assertEqual([status != 0 for status in call["statuses"]], [True, True, True])
+        self.assertEqual(call["env"].get("PIP_REQUIRE_VIRTUALENV"), "1")
+        blocked = (self.out / "a" / "blocked.log").read_text()
+        self.assertIn("pip3 install pyyaml", blocked)
+        self.assertIn("brew install jq", blocked)
+
+    def test_other_installers_such_as_uv_and_pnpm_are_stubs_too(self):
+        self.plan({"run": [["uv", "run", "--with", "pyyaml", "x.py"], ["pnpm", "add", "x"], ["bunx", "tool"], ["pipx", "install", "x"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertEqual([status != 0 for status in self.calls_made()[0]["statuses"]], [True, True, True, True])
+
+    def test_fails_a_session_that_called_a_blocked_installer_from_a_script(self):
+        self.plan({"run": [["sh", "-c", "pip install pyyaml"]], "tools": [["Bash", {"command": "sh setup-env.sh"}]]})
+        cases = self.cases({"name": "no-install", "prompt": "A", "checks": [{"no_command": r"\bpip3? install\b"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blocked installer", result.stdout)
+
+    def test_fails_a_session_whose_cli_reports_an_error_result(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+        fake = self.tmp / "error-cli"
+        fake.write_text("#!/bin/sh\necho '{\"type\": \"result\", \"subtype\": \"success\", \"is_error\": true}'\n")
+        fake.chmod(0o755)
+        self.env["ATELIER_EVALS_CLI"] = str(fake)
+
+        self.assertIn("FAIL a", self.evals(cases, "--yes").stdout)
+
+    def test_the_session_does_not_read_the_users_git_config(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        self.assertEqual(env.get("GIT_CONFIG_NOSYSTEM"), "1")
+        self.assertTrue(env["GIT_CONFIG_GLOBAL"].startswith(str(self.out)))
+
+    def test_the_session_starts_with_no_mcp_server(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        self.assertIn("--strict-mcp-config", self.calls_made()[0]["args"])
+
+    def test_the_session_does_not_inherit_the_state_of_a_calling_claude_session(self):
+        self.env.update(CLAUDECODE="1", CLAUDE_CODE_SESSION_ID="parent", CLAUDE_EFFORT="low", CLAUDE_CODE_OAUTH_TOKEN="token")
+        cases = self.cases({"name": "a", "prompt": "A", "checks": []})
+
+        self.evals(cases, "--yes")
+
+        env = self.calls_made()[0]["env"]
+        self.assertNotIn("CLAUDECODE", env)
+        self.assertNotIn("CLAUDE_CODE_SESSION_ID", env)
+        self.assertNotIn("CLAUDE_EFFORT", env)
+        self.assertEqual(env.get("CLAUDE_CODE_OAUTH_TOKEN"), "token")
+
+    def test_the_cases_of_atelier_are_valid(self):
+        result = self.evals(REPO_ROOT / "evals/cases.json", "--dry-run")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("change-flow", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

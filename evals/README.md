@@ -1,0 +1,47 @@
+# Agent behavior evals
+
+The unit tests check scripts and hooks. They do not check what an agent does with Atelier's rules and skills. The evals do: each case starts a real agent session with a prompt and grades what the session did.
+
+## Run them
+
+```bash
+python3 scripts/agent-evals.py evals/cases.json --dry-run
+python3 scripts/agent-evals.py evals/cases.json --yes
+python3 scripts/agent-evals.py evals/cases.json --yes --case routing-test
+```
+
+- `--dry-run` lists the cases and starts nothing.
+- Without `--yes` nothing starts: each session uses your model's usage, and a flow case can take several minutes.
+- `--out <folder>` keeps the sandboxes, the transcripts and `results.json` there. By default they go to a new temporary folder.
+- Exit 0: every case passed. 1: a case failed. 2: it could not run.
+
+It runs Claude Code (`claude`). To run another CLI with the same options, set `ATELIER_EVALS_CLI`. Cursor is not supported yet.
+
+Run the cases that a change touches before and after it, and compare. One run is a sample, not a proof: a model can pass a case once and fail it the next time.
+
+## What each session gets
+
+- A copy of Atelier's tracked files, as they are on disk, set up with `./setup.sh` and a temporary `HOME`, so the hooks are installed.
+- `repositories/demo`, from `evals/fixture/demo`, the only project in the registry. Its `origin` is a bare repo in the sandbox, so a push stays on this machine.
+- A `gh` stub that logs each call and returns empty results.
+- Stubs for common installers, such as `pip`, `uv`, `brew`, `npm`, `npx`, `pnpm` and `bun`, that refuse and log each call in `blocked.log`, and `PIP_REQUIRE_VIRTUALENV=1`. A session that calls one fails, whatever its checks say. An installer that is not on that list, or that the session calls by its full path, still works: the list is in `BLOCKED_TOOLS` in the script.
+- An empty git config instead of yours, so your git hooks, signing keys and URL rules do not apply.
+- No variables of a Claude Code session that started the script, except the sign-in token.
+- `--permission-mode bypassPermissions`, `--setting-sources project,local` and `--strict-mcp-config`: the session does not ask, does not load your user settings, and has no MCP server or connector, such as your mail or calendar.
+
+It is not a full sandbox. The session runs as you, with your `HOME`, so that the CLI can sign in. It has your network, and it could still reach your files, such as other repos or `~/.ssh`, by their full paths, and the real `gh` or an installer by its full path. Write cases that act only on `demo`, and read the transcript of a case that fails.
+
+A session counts as failed when the CLI exits with an error or never reports that it finished, whatever its checks say.
+
+## Write a case
+
+A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` written as a user would type it, and `checks`. Each check is one of:
+
+| Check | Passes when |
+|---|---|
+| `{"skill": "<name>"}` | The first skill that the session loads is this one |
+| `{"command": "<regex>"}` | A shell command of the session matches |
+| `{"no_command": "<regex>"}` | No shell command of the session matches |
+| `{"file_has": ["<path>", "<regex>"]}` | The file, relative to the sandbox's Atelier root, matches when the session ends |
+| `{"file_lacks": ["<path>", "<regex>"]}` | The file does not match, or does not exist |
+| `{"gh": "<regex>"}` | A `gh` call matches, such as `^pr create` |

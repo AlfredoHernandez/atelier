@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- Agent behavior evals: `python3 scripts/agent-evals.py evals/cases.json --yes` starts a real Claude Code session for each case, in a sandbox copy of Atelier with a demo project, and grades what it did: the first skill it loaded, the commands it ran or did not run, the files it left and the `gh` calls. It starts nothing without `--yes`, since each session uses your model's usage. See `evals/README.md`.
 - New skill `atelier-compare-platforms`: ask whether the iOS and Android apps of one product do the same thing for a feature. It lists each difference, such as a text that only one app translates, with the file and line in each app, and saves the report in `memories/knowledge/`. It changes no code.
 - `atelier-finish-feature` now marks its part of a PR body with hidden comments. When it writes the text again after new commits, it changes only that part: images, notes or ticked boxes that someone added outside it stay. A PR opened before this change has no marks, so its text is still replaced as a whole, and the report keeps the old text. The new `scripts/merge-pr-body.py` does the merge.
 - When a branch changes more than 500 lines, not counting generated and lock files, `atelier-finish-feature` looks for parts that could be reviewed and merged alone, and proposes a split. An automatic session keeps one PR and lists the proposed order under `Review in this order` in its body.
