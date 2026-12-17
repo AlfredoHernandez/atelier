@@ -1,6 +1,6 @@
 ---
 name: atelier-format
-description: Formats only the changed files of a project in the Atelier registry, with the command in its AGENTS.md. Use it when the user asks to format the code.
+description: Formats only the changed files of an Atelier project, with the command in its AGENTS.md. Use it when the user asks to format the code.
 ---
 
 # Format

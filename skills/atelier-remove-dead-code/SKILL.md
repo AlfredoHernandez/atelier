@@ -1,6 +1,6 @@
 ---
 name: atelier-remove-dead-code
-description: Removes code that nothing uses in a project in the Atelier registry, in small steps guarded by tests. Use it when the user asks to remove dead or unused code, or when a change in progress leaves code unused.
+description: Removes code that nothing uses in an Atelier project, in small steps guarded by tests. Use it when the user asks to remove dead or unused code, or when a change in progress leaves code unused.
 ---
 
 # Remove dead code

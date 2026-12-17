@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- Skill descriptions say "an Atelier project" for "a project in the Atelier registry". Together they now use 2386 of the 2560 bytes that agents load, which leaves room for one more skill. All four agent evals still pass.
 - Agent evals keep each session's temporary files in its own `tmp` folder, turn off auto memory, and delete the folder that the CLI made for the sandbox under `~/.claude/projects`. Before, sessions could write to the temporary folder of the session that started the script and left folders in `~/.claude/projects`.
 - `atelier-start-task` now says that the task does not end with it: when the user asked for the change, the agent goes on to write the tests first, commit and run `atelier-finish-feature`. Before, the `change-flow` eval showed agents stopping once the code worked and asking whether to commit (0 of 3 runs passed; 2 of 2 pass now).
 - Agent behavior evals: `python3 scripts/agent-evals.py evals/cases.json --yes` starts a real Claude Code session for each case, in a sandbox copy of Atelier with a demo project, and grades what it did: the first skill it loaded, the commands it ran or did not run, the files it left and the `gh` calls. It starts nothing without `--yes`, since each session uses your model's usage. See `evals/README.md`.

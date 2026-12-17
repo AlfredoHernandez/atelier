@@ -1,6 +1,6 @@
 ---
 name: atelier-build
-description: Builds a project in the Atelier registry with the command in its AGENTS.md and fixes compile errors. Use it when the user asks to build a project or to fix a failing build.
+description: Builds an Atelier project with the command in its AGENTS.md and fixes compile errors. Use it when the user asks to build a project or to fix a failing build.
 ---
 
 # Build
