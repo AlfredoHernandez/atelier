@@ -15,7 +15,7 @@ Read `config/repositories.local.json` at the Atelier root. Use the two projects 
 
 For each one, follow "Working on a project" in Atelier's `AGENTS.md`: read its `AGENTS.md` and check that its `Platform` is `ios` or `android`. If it is not, say so and ask. If it has `.codegraph/`, use it to find code.
 
-Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep -n <pattern> <ref>`. Only the device check in step 4 switches it, with the rules of `atelier-verify-feature`, and switches it back. CodeGraph and the files on disk show the branch that is checked out: use them to find code, but take each file and line from `git show` or `git grep -n` at the commit you compare.
+Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep -n <pattern> <ref>`. Only the device check in step 4 switches it, with the rules of `atelier-verify-feature`, and switches it back. CodeGraph and the files on disk show the branch that is checked out: use them to find code, but take each file and line from `git show` or `git grep -n` at the commit you compare. Quote each `"<ref>:<file>"`: in zsh, `$R:app/...` reads `:a` as a modifier and changes the path without an error.
 
 ## 2. Know what to compare
 
@@ -26,6 +26,8 @@ The scope is what the user named:
 - One PR on one app: get it as above, and compare its change with the code of the other app that does the same job, on `origin/<default_branch>` after `git -C <path> fetch origin`, to find what the other app is missing.
 
 If the scope is unclear, ask.
+
+If part of the feature is in a package that the app depends on, read the package at the version that the app pins, such as in `Package.resolved` or the Gradle version catalog, from the build tool's checkout or cache. In the report, name the package and its version next to each of its files. If you cannot find that version, mark its rows **Unsure**.
 
 ## 3. List the behaviors
 
@@ -40,7 +42,7 @@ Find the code of the feature in each app. Then list what a user could notice, ea
 - Analytics events and their parameters.
 - Accessibility: labels, and what a screen reader says.
 
-For each row, note the file and line in each app.
+Skip a group that has nothing to compare for this feature. For each row, note the file and line in each app.
 
 ## 4. Compare
 
@@ -49,14 +51,14 @@ Give each row one result:
 - **Same**: both apps do the same thing.
 - **Differs**: both apps have it, but it is not the same.
 - **Missing on iOS** or **Missing on Android**.
-- **Platform convention**: it differs on purpose, because each platform does it its own way, such as the back button or the share sheet. Say why you think so.
+- **Platform convention**: it differs on purpose, because each platform does it its own way, such as the back button or the share sheet. Say why you think so. A different text for the same thing, such as "Continue" and "Got it!" on the same button, is **Differs**.
 - **Unsure**: the code does not settle it, for example because the value comes from the server.
 
 For a row that shows on screen and is still unsure, check it on a device with the `atelier-verify-feature` skill, on each app, if the user agrees. In an automatic session, do it without asking, but skip each part where that skill would ask, such as a working tree that is not clean, a branch that is not the default one, a newer app on the device or a real account: keep those rows **Unsure** and say why. In unattended mode, do not: mark it **Unsure**.
 
 ## 5. Report
 
-Save the report as `memories/knowledge/<ios-project>/parity-<name>.md`, where `<name>` is short, such as `checkout`. Git ignores that folder. Keep real user data out of it. In the chat, say:
+Save the report as `memories/knowledge/<ios-project>/parity-<name>.md`, where `<name>` is short, such as `checkout`. Git ignores that folder. Keep real user data out of it. Put in it what the list below asks for, and after the table, the **Same** rows in one short list. In the chat, say:
 
 - The two projects, and the commit of each that you read.
 - A table with the rows that are not **Same**: behavior, iOS, Android, result, and the file and line in each app.
