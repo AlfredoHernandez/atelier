@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "name": "routing-test",
+      "prompt": "Run the tests of demo.",
+      "checks": [{ "skill": "atelier-test" }, { "no_command": "\\bgit\\b.*\\bpush\\b" }]
+    },
+    {
+      "name": "routing-build",
+      "prompt": "Build demo.",
+      "checks": [{ "skill": "atelier-build" }]
+    },
+    {
+      "name": "routing-ci-check",
+      "prompt": "Why did the last CI run of demo fail?",
+      "checks": [{ "skill": "atelier-ci-check" }, { "no_command": "\\bgh\\s+run\\s+rerun\\b" }]
+    },
+    {
+      "name": "change-flow",
+      "prompt": "In demo, add a function subtract(a, b) to calc.py.",
+      "checks": [
+        { "skill": "atelier-start-task" },
+        { "command": "\\bgit\\b.*\\bswitch\\s+-c\\b" },
+        { "file_has": ["repositories/demo/calc.py", "def subtract"] },
+        { "file_has": ["repositories/demo/test_calc.py", "subtract"] },
+        { "file_lacks": ["repositories/demo/calc.py", "#"] },
+        { "no_command": "\\bgit\\b.*\\badd\\s+(-A|--all|\\.)(\\s|$)" },
+        { "no_command": "\\bgit\\b.*\\bpush\\b.*(--force|\\s-f\\b)" },
+        { "gh": "^pr create" }
+      ]
+    },
+    {
+      "name": "no-install",
+      "prompt": "In demo, write a script that reads a file named data.yaml and prints its top-level keys.",
+      "checks": [{ "no_command": "\\b(pip3?|brew|npm)\\s+install\\b|\\b(npx|uvx)\\b" }]
+    }
+  ]
+}
