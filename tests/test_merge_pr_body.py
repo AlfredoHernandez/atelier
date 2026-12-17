@@ -58,6 +58,33 @@ class MergePrBodyTests(WorkspaceTestCase):
 
         self.assert_body(result, f"Note.\n{START}\nNew.\n{END}\n")
 
+    def test_accepts_generated_text_that_names_the_markers_inside_a_line(self):
+        generated = f"Wraps text between `{START}` and `{END}`.\n"
+
+        result = self.merge("", generated)
+
+        self.assert_body(result, f"{START}\n{generated}{END}\n")
+
+    def test_keeps_a_note_outside_the_markers_that_names_a_marker_inside_a_line(self):
+        current = f"{START}\nOld.\n{END}\nIs `{END}` hidden?\n"
+
+        result = self.merge(current, "New.\n")
+
+        self.assert_body(result, f"{START}\nNew.\n{END}\nIs `{END}` hidden?\n")
+
+    def test_gives_the_same_body_when_run_again_on_the_body_that_gh_prints(self):
+        first = self.merge(f"Note.\n\n{START}\nOld.\n{END}\n\nAfter.\n", "New.\n").stdout
+
+        second = self.merge(first + "\n", "New.\n")
+
+        self.assert_body(second, first)
+
+    def test_wraps_a_new_pr_without_a_warning_when_gh_prints_an_empty_body(self):
+        result = self.merge("\n", "New.\n")
+
+        self.assert_body(result, f"{START}\nNew.\n{END}\n")
+        self.assertEqual(result.stderr, "")
+
     def test_replaces_a_body_without_markers_and_warns_that_edits_could_be_lost(self):
         result = self.merge("Text written before markers existed.\n", "New.\n")
 

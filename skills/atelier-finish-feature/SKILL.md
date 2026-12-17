@@ -120,7 +120,7 @@ Atelier's part of a PR body sits between `<!-- atelier:start -->` and `<!-- atel
 python3 <Atelier root>/scripts/merge-pr-body.py <current-file> <generated-file> > <body-file>
 ```
 
-If it exits 2, its markers are broken: do not change the PR's text, and say why in the report. If it says that the body has no markers, a PR from before this rule, the old text is replaced as a whole: keep its old body in the report.
+A marker counts only on a line of its own. If `gh pr view` fails, stop: do not change the PR's text. If the script exits 2, do not change the PR's text, and put its message in the report. For a new PR, stop before `gh pr create` and say so. If it says that the body has no markers, a PR from before this rule, the old text is replaced as a whole: keep its old body in the report.
 
 If there is already a PR and the user agreed to change its text, or the session is automatic:
 

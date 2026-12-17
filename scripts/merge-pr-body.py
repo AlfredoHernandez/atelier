@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Puts a new generated PR text between Atelier's markers and keeps the rest of the current body.
 Prints the merged body. Exit 0: merged. Exit 2: it could not merge, and it prints nothing."""
+import re
 import sys
 
 USAGE = "usage: merge-pr-body.py <current-body-file> <generated-body-file>"
@@ -24,22 +25,26 @@ def ending_with_newline(text):
     return text if text.endswith("\n") else text + "\n"
 
 
+def marker_lines(text, marker):
+    return [match.start() for match in re.finditer(rf"^{re.escape(marker)}[ \t]*$", text, re.MULTILINE)]
+
+
 def wrapped(generated):
-    if START in generated or END in generated:
+    if marker_lines(generated, START) or marker_lines(generated, END):
         raise MergeError("the generated text already has Atelier markers")
     return f"{START}\n{ending_with_newline(generated)}{END}\n"
 
 
 def merge(current, generated):
     block = wrapped(generated)
-    starts, ends = current.count(START), current.count(END)
-    if starts == 0 and ends == 0:
+    starts, ends = marker_lines(current, START), marker_lines(current, END)
+    if not starts and not ends:
         return block, current.strip() != ""
-    if starts != 1 or ends != 1 or current.index(START) > current.index(END):
+    if len(starts) != 1 or len(ends) != 1 or starts[0] > ends[0]:
         raise MergeError("the current body has broken Atelier markers: fix them by hand")
-    before = current[: current.index(START)]
-    after = current[current.index(END) + len(END) :]
-    return before + block.rstrip("\n") + (after if after else "\n"), False
+    before = current[: starts[0]]
+    after = current[ends[0] + len(END) :].rstrip()
+    return before + block.rstrip("\n") + after + "\n", False
 
 
 def main(args):
