@@ -48,6 +48,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
    ```
 
    It lists the real sleeps and clocks, the skipped tests, and the files with fewer tests or assertions than before. Fix each one, or say in the PR why it is right. If it could not run (exit 2), say so in the PR.
+4. If `## Project commands` has `Checks` and it is not `none`, run it from the project root, as `atelier-test` runs a command, with its output in a log. These are the project's own rules that a script can check, such as a lint or a search for forbidden code. A non-zero exit blocks the PR like a failing test: fix the cause, never the check.
 
 Commit what changed with `atelier-commit`. Do not continue with a failing test. If the user decides to continue anyway, say so in the PR. In an automatic session, never continue with a failing test: fix it, or stop and say why in the report.
 

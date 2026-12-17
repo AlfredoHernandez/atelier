@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- A project can add `Checks: <command>` to `## Project commands` in its `AGENTS.md`. `atelier-finish-feature` runs it after the tests, and a failure blocks the PR like a failing test. Use it for the project's own rules that a script can check, since rules written only in prose are easy to miss.
+
 - `babysit` reruns a GitHub Actions check that was cancelled, once: it stays cancelled until someone reruns it.
 - Before `babysit` fixes a failing check, it looks at the same workflow on the base branch. If the base fails the same way, it reports "base broken" and does not fix that failure in the PR.
 

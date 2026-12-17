@@ -118,6 +118,7 @@ Each project declares its own values. This keeps the skills generic.
 - Format: <command, changed files only>
 - Tickets: linear | none
 - CI: github-actions | xcode-cloud | none
+- Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
 ```
 
 ## 7. Skills
