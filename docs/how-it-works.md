@@ -4,6 +4,21 @@
 
 Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](hooks.md) are checked by a program.
 
+## Which tests run
+
+The agent runs only the tests that a change can affect. Two optional lines in `## Project commands` of a project's `AGENTS.md` tell it how:
+
+```markdown
+- Skip tests for: `README.md`, `docs/**`
+- Module tests: `./gradlew :<module>:testDebugUnitTest`
+```
+
+In a Swift project with local packages, `Module tests` can be `` `swift test --package-path <module>` ``.
+
+- `Skip tests for`: a change whose files all match these patterns runs no tests. The patterns are git glob pathspecs from the project root: `docs/**` covers subfolders, `docs/*` does not. List only files that no test or build reads.
+- `Module tests`: while you work, the agent runs the tests of the changed modules and of every module that uses them. It puts each module's path, such as `core:network`, in place of `<module>`. If the app uses a changed module and `Module tests` cannot run the app's tests, such as an Xcode app target, or the agent is not sure, it runs all the fast tests.
+- Before the PR, the full fast suite still runs once, unless the whole branch matches `Skip tests for`. CI runs everything.
+
 ## Session mode
 
 ```mermaid

@@ -7,6 +7,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - The README is short now: what Atelier is, what it does and a quick start. The details moved to pages in `docs/`, linked from the README.
 - The `atelier` command has subcommands: `atelier add-project <remote>`, `atelier update`, `atelier doctor`, `atelier setup`, `atelier open [<tool>]` and `atelier help`. `atelier` alone and `atelier <tool>` still open a session. If you installed the command before, `./update.sh` updates its link. See ADR 0012.
 - `docs/how-it-works.md` has a diagram of a session, from your request to the merged PR, in supervised and automatic mode.
+- The agent runs only the tests that a change can affect. A project can add `Skip tests for: <patterns>` to `## Project commands`, and a change only to those files, such as docs, runs no tests. With `Module tests: <command>`, work inside modules runs only the tests of the changed modules and of the modules that use them, or all of them when the app uses a changed module and `Module tests` cannot run the app's tests. The full fast suite still runs once before the PR. Atelier skips tests for `README.md` and `docs/**`.
 
 ## 0.9.0 - 2026-12-17
 

@@ -17,9 +17,13 @@ To write or change tests, follow the platform rule.
 
 ## 2. Choose what to run
 
-1. If there are new or changed tests, run only those first. Start from the `Fast tests` command and limit which tests it runs.
-2. Then run all the fast tests.
-3. Run `Slow tests` only before the PR, when the feature is ready, or if the user asks.
+Run only the tests that the change can affect. List the changed files with `git -C <path> status --short --no-renames --untracked-files=all` and `git -C <path> diff --name-only --no-renames <base>...HEAD`. `--no-renames` also lists the old path of a moved file. `<base>` is `origin/<default_branch>` before the PR. While you work, it is the commit of the last full run; if there is none, or you do not know it, use `origin/<default_branch>`.
+
+1. If every changed file matches a pattern in `Skip tests for`, run no tests. That field is in `## Project commands`. Its patterns are git glob pathspecs from the project root, such as `README.md` (only the root file) or `docs/**` (`docs/*` leaves out subfolders). To check, add `-- . ':(exclude,glob)<pattern>'` for each pattern to both commands above. All the files match only when both commands exit with 0, neither prints a file, and without the patterns they print at least one. If a command fails, run the tests. Say which files changed. Without the field, or with `none`, this step never applies. Never guess that a file is safe to skip: a test or the build may read it, such as a text file that a test checks.
+2. If there are new or changed tests, run only those first. Start from the `Fast tests` command and limit which tests it runs.
+3. If `## Project commands` has `Module tests` that is not `none`, and every changed file is inside a module, run that command while you work for the changed modules and for every module that uses them, directly or through another one. Put the module's path where the command has `<module>`, such as `core:network` in Gradle. To find who uses a module, search every build file for it: in Gradle, each `*.gradle` and `*.gradle.kts`, also in `build-logic/`, for the path `:core:network` in single or double quotes, and for its accessor, where hyphens become camelCase (`:core:network-api` is `projects.core.networkApi`); in Swift, each `Package.swift` and the app's `project.pbxproj`, for the package's product names as its `Package.swift` lists them (`productName = <Product>`). A change in `build-logic/` runs all the fast tests. If the app uses one of them and `Module tests` cannot run the app's tests, such as an Xcode app target, or you are not sure, run all the fast tests.
+4. Otherwise, run all the fast tests.
+5. Run `Slow tests` only before the PR, when the feature is ready, or if the user asks.
 
 If `Slow tests` is `none`, say so when it would be time to run them.
 

@@ -58,6 +58,7 @@ KEY_PHRASES = {
         "Never for a project whose `CI` is `none`",
         "Commit each logical change with `atelier-commit`, also a small fix",
         "Do not list in your report who did the job of each role, unless the user asks",
+        "Run no tests for a change whose files all match `Skip tests for`",
         "When the agent that a role resolves to did not do the job, always say who did it instead",
     ],
     "skills/atelier-ci-check/SKILL.md": [
@@ -107,6 +108,7 @@ KEY_PHRASES = {
         'In unattended mode, follow "When a feature is blocked" in ADR 0011 instead',
         "In unattended mode, ADR 0011 says when to merge the default branch into the task branch",
         "Do not list who did each role, except as",
+        "the full suite of fast tests at least once on the final branch",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
@@ -145,6 +147,10 @@ KEY_PHRASES = {
         "Otherwise, or when the line names no device, the feature is blocked",
         "In unattended mode, ADR 0011 says when a test may change after a merge of the default branch",
         "In an automatic session that is not in unattended mode, do not run them when step 2 would ask",
+        "If every changed file matches a pattern in `Skip tests for`, run no tests",
+        "Never guess that a file is safe to skip",
+        "for the changed modules and for every module that uses them, directly or through another one",
+        "--no-renames",
     ],
     "skills/atelier-device/SKILL.md": [
         "Do not create or download simulators, emulators or system images without permission",

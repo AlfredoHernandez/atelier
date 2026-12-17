@@ -42,7 +42,7 @@ git -C <path> log --oneline HEAD..origin/<default_branch>
 ## 3. Format and test
 
 1. Format with the `atelier-format` skill.
-2. Test with the `atelier-test` skill: all the fast tests, and now the slow ones too.
+2. Test with the `atelier-test` skill: the full suite of fast tests at least once on the final branch, and now the slow ones too. A full run of the fast and slow tests that passed still counts after later commits whose files all match `Skip tests for`. If every change on the branch against `origin/<default_branch>` matches it, run no tests, and say so in the PR.
 3. For a project other than Atelier, check the changes to its tests. The script reads only Swift, Kotlin and Java tests:
 
    ```bash
