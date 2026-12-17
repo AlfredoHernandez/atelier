@@ -117,8 +117,8 @@ Each project declares its own values. This keeps the skills generic.
 - Build: <command>
 - Fast tests: <command>
 - Slow tests: <command>
-- Skip tests for: <path patterns> | none (optional: files that no test or build reads, such as docs; a change only to them runs no tests)
-- Module tests: <command with `<module>`> | none (optional: the fast tests of one module, used while the work stays in an isolated module)
+- Skip tests for: <git glob pathspecs> | none (optional: files that no test or build reads, such as docs; a change only to them runs no tests)
+- Module tests: <command with `<module>`> | none (optional: the fast tests of one module; while working, they run for the changed modules and every module that uses them)
 - Format: <command, changed files only>
 - Tickets: linear | none
 - CI: github-actions | xcode-cloud | none

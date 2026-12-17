@@ -13,8 +13,10 @@ The agent runs only the tests that a change can affect. Two optional lines in `#
 - Module tests: `./gradlew :<module>:testDebugUnitTest`
 ```
 
-- `Skip tests for`: a change whose files all match these patterns runs no tests. List only files that no test or build reads.
-- `Module tests`: while the work stays inside one module that no other module or the app depends on, the agent runs only that module's tests. It puts the module's name in place of `<module>`.
+In a Swift project with local packages, `Module tests` can be `` `swift test --package-path <module>` ``.
+
+- `Skip tests for`: a change whose files all match these patterns runs no tests. The patterns are git glob pathspecs from the project root. List only files that no test or build reads.
+- `Module tests`: while you work, the agent runs the tests of the changed modules and of every module that uses them. It puts each module's path, such as `core:network`, in place of `<module>`. If the app uses a changed module and has no module tests of its own, or the agent is not sure, it runs all the fast tests.
 - Before the PR, the full fast suite still runs once, unless the whole branch matches `Skip tests for`. CI runs everything.
 
 ## Session mode
