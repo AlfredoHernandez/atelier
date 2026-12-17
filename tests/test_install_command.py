@@ -100,6 +100,16 @@ class InstallCommandTests(CommandFixture):
         self.assertEqual(os.readlink(self.command), self.command_target)
         self.assertIn("Command updated", result.stdout)
 
+    def test_plain_setup_keeps_an_old_link_of_another_atelier(self):
+        other = str(self.tmp / "other-atelier/scripts/open.sh")
+        self.command.parent.mkdir(parents=True)
+        self.command.symlink_to(other)
+
+        result = self.setup_with()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(os.readlink(self.command), other)
+
     def test_install_moves_the_old_link_to_the_new_command(self):
         self.link_the_old_command()
 

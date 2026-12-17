@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# This script also runs as the `atelier` link, so find its real folder.
+# Old `atelier` links still point here, so find its real folder.
 script="$0"
 while [ -L "$script" ]; do
   target="$(readlink "$script")"
