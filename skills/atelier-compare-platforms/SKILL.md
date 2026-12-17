@@ -15,7 +15,7 @@ Read `config/repositories.local.json` at the Atelier root. Use the two projects 
 
 For each one, follow "Working on a project" in Atelier's `AGENTS.md`: read its `AGENTS.md` and check that its `Platform` is `ios` or `android`. If it is not, say so and ask. If it has `.codegraph/`, use it to find code.
 
-Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep -n <pattern> <ref>`. Only the device check in step 4 switches it, with the rules of `atelier-verify-feature`, and switches it back. CodeGraph and the files on disk show the branch that is checked out: use them to find code, but take each file and line from `git show` or `git grep -n` at the commit you compare. Quote each `"<ref>:<file>"`: in zsh, `$R:app/...` reads `:a` as a modifier and changes the path without an error.
+Every git command uses `git -C <path>`. Do not switch a project's branch: read the code of another commit with `git -C <path> show <ref>:<file>` and `git -C <path> grep -n <pattern> <ref>`. Only the device check in step 4 switches it, with the rules of `atelier-verify-feature`, and switches it back. CodeGraph and the files on disk show the branch that is checked out: use them to find code, but take each file and line from `git show` or `git grep -n` at the commit you compare. When the ref is in a variable, write `${R}:<file>` with braces: in zsh, `$R:` followed by a letter is a modifier, even inside double quotes, so `$R:app/...` turns into another path.
 
 ## 2. Know what to compare
 
@@ -27,7 +27,7 @@ The scope is what the user named:
 
 If the scope is unclear, ask.
 
-If part of the feature is in a package that the app depends on, read the package at the version that the app pins, such as in `Package.resolved` or the Gradle version catalog, from the build tool's checkout or cache. In the report, name the package and its version next to each of its files. If you cannot find that version, mark its rows **Unsure**.
+If part of the feature is in a package that the app depends on, read the version that the app pins at the commit you compare, such as with `git -C <path> show <ref>:<path-to>/Package.resolved` or the Gradle version catalog. Read the package's source at that version from the build tool's checkout or cache, with `git show <revision>:<file>` in a checkout. Do not check out, fetch, resolve or download anything there. In the report, name the package and its version next to each of its files. If that version or its source is not there, mark its rows **Unsure**.
 
 ## 3. List the behaviors
 
@@ -42,7 +42,7 @@ Find the code of the feature in each app. Then list what a user could notice, ea
 - Analytics events and their parameters.
 - Accessibility: labels, and what a screen reader says.
 
-Skip a group that has nothing to compare for this feature. For each row, note the file and line in each app.
+Skip a group only when neither app has anything in it for this feature. For each row, note the file and line in each app.
 
 ## 4. Compare
 

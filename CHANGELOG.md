@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `atelier-compare-platforms`, after its first real trial: it reads a package that the feature depends on at the version that the app pins, quotes `"<ref>:<file>"` so that zsh does not change the path, skips groups with nothing to compare, counts a different text as **Differs**, and saves the same content in the report file as in the chat answer.
+- `atelier-compare-platforms`, after its first real trial: it reads a package that the feature depends on at the version that the app pins, writes `${R}:<file>` with braces so that zsh does not change the path, skips a group only when neither app has anything in it, counts a different text as **Differs**, and saves the same content in the report file as in the chat answer.
 - Skill descriptions say "an Atelier project" for "a project in the Atelier registry". Together they now use 2386 of the 2560 bytes that agents load, which leaves room for one more skill. All four agent evals still pass.
 - Agent evals keep each session's temporary files in its own `tmp` folder, turn off auto memory, and delete the folder that the CLI made for the sandbox under `~/.claude/projects`. Before, sessions could write to the temporary folder of the session that started the script and left folders in `~/.claude/projects`.
 - `atelier-start-task` now says that the task does not end with it: when the user asked for the change, the agent goes on to write the tests first, commit and run `atelier-finish-feature`. Before, the `change-flow` eval showed agents stopping once the code worked and asking whether to commit (0 of 3 runs passed; 2 of 2 pass now).
