@@ -1,6 +1,6 @@
 ---
 name: atelier-commit
-description: Commits the changes of a project in the Atelier registry, or of Atelier itself, as atomic commits with messages from the git-commit-messages role. Use it when the user asks to commit or when a logical change is complete.
+description: Commits the changes of an Atelier project, or of Atelier itself, as atomic commits with messages from the git-commit-messages role. Use it when the user asks to commit or when a logical change is complete.
 ---
 
 # Commit

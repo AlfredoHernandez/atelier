@@ -1,6 +1,6 @@
 ---
 name: atelier-verify-feature
-description: Walks through a feature of a project in the Atelier registry on a simulator or emulator, case by case, and writes a pass or fail report with screenshots. Use it when the user asks to check a feature, a fix or a pull request on a device, or to see a change that shows on screen.
+description: Walks through a feature of an Atelier project on a simulator or emulator, case by case, and writes a pass or fail report with screenshots. Use it when the user asks to check a feature, a fix or a PR on a device, or to see a change on screen.
 ---
 
 # Verify feature

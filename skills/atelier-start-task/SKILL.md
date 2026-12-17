@@ -1,6 +1,6 @@
 ---
 name: atelier-start-task
-description: Before coding, picks a project in the Atelier registry, reads its AGENTS.md, updates the default branch and creates the task branch. Use it when the user wants to start a feature, a fix or a ticket.
+description: Before coding, picks an Atelier project, reads its AGENTS.md, updates the default branch and creates the task branch. Use it when the user wants to start a feature, a fix or a ticket.
 ---
 
 # Start task

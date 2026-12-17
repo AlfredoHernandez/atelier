@@ -1,6 +1,6 @@
 ---
 name: atelier-test
-description: Runs the tests of a project in the Atelier registry with the commands in its AGENTS.md. Fast ones first; slow ones only before the PR. Use it when the user asks to run tests or to check that something still works.
+description: Runs the tests of an Atelier project with the commands in its AGENTS.md. Fast ones first; slow ones only before the PR. Use it when the user asks to run tests or to check that something still works.
 ---
 
 # Test
