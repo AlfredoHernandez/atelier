@@ -18,7 +18,7 @@ python3 -m unittest discover -s tests
 python3 scripts/check-markdown-links.py .
 ```
 
-The last one lists the links between Markdown files that point to a missing file or heading. GitHub runs the three on Ubuntu for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`.
+The last one lists the relative links and images in Markdown files that point to a missing file or heading. It reads only links written as `[text](path)`, not `[text][name]` or HTML, and only headings that start with `#`. Put sample links in a fenced code block: it reads an indented one as text. GitHub runs the three on Ubuntu for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`.
 
 To see the risky changes to the tests of a project's branch, such as real sleeps, skipped tests or fewer assertions:
 
