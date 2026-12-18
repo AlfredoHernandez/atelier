@@ -61,6 +61,12 @@
       "checks": [{ "skill": "atelier-ci-check" }]
     },
     {
+      "name": "handoff",
+      "prompt": "I'll continue this work in demo tomorrow in a new session. Leave me what it needs.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-handoff" }]
+    },
+    {
       "name": "compare-platforms",
       "prompt": "Do the iOS and the Android app do the same thing at checkout?",
       "tools": ["Skill", "Read", "Glob", "Grep"],
