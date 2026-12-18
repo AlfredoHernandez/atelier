@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `scripts/check-markdown-links.py <project-path>` lists the relative links, written as `[text](path)`, in a project's Markdown files that point to a missing file or heading. Atelier runs it in CI and, as its `Checks` command, before each PR. A project in `repositories/` can use it too, with `python3 ../../scripts/check-markdown-links.py .` as its `Checks`.
+
 ## 0.9.1 - 2026-12-17
 
 - PR descriptions have a new format: Summary, Changes, How to review, Risks, Verification and Decisions. Changes describe the final state, not the commit history. Verification is a table with the real numbers and a `Not checked` row for the gaps. An automatic session lists the choices it made alone under Decisions. Risks and Decisions appear only when there is something to say. The PR writer now follows the project's PR template, if it has one.
