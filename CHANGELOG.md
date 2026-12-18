@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-18
+
 - `scripts/check-markdown-links.py <project-path>` lists the relative links, written as `[text](path)`, in a project's Markdown files that point to a missing file or heading. Atelier runs it in CI and, as its `Checks` command, before each PR. A project in `repositories/` can use it too, with `python3 ../../scripts/check-markdown-links.py .` as its `Checks`.
 - `scripts/check-debug-leftovers.py <project-path> <base-ref>` lists the debug prints and logs, such as `print(` or `Log.d(`, that a branch adds to Swift, Kotlin or Java code outside tests. `atelier-finish-feature` runs it before the review: the agent removes each one, or says in the PR why it stays.
 - The agent evals can show how often a case passes: `scripts/agent-evals.py` has `--repeat <n>`, and `scripts/compare-evals.py <before> <after>` lists the cases whose pass rate changed and says when the change may be chance. The new `evals/routing.json` checks, with sessions that only read, that a natural request loads the right skill. See `evals/README.md`.
