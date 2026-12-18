@@ -111,7 +111,7 @@ Whoever calls a role finds who does it:
 
 ## Project commands
 
-Atelier's own commands, for its clone. They are not defaults for other projects.
+Atelier's own commands, for its clone. Not defaults for other projects.
 
 - Platform: none
 - Build: none
@@ -121,3 +121,4 @@ Atelier's own commands, for its clone. They are not defaults for other projects.
 - Format: none
 - Tickets: none
 - CI: github-actions
+- Checks: `python3 scripts/check-markdown-links.py .`

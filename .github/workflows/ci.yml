@@ -25,6 +25,9 @@ jobs:
       - name: Tests
         run: python3 -m unittest discover -s tests
 
+      - name: Markdown links
+        run: python3 scripts/check-markdown-links.py .
+
       - name: Clean install
         env:
           HOME: ${{ runner.temp }}/home
