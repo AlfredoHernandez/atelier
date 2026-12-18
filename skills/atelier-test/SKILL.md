@@ -88,9 +88,21 @@ The log says how many tests ran. There may be one summary per test framework. Ch
 - Tell a compile error apart from a failing test. For the first, fix it as step 3 of the `atelier-build` skill says, but check it with the same test command: `Build` may not compile the tests.
 - Read the message and the test before changing code.
 - Do not change, disable or delete a test just to make it pass. If you think the test is wrong, explain why and ask. In unattended mode, ADR 0011 says when a test may change after a merge of the default branch; otherwise the feature is blocked.
-- If a test sometimes passes and sometimes fails, say so. Do not keep rerunning it until it passes.
+- If a test sometimes passes and sometimes fails, say so. Do not keep rerunning it until it passes. If the rule below lets you fix it, follow "Flaky tests".
 
 Fix the code only if the user asked for the tests to pass or if the failure comes from your change. Otherwise, report it.
+
+### Flaky tests
+
+A flaky test passes and fails with the same code. Something it depends on is not under its control: work that it does not wait for, state that another test left, the order of the tests, or a real clock, network or device. To fix one:
+
+1. Read the failure. If the machine failed and not the test, such as a simulator that did not boot or a lost network, say so and leave the test alone.
+2. Make it fail again before you change anything: run only that test many times, such as 50, and then its whole class. A test that fails only with the others points to shared state. With Xcode, use `-test-iterations 50 -run-tests-until-failure`. With Gradle, put `--rerun` after the test task and repeat the command. For a run that can remove the app, follow "Ask before a run that removes the app" first, and ask once for the whole series, with its number of runs. If the test never fails, say so and stop: a fix would be a guess.
+3. Say the cause in one sentence, with the line that does not wait or that shares state. Put it in the commit message.
+4. Remove the cause: wait for the event itself, inject the clock or the dispatcher, or give each test its own state. The cause may be in the app's code: then it is a bug, with its own failing test.
+5. Run it again as many times as in step 2. It must pass every time.
+
+A sleep, a longer timeout, a retry, a weaker assertion or a skipped test is not a fix. After three attempts that still fail, stop and report the cause that you suspect and what you saw.
 
 ## 5. Report
 
