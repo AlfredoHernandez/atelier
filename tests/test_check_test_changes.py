@@ -10,7 +10,7 @@ SCRIPT = "check-test-changes.py"
 class CheckTestChangesTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts/" + SCRIPT)
+        self.install("scripts/" + SCRIPT, "scripts/branch_diff.py")
         self.project = self.tmp / "project"
         self.git("init", "-q", "-b", "main", str(self.project))
 
