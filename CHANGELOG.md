@@ -10,6 +10,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - `doctor.sh` warns when a knowledge note may be out of date. A note can start with a `sources` list of the files it depends on, each with its project and commit, and the warning names the ones that changed since on the default branch. The reports of `atelier-compare-platforms` have that list.
 - `atelier-test` says how to fix a flaky test, one that passes and fails with the same code: make it fail again first, remove the cause, and do not hide it with a sleep, a longer timeout or a retry.
 - `atelier-start-task` says what to do with a bug whose cause is not known: find a quick way to see it fail, check two or three possible causes one at a time, and only then change code.
+- Ask how a PR is going, and `atelier-ci-check` lists what it still needs, such as failed checks with their cause, comments with no answer and conflicts. It changes nothing.
+- New skill `atelier-handoff`: ask for a handoff, and it writes a short note in `memories/knowledge/<project>/` with what a new session needs to continue the work.
 
 ## 0.9.1 - 2026-12-17
 
