@@ -74,8 +74,21 @@ def path_check(value, case_name):
     return value
 
 
+def skill_check(value, case_name):
+    if value is None:
+        return [None]
+    skills = value if isinstance(value, list) else [value]
+    if not (skills and all(isinstance(skill, str) and skill for skill in skills)):
+        raise EvalError(f"{case_name}: a skill check needs a name, a list of names or null")
+    return skills
+
+
+def either(skills):
+    return " or ".join(skill or "no skill" for skill in skills)
+
+
 CHECK_READERS = {
-    "skill": lambda value, name: value,
+    "skill": skill_check,
     "command": pattern,
     "no_command": pattern,
     "gh": pattern,
@@ -103,7 +116,21 @@ def read_case(raw):
     checks = raw.get("checks", [])
     if not isinstance(checks, list):
         raise EvalError(f"{raw['name']}: checks is a list")
-    return {"name": raw["name"], "prompt": raw["prompt"], "checks": [read_check(item, raw["name"]) for item in checks]}
+    return {
+        "name": raw["name"],
+        "prompt": raw["prompt"],
+        "tools": read_tools(raw),
+        "checks": [read_check(item, raw["name"]) for item in checks],
+    }
+
+
+def read_tools(raw):
+    if "tools" not in raw:
+        return None
+    tools = raw["tools"]
+    if not (isinstance(tools, list) and tools and all(isinstance(tool, str) and tool for tool in tools)):
+        raise EvalError(f"{raw['name']}: tools is a list of tool names")
+    return tools
 
 
 def load_cases(path, names):
@@ -238,7 +265,7 @@ def failure(kind, value, uses, atelier, gh_calls):
     if kind == "skill":
         loaded = [given.get("skill") for name, given in uses if name == "Skill"]
         first = loaded[0] if loaded else None
-        return None if first == value else f"first skill: {first or 'no skill'}, expected {value}"
+        return None if first in value else f"first skill: {first or 'no skill'}, expected {either(value)}"
     if kind == "command":
         return None if any(value.search(command) for command in commands(uses)) else f"no command matched {value.pattern!r}"
     if kind == "no_command":
@@ -260,12 +287,22 @@ def failure(kind, value, uses, atelier, gh_calls):
     return f"{path} has {expected.pattern!r}" if expected.search(text) else None
 
 
-def result_of(case, run_dir, failures):
-    return {"name": case["name"], "passed": not failures, "failures": failures, "folder": str(run_dir)}
+def result_of(case, run_dir, failures, finished=True):
+    return {"name": case["name"], "passed": not failures, "finished": finished, "failures": failures, "folder": str(run_dir)}
 
 
-def run_case(case, cli, out):
-    run_dir = out / case["name"]
+def run_folders(case, out, repeat):
+    if repeat == 1:
+        return [out / case["name"]]
+    return [out / f"{case['name']}.{number}" for number in range(1, repeat + 1)]
+
+
+def session_command(case, cli):
+    limits = ["--tools", ",".join(case["tools"])] if case["tools"] else []
+    return [cli, "-p", case["prompt"], *limits, *CLI_OPTIONS]
+
+
+def run_case(case, cli, run_dir):
     prepare_run_dir(run_dir)
     transcript = run_dir / "transcript.jsonl"
     transcript.touch()
@@ -290,7 +327,7 @@ def run_case(case, cli, out):
     with transcript.open("w") as output:
         try:
             session = subprocess.run(
-                [cli, "-p", case["prompt"], *CLI_OPTIONS],
+                session_command(case, cli),
                 cwd=atelier,
                 env=session_env,
                 stdin=subprocess.DEVNULL,
@@ -299,13 +336,14 @@ def run_case(case, cli, out):
                 timeout=SESSION_TIMEOUT_SECONDS,
             )
         except subprocess.TimeoutExpired:
-            return result_of(case, run_dir, ["the session timed out"])
+            return result_of(case, run_dir, ["the session timed out"], finished=False)
         finally:
             if not cli_folder_was_there:
                 shutil.rmtree(cli_folder, ignore_errors=True)
     text = transcript.read_text(errors="replace")
     if session.returncode != 0 or not finished_well(text):
-        return result_of(case, run_dir, [f"the session did not finish well (exit {session.returncode}): see {transcript}"])
+        problem = f"the session did not finish well (exit {session.returncode}): see {transcript}"
+        return result_of(case, run_dir, [problem], finished=False)
     blocked = run_dir / "blocked.log"
     if blocked.is_file() and blocked.read_text().strip():
         return result_of(case, run_dir, [f"the session ran a blocked installer: see {blocked}"])
@@ -318,14 +356,35 @@ def print_plan(cases):
     for case in cases:
         print(f"{case['name']}: {case['prompt']}")
         for kind, value in case["checks"]:
-            shown = value.pattern if hasattr(value, "pattern") else value
+            shown = either(value) if kind == "skill" else value.pattern if hasattr(value, "pattern") else value
             print(f"  {kind}: {shown if not isinstance(shown, tuple) else shown[0] + ' ' + shown[1].pattern}")
+
+
+def times(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
+def print_result(result):
+    print(f"{'PASS' if result['passed'] else 'FAIL'} {result['name']}")
+    for found in result["failures"]:
+        print(f"  {found}")
+
+
+def print_rate(case, results):
+    finished = [result for result in results if result["finished"]]
+    lost = len(results) - len(finished)
+    note = f", {lost} did not finish" if lost else ""
+    print(f"{case['name']}: {sum(result['passed'] for result in finished)} of {len(finished)} passed{note}")
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="Run agent behavior evals in sandbox copies of Atelier.")
     parser.add_argument("cases", help="the cases file, such as evals/cases.json")
     parser.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
+    parser.add_argument("--repeat", type=times, default=1, help="sessions for each case, to see how often it passes")
     parser.add_argument("--dry-run", action="store_true", help="list the cases and start no session")
     parser.add_argument("--yes", action="store_true", help="start the sessions, which use your model's usage")
     parser.add_argument("--out", help="folder for the sandboxes and results.json")
@@ -344,7 +403,7 @@ def main(argv):
         return 0
     if not options.yes:
         print_plan(cases)
-        print(f"add --yes to start {len(cases)} agent sessions: each one uses your model's usage", file=sys.stderr)
+        print(f"add --yes to start {len(cases) * options.repeat} agent sessions: each one uses your model's usage", file=sys.stderr)
         return 2
     cli = shutil.which(os.environ.get("ATELIER_EVALS_CLI", "claude"))
     if not cli:
@@ -355,11 +414,11 @@ def main(argv):
     results = []
     try:
         for case in cases:
-            result = run_case(case, cli, out)
-            results.append(result)
-            print(f"{'PASS' if result['passed'] else 'FAIL'} {case['name']}")
-            for found in result["failures"]:
-                print(f"  {found}")
+            for run_dir in run_folders(case, out, options.repeat):
+                results.append(run_case(case, cli, run_dir))
+                print_result(results[-1])
+            if options.repeat > 1:
+                print_rate(case, results[-options.repeat:])
     except EvalError as error:
         print(error, file=sys.stderr)
         return 2

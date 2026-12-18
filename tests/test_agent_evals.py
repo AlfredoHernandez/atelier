@@ -405,11 +405,107 @@ class AgentEvalsTests(WorkspaceTestCase):
         self.assertNotIn("CLAUDE_EFFORT", env)
         self.assertEqual(env.get("CLAUDE_CODE_OAUTH_TOKEN"), "token")
 
-    def test_the_cases_of_atelier_are_valid(self):
-        result = self.evals(REPO_ROOT / "evals/cases.json", "--dry-run")
+    def test_repeats_each_case_and_shows_how_many_runs_passed(self):
+        self.plan({"tools": [["Skill", {"skill": "atelier-test"}]]})
+        cases = self.cases(
+            {"name": "a", "prompt": "A", "checks": [{"skill": "atelier-test"}]},
+            {"name": "b", "prompt": "B", "checks": [{"skill": "atelier-build"}]},
+        )
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("change-flow", result.stdout)
+        result = self.evals(cases, "--yes", "--repeat", "3")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(self.calls_made()), 6)
+        self.assertIn("a: 3 of 3 passed", result.stdout)
+        self.assertIn("b: 0 of 3 passed", result.stdout)
+        self.assertEqual([case["name"] for case in self.results()["cases"]], ["a", "a", "a", "b", "b", "b"])
+
+    def test_keeps_the_transcript_of_each_repeat(self):
+        self.evals(self.cases({"name": "a", "prompt": "A", "checks": []}), "--yes", "--repeat", "2")
+
+        self.assertEqual(sorted(path.parent.name for path in self.out.glob("*/transcript.jsonl")), ["a.1", "a.2"])
+
+    def test_one_run_shows_no_pass_rate(self):
+        self.assertNotIn("a: 1 of 1", self.evals(self.cases({"name": "a", "prompt": "A"}), "--yes").stdout)
+
+    def test_without_yes_says_how_many_sessions_would_start(self):
+        cases = self.cases({"name": "a", "prompt": "A"}, {"name": "b", "prompt": "B"})
+
+        self.assertIn("start 6 agent sessions", self.evals(cases, "--repeat", "3").stderr)
+
+    def test_a_session_that_did_not_finish_is_not_part_of_the_pass_rate(self):
+        self.plan({"exit": 1, "finished": False})
+
+        result = self.evals(self.cases({"name": "a", "prompt": "A"}), "--yes", "--repeat", "2")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a: 0 of 0 passed, 2 did not finish", result.stdout)
+        self.assertEqual([case["finished"] for case in self.results()["cases"]], [False, False])
+
+    def test_a_case_can_accept_one_of_several_first_skills(self):
+        self.plan({"tools": [["Skill", {"skill": "atelier-start-task"}]]})
+        cases = self.cases(
+            {"name": "a", "prompt": "A", "checks": [{"skill": ["atelier-build", "atelier-start-task"]}]},
+            {"name": "b", "prompt": "B", "checks": [{"skill": ["atelier-build", "atelier-test"]}]},
+        )
+
+        result = self.evals(cases, "--yes")
+
+        self.assertIn("PASS a", result.stdout)
+        self.assertIn("first skill: atelier-start-task, expected atelier-build or atelier-test", result.stdout)
+
+    def test_a_case_can_expect_no_skill(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"skill": None}]})
+        self.assertIn("PASS a", self.evals(cases, "--yes").stdout)
+
+        self.plan({"tools": [["Skill", {"skill": "atelier-test"}]]})
+        self.assertIn("first skill: atelier-test, expected no skill", self.evals(cases, "--yes").stdout)
+
+    def test_refuses_a_skill_check_that_is_not_a_name(self):
+        for skill in [5, [], [5]]:
+            with self.subTest(skill=skill):
+                result = self.evals(self.cases({"name": "a", "prompt": "A", "checks": [{"skill": skill}]}), "--dry-run")
+
+                self.assertEqual(result.returncode, 2)
+
+    def test_refuses_to_repeat_less_than_once(self):
+        result = self.evals(self.cases({"name": "a", "prompt": "A", "checks": []}), "--yes", "--repeat", "0")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(self.calls_made(), [])
+
+    def test_a_case_can_limit_the_tools_of_its_session(self):
+        cases = self.cases({"name": "a", "prompt": "A", "tools": ["Skill", "Read"]}, {"name": "b", "prompt": "B"})
+
+        self.evals(cases, "--yes")
+
+        limited, free = [call["args"] for call in self.calls_made()]
+        self.assertEqual(limited[limited.index("--tools") + 1], "Skill,Read")
+        self.assertNotIn("--tools", free)
+
+    def test_refuses_tools_that_are_not_a_list_of_names(self):
+        for tools in ["Read", [], [1]]:
+            with self.subTest(tools=tools):
+                result = self.evals(self.cases({"name": "a", "prompt": "A", "tools": tools}), "--yes")
+
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("tools", result.stderr)
+
+    def test_the_cases_of_atelier_are_valid(self):
+        for name, case in {"cases.json": "change-flow", "routing.json": "commit"}.items():
+            with self.subTest(name):
+                result = self.evals(REPO_ROOT / "evals" / name, "--dry-run")
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(case, result.stdout)
+
+    def test_every_skill_has_a_routing_case_that_only_reads(self):
+        cases = json.loads((REPO_ROOT / "evals/routing.json").read_text())["cases"]
+        checks = [check["skill"] for case in cases for check in case["checks"]]
+        expected = {name for skill in checks if skill for name in (skill if isinstance(skill, list) else [skill])}
+
+        self.assertEqual({folder.name for folder in (REPO_ROOT / "skills").iterdir() if folder.is_dir()}, expected)
+        self.assertEqual([case["name"] for case in cases if case.get("tools") != ["Skill", "Read", "Glob", "Grep"]], [])
 
 
 if __name__ == "__main__":
