@@ -58,7 +58,17 @@ For a row that shows on screen and is still unsure, check it on a device with th
 
 ## 5. Report
 
-Save the report as `memories/knowledge/<ios-project>/parity-<name>.md`, where `<name>` is short, such as `checkout`. Git ignores that folder. Keep real user data out of it. Put in it what the list below asks for, and after the table, the **Same** rows in one short list. In the chat, say:
+Save the report as `memories/knowledge/<ios-project>/parity-<name>.md`, where `<name>` is short, such as `checkout`. Git ignores that folder. Keep real user data out of it. Put in it what the list below asks for, and after the table, the **Same** rows in one short list. Start it with what you read, one line for each file or folder: the project, the full commit and the path from the project's root. Name only the files that the report depends on. `./scripts/doctor.sh` warns when one of them differs on the default branch. For a report about an open PR, leave this list out, because it would warn until the merge:
+
+```markdown
+---
+sources:
+  - shop-ios <commit> Shop/Features/Checkout
+  - shop-android <commit> app/src/main/java/com/example/checkout
+---
+```
+
+In the chat, say:
 
 - The two projects, and the commit of each that you read.
 - A table with the rows that are not **Same**: behavior, iOS, Android, result, and the file and line in each app.
