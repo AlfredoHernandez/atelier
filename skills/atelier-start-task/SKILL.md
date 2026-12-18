@@ -96,8 +96,10 @@ In a few lines, say:
 
 If the user already asked for the implementation, continue with it, and do not stop when the code works. Run the rest of "Changing a project's code" in Atelier's `AGENTS.md`:
 
-1. Write the tests first, as "Code" and the platform rule say, and run them with `atelier-test`. Then write the code. Edit files with the file edit tools.
-2. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, except in the cases that step 3 of that section lists.
-3. End with `atelier-finish-feature`, which pushes the branch and opens its PR, or pushes new commits to an open one.
+1. For a bug whose cause you do not know, find the cause before you change code. Find a quick way to see it fail: a test, a small script or steps on a simulator. Write down two or three possible causes, and check them one at a time. Then remove the logs that you added. If you cannot make it fail, stop: say what you tried and what you need, such as a log or the steps.
+   If a recent change brought it, `git -C <path> bisect` finds the commit. It switches commits: keep the script that shows the bug in the temporary folder, use it only with no uncommitted changes, and end with `git -C <path> bisect reset`. Before you install an older build, follow step 2 of `atelier-verify-feature`.
+2. Write the tests first, as "Code" and the platform rule say, and run them with `atelier-test`. Then write the code. Edit files with the file edit tools.
+3. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, except in the cases that step 3 of that section lists.
+4. End with `atelier-finish-feature`, which pushes the branch and opens its PR, or pushes new commits to an open one.
 
 Otherwise, wait.

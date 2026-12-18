@@ -8,6 +8,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - `scripts/check-debug-leftovers.py <project-path> <base-ref>` lists the debug prints and logs, such as `print(` or `Log.d(`, that a branch adds to Swift, Kotlin or Java code outside tests. `atelier-finish-feature` runs it before the review: the agent removes each one, or says in the PR why it stays.
 - The agent evals can show how often a case passes: `scripts/agent-evals.py` has `--repeat <n>`, and `scripts/compare-evals.py <before> <after>` lists the cases whose pass rate changed and says when the change may be chance. The new `evals/routing.json` checks, with sessions that only read, that a natural request loads the right skill. See `evals/README.md`.
 - `doctor.sh` warns when a knowledge note may be out of date. A note can start with a `sources` list of the files it depends on, each with its project and commit, and the warning names the ones that changed since on the default branch. The reports of `atelier-compare-platforms` have that list.
+- `atelier-test` says how to fix a flaky test, one that passes and fails with the same code: make it fail again first, remove the cause, and do not hide it with a sleep, a longer timeout or a retry.
+- `atelier-start-task` says what to do with a bug whose cause is not known: find a quick way to see it fail, check two or three possible causes one at a time, and only then change code.
 
 ## 0.9.1 - 2026-12-17
 
