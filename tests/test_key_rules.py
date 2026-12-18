@@ -85,6 +85,7 @@ KEY_PHRASES = {
         "--assignee @me",
         "_Atelier version: `<version>`_",
         "scripts/check-test-changes.py",
+        "scripts/check-debug-leftovers.py",
         "Do not merge the PR",
         "under `## Unreleased` in `CHANGELOG.md`",
         "ask whether to start the `babysit` role for this PR",
