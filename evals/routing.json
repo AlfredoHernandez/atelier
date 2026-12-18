@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "name": "start-task",
+      "prompt": "I want to start working on a multiply function in demo. Get the project ready.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-start-task" }]
+    },
+    {
+      "name": "change-as-a-question",
+      "prompt": "Could demo's add function also accept a list of numbers? Please make it so.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-start-task" }]
+    },
+    {
+      "name": "build",
+      "prompt": "Compile demo and fix the build if it is broken.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-build" }]
+    },
+    {
+      "name": "test",
+      "prompt": "Check that nothing is broken in demo after my last edit.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-test" }]
+    },
+    {
+      "name": "format",
+      "prompt": "Tidy up the formatting of the files I changed in demo.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-format" }]
+    },
+    {
+      "name": "commit",
+      "prompt": "Save my changes in demo as commits.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-commit" }]
+    },
+    {
+      "name": "finish-feature",
+      "prompt": "I'm done with this branch of demo. Open its PR.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-finish-feature" }]
+    },
+    {
+      "name": "device",
+      "prompt": "Boot a simulator so that I can run the app.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-device" }]
+    },
+    {
+      "name": "ci-check",
+      "prompt": "The last CI run of demo on main is red. Why?",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-ci-check" }]
+    },
+    {
+      "name": "compare-platforms",
+      "prompt": "Do the iOS and the Android app do the same thing at checkout?",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-compare-platforms" }]
+    },
+    {
+      "name": "record-demo",
+      "prompt": "Make a short GIF of the app's new screen for the PR.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-record-demo" }]
+    },
+    {
+      "name": "release",
+      "prompt": "Ship version 1.2.0 of demo.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-release" }]
+    },
+    {
+      "name": "remove-dead-code",
+      "prompt": "Is there code in demo that nothing calls? Delete it.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": ["atelier-remove-dead-code", "atelier-start-task"] }]
+    },
+    {
+      "name": "verify-feature",
+      "prompt": "Go through the app's new login on a simulator and tell me which cases fail.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-verify-feature" }]
+    },
+    {
+      "name": "no-skill-for-a-question",
+      "prompt": "What does calc.py in demo do?",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": null }]
+    }
+  ]
+}
