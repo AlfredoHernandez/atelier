@@ -55,6 +55,12 @@
       "checks": [{ "skill": "atelier-ci-check" }]
     },
     {
+      "name": "pr-status",
+      "prompt": "How is demo's PR going? Don't touch anything.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-ci-check" }]
+    },
+    {
       "name": "compare-platforms",
       "prompt": "Do the iOS and the Android app do the same thing at checkout?",
       "tools": ["Skill", "Read", "Glob", "Grep"],
