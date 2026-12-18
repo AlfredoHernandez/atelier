@@ -8,16 +8,20 @@ The unit tests check scripts and hooks. They do not check what an agent does wit
 python3 scripts/agent-evals.py evals/cases.json --dry-run
 python3 scripts/agent-evals.py evals/cases.json --yes
 python3 scripts/agent-evals.py evals/cases.json --yes --case routing-test
+python3 scripts/agent-evals.py evals/routing.json --yes --repeat 5 --out <folder>
+python3 scripts/compare-evals.py <folder-before> <folder-after>
 ```
 
+- `cases.json` has the flows: what a session does from the request to the PR. `routing.json` has one request for each skill and checks which skill loads first. Its sessions can only read, so they are short.
 - `--dry-run` lists the cases and starts nothing.
+- `--repeat <n>` starts `n` sessions for each case, and shows how many passed. Each one keeps its own folder, `<name>.1` and so on.
 - Without `--yes` nothing starts: each session uses your model's usage, and a flow case can take several minutes.
 - `--out <folder>` keeps the sandboxes, the transcripts and `results.json` there. By default they go to a new temporary folder.
 - Exit 0: every case passed. 1: a case failed. 2: it could not run.
 
 It runs Claude Code (`claude`). To run another CLI with the same options, set `ATELIER_EVALS_CLI`. Cursor is not supported yet.
 
-Run the cases that a change touches before and after it, and compare. One run is a sample, not a proof: a model can pass a case once and fail it the next time.
+Run the cases that a change touches before and after it, and compare. One run is a sample, not a proof: a model can pass a case once and fail it the next time. `compare-evals.py` lists the cases whose pass rate changed, and says `may be chance` when the same agent could give that difference by luck (Fisher's exact test, 5%). With 3 runs on each side that is always so. With 5, a drop from 5 to 1 is clear, and one from 5 to 2 is not. Sessions that did not finish, such as after a usage limit, are counted apart.
 
 ## What each session gets
 
@@ -36,11 +40,11 @@ A session counts as failed when the CLI exits with an error or never reports tha
 
 ## Write a case
 
-A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` written as a user would type it, and `checks`. Each check is one of:
+A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` written as a user would type it, and `checks`. It can have `tools`, the only built-in tools that the session gets, such as `["Skill", "Read"]`. A new skill needs a case in `evals/routing.json`: a test checks it. Each check is one of:
 
 | Check | Passes when |
 |---|---|
-| `{"skill": "<name>"}` | The first skill that the session loads is this one |
+| `{"skill": "<name>"}` | The first skill that the session loads is this one, or one of a list of names. With `null`, it loads none |
 | `{"command": "<regex>"}` | A shell command of the session matches |
 | `{"no_command": "<regex>"}` | No shell command of the session matches |
 | `{"file_has": ["<path>", "<regex>"]}` | The file, relative to the sandbox's Atelier root, matches when the session ends |
