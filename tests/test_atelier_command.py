@@ -9,6 +9,7 @@ SUBCOMMANDS = {
     "update": "update.sh",
     "doctor": "scripts/doctor.sh",
     "setup": "setup.sh",
+    "friction": "scripts/friction-report.py",
 }
 
 

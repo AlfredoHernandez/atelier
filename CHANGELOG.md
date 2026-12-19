@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- `atelier friction` shows what stopped the agent in your Claude Code sessions: the questions that waited for you and for how long, and what the hooks and Claude Code rejected. It only reads the logs, and does not print the commands. See [Finding what stops the agent](docs/development.md#finding-what-stops-the-agent).
+
 ## 0.10.1 - 2026-12-19
 
 - A push of a task branch no longer waits for you when the agent writes it another way, such as with `2>&1 | tail` after it or other commands before it. The hook rejects it and gives the agent the right form. Other pushes, such as `main`, a tag, a release branch or a deleted branch, still ask.

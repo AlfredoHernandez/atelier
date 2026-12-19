@@ -29,6 +29,24 @@ python3 scripts/check-debug-leftovers.py repositories/<name> origin/main
 
 `atelier-finish-feature` runs both before the review.
 
+## Finding what stops the agent
+
+```bash
+atelier friction                     # all the logs
+atelier friction --since 2030-01-10  # from that day, in UTC
+```
+
+It reads the logs that Claude Code keeps of the sessions opened at the Atelier root, with their subagents. It shows the questions from hooks and from the agent, with how long they waited, and what the hooks rejected, what Claude Code blocked, such as in auto mode, and what you rejected. Hook questions and rejections are grouped by reason, the rest by tool. A hook question that you rejected counts only as a question. It changes nothing and does not print the commands, nor the reasons of hooks that are not Atelier's. Without the `atelier` command, run `./scripts/friction-report.py` in the root. To read the logs of another folder, give its path.
+
+A wait ends when the command ends, so it includes the time that the command took. It also counts the time that you were away. The report does not see:
+
+- Questions that the agent writes at the end of a message.
+- Permission questions from Claude Code itself that you accepted.
+- Sessions in Cursor, or opened inside a project's folder.
+- Logs that Claude Code already deleted.
+
+The format of the logs is internal to Claude Code and can change. The report skips what it does not understand, so if it suddenly finds nothing, check the format first.
+
 ## Improving Atelier
 
 To change Atelier itself, add it as one of your projects:
