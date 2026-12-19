@@ -131,7 +131,7 @@ Each project declares its own values. This keeps the skills generic.
 
 | Skill | What it does | Uses |
 |---|---|---|
-| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description | git, Linear optional |
+| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description. Plans a large task first | git, Linear optional |
 | `atelier-commit` | Atomic commits (one logical change per commit) | `git-commit-messages` role |
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
@@ -146,7 +146,7 @@ Each project declares its own values. This keeps the skills generic.
 | Skill | What it does |
 |---|---|
 | `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store, or the commit that the project's rules name |
-| `atelier-ci-check` | Finds why a run failed in GitHub Actions or Xcode Cloud, and proposes a fix, or says what a PR still needs. It changes no code |
+| `atelier-ci-check` | Finds why a run failed in GitHub Actions or Xcode Cloud, and proposes a fix, or says what a PR does or still needs. It changes no code |
 | `atelier-handoff` | Writes a note so that a new session can continue the work |
 | `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator |
@@ -159,7 +159,7 @@ To clean up branches or review PRs, use your rules and the `babysit` role first.
 
 Adding a project is a script (`add-project.sh`), not a skill.
 
-**Target:** fewer than 15 skills of our own.
+**Target:** fewer than 15 skills of our own. To stay under it, planning a large task and explaining a PR, added on 2026-12-19 at the user's request, are parts of `atelier-start-task` and `atelier-ci-check`, and not new skills.
 
 ## 8. Hooks
 
