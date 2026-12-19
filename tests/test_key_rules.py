@@ -71,6 +71,7 @@ KEY_PHRASES = {
         "`git` and `gh` would act on the Atelier repo",
         "Explain what the code does, not what the text of the PR says",
         "Do not post it",
+        "take line numbers from that commit, not from the working tree",
     ],
     "skills/atelier-handoff/SKILL.md": [
         "This skill changes no code, makes no commits and pushes nothing",
@@ -164,11 +165,11 @@ KEY_PHRASES = {
     "skills/atelier-start-task/plan.md": [
         "This file changes no code, makes no commits and pushes nothing",
         "Do not ask the user what these already answer",
-        "Automatic session: ask only what the task is",
-        "Unattended mode: do not ask",
+        "Automatic session: ask only when you cannot tell what the user wants built",
+        "Unattended mode: do not ask. A question that a supervised session would ask here",
         "Keep one branch and one PR",
         "with no secrets or real user data",
-        "If that changes what the app does, the choice is the user's",
+        "choose and report it in an automatic one, and block the feature in unattended mode",
     ],
     "skills/atelier-test/SKILL.md": [
         "Do not change, disable or delete a test just to make it pass",

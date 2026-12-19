@@ -25,7 +25,7 @@ If `android preview --help` works, Google's `android` CLI can turn a `@Preview` 
 ```
 
 - `<module>` is the folder of the Gradle module, such as `app`. `<methodFqn>` comes from the list. Repeat `--fqn` for each preview, such as the light and the dark one: without it, every preview of the module is rendered.
-- Do not install or update the CLI without asking. Its first run downloads its own packages to `~/.android/cli/packs`: if no `preview` folder is there, ask before that first run.
+- Do not install or update the CLI without asking. The first run of each version downloads its own packages: if `~/.android/cli/packs/<version>/preview` does not exist, with the version that `android --version` prints, ask before that first run.
 - Look at each image. A non-zero exit, or an `error` in a result, means that nobody saw that preview.
 - If no preview shows the state that you changed, add one only if the project would keep it.
 - It does not replace the project's screenshot tests, nor the app on a device: a preview uses made-up data, and shows no navigation. In the PR, say that you saw the preview, not the app.

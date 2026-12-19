@@ -47,10 +47,6 @@ Only if `Tickets` is `linear` and the user gave a ticket: read it with the Linea
 
 Without a ticket, without the connector or with `Tickets: none`, use the user's description and continue.
 
-### When the task is large
-
-When the user asks for a plan, or the task looks large, read all of [plan.md](plan.md) and follow it before step 5. A task is large when it likely needs more than 500 changed lines, or when the request leaves open several choices that change what the app does. A small task needs no plan: do not make one.
-
 ## 5. Update the default branch
 
 ```bash
@@ -61,6 +57,10 @@ git -C <path> pull --ff-only
 If `pull --ff-only` fails, stop. Do not merge, rebase or reset on your own.
 
 Then run `git -C <path> status --short --branch` again. If it says `ahead`, stop and ask: those unpushed commits would end up in the new branch.
+
+### When the task is large
+
+When the user asks for a plan, or the task looks large, read all of [plan.md](plan.md) and follow it before step 6, on the updated default branch. A task is large when it likely needs more than 500 changed lines, or when the request leaves open several choices that change what the app does. A small task needs no plan: do not make one.
 
 ## 6. Create the branch
 

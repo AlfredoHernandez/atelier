@@ -20,8 +20,8 @@ List the choices that change what the app does. Look for the ones that a request
 Ask them in rounds of up to four, first the ones that the others depend on. For each one, give the answer that you recommend and why. Use short sentences, and explain technical terms. Stop when the questions left would not change the plan, or when the user says so.
 
 - Supervised session: ask also about a choice of design that is hard to undo, such as a new module, a library or a format that is saved.
-- Automatic session: ask only what the task is, and ask it all before you start. How to build it is yours to choose: write each choice in the plan.
-- Unattended mode: do not ask. An open question about what the task is blocks the feature, as "When a feature is blocked" in ADR 0011 says.
+- Automatic session: ask only when you cannot tell what the user wants built, and ask it all before you start. Choose the rest yourself, also the details of the list above, and write each choice in the plan and in your report.
+- Unattended mode: do not ask. A question that a supervised session would ask here, and that the confirmed queue does not answer, blocks the feature, as "When a feature is blocked" in ADR 0011 says. There is no branch yet, so open no PR: write the question in the report.
 
 ## 3. Split it
 
@@ -47,10 +47,11 @@ Save it in the Atelier root, as `memories/knowledge/<project>/plan-<name>.md`. G
 Show it to the user. If they asked only for a plan, stop here.
 
 - Supervised session: ask whether to start, and whether each part gets its own PR.
-- Automatic session: go on without asking. Keep one branch and one PR, with the parts as commits in that order, unless the user asked for several PRs.
+- Automatic session: go on without asking. Keep one branch and one PR, with the commits grouped by part, in that order, unless the user asked for several PRs.
+- Unattended mode: go on without asking, with one PR for the feature.
 
 ## 5. Work through it
 
 With several PRs, each part is a task: it runs "Changing a project's code" in Atelier's `AGENTS.md` from step 1, from the updated default branch. If a part needs one whose PR is not merged yet, do another part first, or stop and say what it waits for.
 
-After each part, update its state in the plan. If the code shows that the plan was wrong, change the plan first and say what changed. If that changes what the app does, the choice is the user's, as in step 2.
+After each part, update its state in the plan. If the code shows that the plan was wrong, change the plan first and say what changed. If that changes what the app does, ask in a supervised session, choose and report it in an automatic one, and block the feature in unattended mode.
