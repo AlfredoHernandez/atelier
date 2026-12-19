@@ -11,6 +11,7 @@ TASK_BRANCH_PREFIXES = ("feature/", "fix/", "chore/", "docs/")
 BRANCH_PREFIX = "refs/heads/"
 SHELL_EXPANSION = re.compile(r"[$`{}*?\[]")
 LONE_PUSH_CHARACTERS = re.compile(r"[\w./:@ -]+", re.ASCII)
+PLAIN_WORD = re.compile(r"[\w./:@-]+", re.ASCII)
 
 UNPARSEABLE_PUSH = re.compile(r"\bgit\b.*\bpush\b", re.DOTALL)
 
@@ -23,12 +24,20 @@ def _publishes(call):
     return call.subcommand == "push" or SHELL_EXPANSION.search(call.subcommand)
 
 
-def _correction(branches):
+def _full_form(branches):
     refspecs = " ".join("{0}:{1}{0}".format(branch, BRANCH_PREFIX) for branch in dict.fromkeys(branches))
+    return "`git -C <absolute-path> push -u origin {}`".format(refspecs)
+
+
+def _correction(pushes, branches):
+    by_repository = {}
+    for call, pushed in zip(pushes, branches):
+        by_repository.setdefault(tuple(call.directories), []).extend(pushed)
+    forms = " and, for the other folder, ".join(_full_form(pushed) for pushed in by_repository.values())
     return deny(
-        "Atelier: this push of a task branch needs no permission when it is written in full and alone. "
-        "Run the other commands apart, then run only `git -C <absolute-path> push -u origin {}`, "
-        "with no pipe, redirection, variable or other option.".format(refspecs)
+        "Atelier: nothing ran. A push of a task branch needs no permission when it is written in full and alone: {}, "
+        "with no quotes, pipe, redirection, variable or other option. Run each command in its own call, "
+        "in the same order, and stop if one fails.".format(forms)
     )
 
 
@@ -49,15 +58,16 @@ def _task_branch(refspec):
     return name if name.startswith(TASK_BRANCH_PREFIXES) else None
 
 
-def _without_redirected_descriptor(words):
+def _without_redirected_descriptor(words, command):
     """The parser leaves the `2` of `2>&1` as the last word of the push."""
-    return words[:-1] if words and words[-1].isdigit() else words
+    is_descriptor = words and words[-1].isdigit() and re.search(r"\s{}[<>]".format(words[-1]), command)
+    return words[:-1] if is_descriptor else words
 
 
-def _task_branches(call):
+def _task_branches(call, command):
     """The branches of a push that only sends task branches to their own name on origin, or an empty list."""
-    words = [word for word in _without_redirected_descriptor(call.arguments) if word not in HARMLESS_OPTIONS]
-    if call.options or words[:1] != [REMOTE]:
+    words = [word for word in _without_redirected_descriptor(call.arguments, command) if word not in HARMLESS_OPTIONS]
+    if call.subcommand != "push" or call.options or words[:1] != [REMOTE]:
         return []
     branches = [_task_branch(refspec) for refspec in words[1:]]
     return branches if all(branches) else []
@@ -68,16 +78,21 @@ def _is_written_in_full(call):
     return all(":" + BRANCH_PREFIX in refspec for refspec in words[1:])
 
 
+def _needs_shell_characters(call):
+    return not all(PLAIN_WORD.fullmatch(word) for word in call.directories + call.arguments)
+
+
 def _check_pushes(command, pushes, repository_in):
-    branches = [_task_branches(call) for call in pushes]
+    branches = [_task_branches(call, command) for call in pushes]
     if not all(branches):
         return _permission("git push")
-    if not (_is_single_git_command(command) and _is_written_in_full(pushes[0])):
-        return _correction([branch for pushed in branches for branch in pushed])
-    repository = repository_in(pushes[0].directories)
-    if LONE_PUSH_CHARACTERS.fullmatch(command) and all(repository.is_branch(branch) for branch in branches[0]):
-        return None
-    return _permission("git push")
+    push = pushes[0]
+    if not (_is_single_git_command(command) and _is_written_in_full(push)):
+        return _correction(pushes, branches)
+    if not LONE_PUSH_CHARACTERS.fullmatch(command.strip(" \t\n")):
+        return _permission("git push") if _needs_shell_characters(push) else _correction(pushes, branches)
+    repository = repository_in(push.directories)
+    return None if all(repository.is_branch(branch) for branch in branches[0]) else _permission("git push")
 
 
 def check_publishing(command, repository_in=lambda directories: UnknownRepository()):

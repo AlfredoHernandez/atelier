@@ -117,6 +117,49 @@ class PublishingTests(unittest.TestCase):
             refspecs="feature/x:refs/heads/feature/x fix/y:refs/heads/fix/y",
         )
 
+    def test_corrects_pushes_of_two_repositories_with_one_push_for_each(self):
+        self.with_repository(branches=["feature/x", "fix/y"])
+
+        same_branch = self.check("git -C /ios push origin feature/x && git -C /android push origin feature/x")
+        other_branch = self.check("git -C /ios push origin feature/x && git -C /android push origin fix/y")
+
+        self.assertEqual(same_branch.reason.count("push -u origin feature/x:refs/heads/feature/x`"), 2)
+        self.assertIn("push -u origin feature/x:refs/heads/feature/x`", other_branch.reason)
+        self.assertIn("push -u origin fix/y:refs/heads/fix/y`", other_branch.reason)
+
+    def test_corrects_the_full_form_with_quotes_or_shell_characters_it_does_not_need(self):
+        self.with_repository()
+
+        self.assert_corrects(
+            'git -C "/tmp/demo" push -u origin feature/x:refs/heads/feature/x',
+            'git push -u origin "feature/x:refs/heads/feature/x"',
+            "git push -u origin feature/x:refs/heads/feature/x;",
+            "(git push -u origin feature/x:refs/heads/feature/x)",
+        )
+
+    def test_allows_the_full_form_with_a_line_break_after_it(self):
+        self.with_repository()
+
+        self.assert_allows("git push -u origin feature/x:refs/heads/feature/x\n")
+
+    def test_does_not_allow_a_character_that_the_shell_keeps_in_the_refspec(self):
+        self.with_repository()
+
+        self.assertIsNotNone(self.check("git push -u origin feature/x:refs/heads/feature/x\r"))
+
+    def test_a_correction_keeps_the_order_of_the_commands(self):
+        self.with_repository()
+
+        reason = self.check("git push -u origin feature/x && gh pr create --fill").reason
+
+        self.assertIn("in the same order", reason)
+        self.assertIn("stop if one fails", reason)
+
+    def test_asks_when_a_task_branch_goes_with_a_ref_whose_name_is_a_number(self):
+        self.with_repository()
+
+        self.assert_asks("git push origin feature/x 2026", "git push origin feature/x 2026 && git status")
+
     def test_asks_when_a_push_that_needs_permission_runs_with_a_task_branch_push(self):
         self.with_repository(branches=["feature/x", "main"])
 
@@ -160,7 +203,12 @@ class PublishingTests(unittest.TestCase):
         )
 
     def test_asks_when_the_git_subcommand_is_a_variable(self):
-        self.assert_asks("p=push; git $p origin main", "git `echo push` origin main")
+        self.assert_asks(
+            "p=push; git $p origin main",
+            "git `echo push` origin main",
+            "p='push --delete'; git $p origin feature/x",
+            "for c in fetch log; do git $c origin feature/x; done",
+        )
 
     def test_asks_when_a_word_hides_more_of_the_command_from_the_hook(self):
         self.with_repository(branches=["feature/x", "feature/y"])
