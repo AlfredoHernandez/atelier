@@ -4,9 +4,12 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- `atelier friction` shows what stopped the agent in your Claude Code sessions: the questions that waited for you and for how long, and what the hooks and Claude Code rejected. It only reads the logs, and does not print the commands. See [Finding what stops the agent](docs/development.md#finding-what-stops-the-agent).
-- `git add -A` no longer waits for you. The hook rejects it and tells the agent to name the files, also when the agent named them after `-A`. To add everything, run it yourself in a terminal.
-- `atelier-start-task` plans a large task before any code, or any task when you ask for a plan. It reads the code first, asks you only what is still open, with an answer that it recommends, and splits the work into parts that can be reviewed alone.
+## 0.11.0 - 2026-12-19
+
+- `atelier friction` shows what stopped the agent in your Claude Code sessions. It lists the questions that waited for you and for how long, and what the hooks and Claude Code rejected. It only reads the logs, and does not print the commands. See [Finding what stops the agent](docs/development.md#finding-what-stops-the-agent).
+- `git add -A` no longer waits for you. The hook rejects it, also as `--all`, and tells the agent to name each file. To add everything, run the command yourself in a terminal.
+- The hook now asks before `git clean --force` also when it cannot read another part of the command, such as in `mkdir {a,b} && git clean --force`. Before, it ran without asking.
+- `atelier-start-task` plans a large task before any code, or any task when you ask for a plan. It reads the code first and asks you only what is still open, with the answer that it recommends. Then it splits the work into parts that can be reviewed alone.
 - Ask to explain a PR, and `atelier-ci-check` says what changed, how it works and which files to read first. It reads the code, not only the text of the PR, and posts nothing.
 - On Android, the agent can see a Compose `@Preview` as an image without an emulator, if you have Google's `android` CLI. It asks before the CLI downloads its packages for the first time.
 
