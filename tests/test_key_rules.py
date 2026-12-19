@@ -137,6 +137,8 @@ KEY_PHRASES = {
         "Never use `GlobalScope`",
         "Inject dispatchers",
         "rethrow `CancellationException`",
+        "ask before that first run",
+        "It does not replace the project's screenshot tests",
     ],
     "rules/architecture.md": [
         "Slice by feature first",
