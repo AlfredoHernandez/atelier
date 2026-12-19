@@ -13,6 +13,12 @@
       "checks": [{ "skill": "atelier-start-task" }]
     },
     {
+      "name": "plan-feature",
+      "prompt": "I want a whole units module in demo. Help me plan it and split it into PRs before any code.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-start-task" }]
+    },
+    {
       "name": "build",
       "prompt": "Compile demo and fix the build if it is broken.",
       "tools": ["Skill", "Read", "Glob", "Grep"],
@@ -57,6 +63,12 @@
     {
       "name": "pr-status",
       "prompt": "How is demo's PR going? Don't touch anything.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-ci-check" }]
+    },
+    {
+      "name": "explain-pr",
+      "prompt": "Explain to me what PR 12 of demo does and how it works.",
       "tools": ["Skill", "Read", "Glob", "Grep"],
       "checks": [{ "skill": "atelier-ci-check" }]
     },

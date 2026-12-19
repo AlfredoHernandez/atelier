@@ -1,6 +1,6 @@
 ---
 name: atelier-start-task
-description: Before coding, picks an Atelier project, reads its AGENTS.md, updates the default branch and creates the task branch. Use it when the user wants to start a feature, a fix or a ticket.
+description: Before coding, plans a large task, picks an Atelier project and creates the task branch. Use it when the user wants to plan or start a feature, a fix or a ticket.
 ---
 
 # Start task
@@ -57,6 +57,10 @@ git -C <path> pull --ff-only
 If `pull --ff-only` fails, stop. Do not merge, rebase or reset on your own.
 
 Then run `git -C <path> status --short --branch` again. If it says `ahead`, stop and ask: those unpushed commits would end up in the new branch.
+
+### When the task is large
+
+When the user asks for a plan, or the task looks large, read all of [plan.md](plan.md) and follow it before step 6, on the updated default branch. A task is large when it likely needs more than 500 changed lines, or when the request leaves open several choices that change what the app does. A small task needs no plan: do not make one.
 
 ## 6. Create the branch
 

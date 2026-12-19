@@ -12,7 +12,7 @@ def skill_folders():
 
 
 def instruction_files():
-    return [folder / "SKILL.md" for folder in skill_folders()] + list((REPO_ROOT / "rules").glob("*.md"))
+    return list((REPO_ROOT / "skills").glob("*/*.md")) + list((REPO_ROOT / "rules").glob("*.md"))
 
 
 def mentions(pattern):
