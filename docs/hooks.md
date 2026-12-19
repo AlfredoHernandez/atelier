@@ -2,7 +2,8 @@
 
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
-- Asks for permission before `git reset --hard`, `clean -f`, `add -A` and a forced push.
+- Asks for permission before `git reset --hard`, `clean -f` and a forced push.
+- Rejects `git add -A`, and tells the agent to name the files instead. If you want to add everything, run it yourself in a terminal.
 - Asks for permission before a `git push` that is not a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch. That push and `gh pr create` go out without the hook asking; your tool's own permission settings may still ask. If the agent writes that push another way, such as with `2>&1 | tail` after it, the hook rejects it with the right form, and the agent runs it again without you. See [ADR 0009](adr/0009-push-the-task-branch-without-asking.md). It does not see every way to publish.
 - Rejects commits with attribution text.
 - Does not let a project's code be edited before its `AGENTS.md` is read.

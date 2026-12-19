@@ -5,6 +5,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - `atelier friction` shows what stopped the agent in your Claude Code sessions: the questions that waited for you and for how long, and what the hooks and Claude Code rejected. It only reads the logs, and does not print the commands. See [Finding what stops the agent](docs/development.md#finding-what-stops-the-agent).
+- `git add -A` no longer waits for you. The hook rejects it and tells the agent to name the files, also when the agent named them after `-A`. To add everything, run it yourself in a terminal.
 
 ## 0.10.1 - 2026-12-19
 

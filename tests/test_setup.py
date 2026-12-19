@@ -19,12 +19,12 @@ RISKY_COMMAND = {
     ".claude/settings.json": {
         "hook_event_name": "PreToolUse",
         "tool_name": "Bash",
-        "tool_input": {"command": "git add -A"},
+        "tool_input": {"command": "git reset --hard"},
     },
     ".cursor/hooks.json": {
         "hook_event_name": "beforeShellExecution",
         "cursor_version": "1",
-        "command": "git add -A",
+        "command": "git reset --hard",
     },
 }
 

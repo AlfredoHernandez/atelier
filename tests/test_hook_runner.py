@@ -101,7 +101,7 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIn("lose work", output["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_deny_wins_over_ask(self):
-        command = 'git add -A && git commit -m "Made by Claude"'
+        command = 'git reset --hard && git commit -m "Made by Claude"'
 
         self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "deny")
 
