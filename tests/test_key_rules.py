@@ -155,6 +155,16 @@ KEY_PHRASES = {
         "is already their request to commit it",
         "find the cause before you change code",
         "use it only with no uncommitted changes",
+        "read all of [plan.md](plan.md)",
+    ],
+    "skills/atelier-start-task/plan.md": [
+        "This file changes no code, makes no commits and pushes nothing",
+        "Do not ask the user what these already answer",
+        "Automatic session: ask only what the task is",
+        "Unattended mode: do not ask",
+        "Keep one branch and one PR",
+        "with no secrets or real user data",
+        "If that changes what the app does, the choice is the user's",
     ],
     "skills/atelier-test/SKILL.md": [
         "Do not change, disable or delete a test just to make it pass",

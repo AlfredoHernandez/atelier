@@ -1,0 +1,56 @@
+# Plan a large task
+
+Agree on what to build and split it into parts, before any code. This file changes no code, makes no commits and pushes nothing.
+
+## 1. Read before you ask
+
+Read the code that the task touches, the project's docs and specs, and the ticket. If the feature exists in the app of the other platform, read it there too. Do not ask the user what these already answer: write the answer and where you found it.
+
+## 2. Ask what is still open
+
+List the choices that change what the app does. Look for the ones that a request usually leaves out:
+
+- What the user sees and does, step by step, and where the feature starts.
+- The other states: loading, empty, an error, no network, a permission that the user denies.
+- What is saved, where, and what happens to the data of people who update the app.
+- The texts, in each language that the project has.
+- What is out of scope.
+- How to know that it is done.
+
+Ask them in rounds of up to four, first the ones that the others depend on. For each one, give the answer that you recommend and why. Use short sentences, and explain technical terms. Stop when the questions left would not change the plan, or when the user says so.
+
+- Supervised session: ask also about a choice of design that is hard to undo, such as a new module, a library or a format that is saved.
+- Automatic session: ask only what the task is, and ask it all before you start. How to build it is yours to choose: write each choice in the plan.
+- Unattended mode: do not ask. An open question about what the task is blocks the feature, as "When a feature is blocked" in ADR 0011 says.
+
+## 3. Split it
+
+A part is something that a reviewer can read and merge alone:
+
+- The app works after each part, with its tests, and shows nothing half done. If the project has feature flags, use one. If not, connect the screen in the last part.
+- It has up to about 500 changed lines, the same limit as `atelier-finish-feature`.
+- A refactor that the feature needs is its own part, before the feature, with no change in behavior.
+- Prefer a thin piece that works from the screen to the data over one layer at a time.
+- Put first the part that could prove the plan wrong, such as an API or a library that nobody tried.
+
+One part is a fine answer. Do not split a task to have more PRs.
+
+## 4. Write the plan
+
+Save it in the Atelier root, as `memories/knowledge/<project>/plan-<name>.md`. Git ignores that folder. If the file exists, read it and update it. Keep it under one page, with no secrets or real user data:
+
+- **Goal**: what the user asked for, in their words.
+- **Decisions**: each one, why, and who made it: the user or the agent.
+- **Out of scope**.
+- **Parts**: a table with the order, the goal, the modules it changes, the tests that show it is done, the parts it depends on, and its state.
+
+Show it to the user. If they asked only for a plan, stop here.
+
+- Supervised session: ask whether to start, and whether each part gets its own PR.
+- Automatic session: go on without asking. Keep one branch and one PR, with the parts as commits in that order, unless the user asked for several PRs.
+
+## 5. Work through it
+
+With several PRs, each part is a task: it runs "Changing a project's code" in Atelier's `AGENTS.md` from step 1, from the updated default branch. If a part needs one whose PR is not merged yet, do another part first, or stop and say what it waits for.
+
+After each part, update its state in the plan. If the code shows that the plan was wrong, change the plan first and say what changed. If that changes what the app does, the choice is the user's, as in step 2.

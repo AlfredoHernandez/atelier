@@ -1,6 +1,6 @@
 ---
 name: atelier-start-task
-description: Before coding, picks an Atelier project, reads its AGENTS.md, updates the default branch and creates the task branch. Use it when the user wants to start a feature, a fix or a ticket.
+description: Before coding, plans a large task, picks an Atelier project and creates the task branch. Use it when the user wants to plan or start a feature, a fix or a ticket.
 ---
 
 # Start task
@@ -46,6 +46,10 @@ git -C <path> status --short --branch
 Only if `Tickets` is `linear` and the user gave a ticket: read it with the Linear connector. Do not change its status.
 
 Without a ticket, without the connector or with `Tickets: none`, use the user's description and continue.
+
+### When the task is large
+
+When the user asks for a plan, or the task looks large, read all of [plan.md](plan.md) and follow it before step 5. A task is large when it likely needs more than 500 changed lines, or when the request leaves open several choices that change what the app does. A small task needs no plan: do not make one.
 
 ## 5. Update the default branch
 
