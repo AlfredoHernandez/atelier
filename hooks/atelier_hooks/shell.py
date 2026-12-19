@@ -3,17 +3,23 @@ import re
 import shlex
 from typing import List, NamedTuple, Tuple
 
+from .expansions import SUBSTITUTION_WORD, lift_expansions, substitutions_in_text, without_redirections
+
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh"}
 PREFIXES = {"sudo", "env", "command", "time", "timeout", "nohup", "exec", "xargs"}
-PREFIX_OPTIONS_WITH_VALUE = {"sudo": {"-u", "-g"}, "timeout": {"-s", "-k", "--signal", "--kill-after"}}
+PREFIX_OPTIONS_WITH_VALUE = {
+    "sudo": {"-u", "-g"},
+    "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "xargs": {"-n", "-I", "-L", "-P", "-E", "-s", "-d", "-a", "-J", "-R", "-S"},
+}
 PREFIX_ARGUMENTS = {"timeout": 1}
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"}
 
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*\\?([\"']?)([A-Za-z_]\w*)\1")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(?P<quote>\\|(?P<mark>[\"']?))(?P<delimiter>[A-Za-z_]\w*)(?(mark)(?P=mark))")
+OPEN_SUBSTITUTION = re.compile(r"\$\([^()\"'`]*$")
 BRACE_EXPANSION = re.compile(r"\{[^{}]*,[^{}]*\}")
-SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 
 
@@ -30,16 +36,32 @@ class GitCall(NamedTuple):
     options: Tuple[str, ...] = ()
 
 
-def strip_heredocs(command):
-    kept, pending = [], []
-    for line in command.split("\n"):
+def _has_line(lines, text):
+    return any(line.strip() == text for line in lines)
+
+
+def _split_heredocs(command):
+    """Returns the command without heredoc bodies, and the bodies whose substitutions the shell runs."""
+    kept, expanded, pending = [], [], []
+    lines = command.split("\n")
+    for number, line in enumerate(lines, start=1):
         if pending:
-            if line.strip() == pending[0]:
+            if line.strip() == pending[0].group("delimiter"):
                 pending.pop(0)
+            elif not pending[0].group("quote"):
+                expanded.append(line)
             continue
         kept.append(line)
-        pending = [match.group(2) for match in HEREDOC.finditer(line) if not _inside_quotes(line[: match.start()])]
-    return "\n".join(kept)
+        pending = [
+            match
+            for match in HEREDOC.finditer(line)
+            if _starts_heredoc(line[: match.start()]) and _has_line(lines[number:], match.group("delimiter"))
+        ]
+    return "\n".join(kept), "\n".join(expanded)
+
+
+def strip_heredocs(command):
+    return _split_heredocs(command)[0]
 
 
 def split_commands(command):
@@ -61,15 +83,16 @@ def split_commands(command):
 
 def program_calls(command):
     """Raises ValueError when the quoting cannot be parsed."""
-    code = strip_heredocs(command).replace("\\\n", "")
+    kept, expanded = _split_heredocs(command)
+    code, substituted = lift_expansions(kept.replace("\\\n", ""))
     directories = []
-    for words in split_commands(code):
+    for words in filter(None, map(without_redirections, split_commands(code))):
         if words[0] == "cd" and len(words) == 2:
             directories.append(words[1])
         for call in _program_calls_in(words):
             yield call._replace(directories=directories + call.directories)
-    for match in SUBSTITUTION.finditer(_without_single_quotes(code)):
-        yield from program_calls(match.group(1) or match.group(2) or "")
+    for inner in substituted + substitutions_in_text(expanded):
+        yield from program_calls(inner)
 
 
 def git_calls(command):
@@ -86,8 +109,8 @@ def _inside_quotes(text):
     return text.count("'") % 2 == 1 or text.count('"') % 2 == 1
 
 
-def _without_single_quotes(code):
-    return re.sub(r"'[^']*'", "''", re.sub(r"\\[`$]", "", code))
+def _starts_heredoc(text_before):
+    return not _inside_quotes(text_before) or OPEN_SUBSTITUTION.search(text_before) is not None
 
 
 def _program_calls_in(words):
@@ -115,7 +138,7 @@ def _skip_prefixes(words):
                 index += 1
         elif pending_arguments:
             pending_arguments -= 1
-        elif not (ASSIGNMENT.match(word) or word in KEYWORDS):
+        elif not (ASSIGNMENT.match(word) or word in KEYWORDS or word == SUBSTITUTION_WORD):
             break
         index += 1
     return words[index:]

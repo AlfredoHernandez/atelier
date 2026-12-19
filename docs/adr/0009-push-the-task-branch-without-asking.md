@@ -31,5 +31,5 @@ A push of the task branch and the creation of its PR need no permission.
 - A branch of a project that does not use these names, such as one made by hand or by a bot, still asks, also in a `babysit` run and in an automatic session ([ADR 0010](0010-session-mode.md)).
 - The repository's own git config and hooks still apply to an allowed push: `push.followTags` sends tags, a `pushurl` sends it elsewhere, and a `pre-push` hook runs. The hook does not read them.
 - `-C ~/…` asks: the hook does not expand `~`.
-- The parser does not join the words after a redirection to the push: `git push origin feature/x > log main` gets the form for `feature/x` only. It does not follow `pushd` either, so two pushes of the same branch name with a `pushd` between them get one form. Nothing is pushed until the agent runs that form.
+- The parser does not follow `pushd` nor tell two substitutions apart, so two pushes of the same branch name with a `pushd` between them, or with `-C $(a)` and `-C $(b)`, get one form. Nothing is pushed until the agent runs that form.
 - `gh pr create` no longer asks for any repository, also with `--repo`.
