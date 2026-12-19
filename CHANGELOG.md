@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- A push of a task branch no longer waits for you when the agent writes it another way, such as with `2>&1 | tail` after it or other commands before it. The hook rejects it and gives the agent the right form. Other pushes, such as `main`, a tag, a release branch or a deleted branch, still ask.
+
 ## 0.10.0 - 2026-12-18
 
 - `scripts/check-markdown-links.py <project-path>` lists the relative links, written as `[text](path)`, in a project's Markdown files that point to a missing file or heading. Atelier runs it in CI and, as its `Checks` command, before each PR. A project in `repositories/` can use it too, with `python3 ../../scripts/check-markdown-links.py .` as its `Checks`.

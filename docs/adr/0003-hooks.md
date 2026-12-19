@@ -14,6 +14,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 |---|---|
 | Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f`, `add -A` | `ask`: asks for your permission |
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
+| Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |

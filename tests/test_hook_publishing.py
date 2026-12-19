@@ -36,11 +36,20 @@ class PublishingTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(self.check(command))
 
+    def assert_corrects(self, *commands, refspecs="feature/x:refs/heads/feature/x"):
+        for command in commands:
+            with self.subTest(command=command):
+                decision = self.check(command)
+
+                self.assertIsNotNone(decision)
+                self.assertEqual(decision.action, "deny")
+                self.assertIn("push -u origin {}`".format(refspecs), decision.reason)
+
     def test_asks_before_a_push_when_it_cannot_read_the_repository(self):
         self.assert_asks(
             "git push",
-            "git push -u origin feature/x",
-            "git -C repositories/demo push origin feature/x",
+            "git push -u origin feature/x:refs/heads/feature/x",
+            "git -C repositories/demo push origin feature/x:refs/heads/feature/x",
             "git push --follow-tags",
             "git push origin --delete feature/x",
             "git add -- a && git commit -m x && git push",
@@ -72,15 +81,66 @@ class PublishingTests(unittest.TestCase):
             "git push origin feature/x:refs/heads/feature/x fix/y:refs/heads/fix/y",
         )
 
-    def test_asks_when_git_config_could_pick_the_destination(self):
+    def test_corrects_a_task_branch_push_whose_destination_git_config_could_pick(self):
         self.with_repository()
 
-        self.assert_asks("git push -u origin feature/x", "git push origin feature/x")
+        self.assert_corrects(
+            "git push -u origin feature/x",
+            "git push origin feature/x",
+            "git push origin refs/heads/feature/x",
+            "git push origin feature/x:feature/x",
+        )
 
-    def test_asks_when_other_commands_run_with_the_push(self):
+    def test_corrects_a_quiet_task_branch_push(self):
+        self.with_repository()
+
+        self.assert_corrects(
+            "git push -q origin feature/x:refs/heads/feature/x",
+            "git push --quiet -u origin feature/x",
+        )
+
+    def test_corrects_a_task_branch_push_with_redirected_output(self):
+        self.with_repository()
+
+        self.assert_corrects(
+            "git push -u origin feature/x:refs/heads/feature/x 2>&1 | tail -2",
+            "git push -u origin feature/x:refs/heads/feature/x 2>/dev/null",
+            "git push -u origin feature/x:refs/heads/feature/x > /tmp/push.log",
+        )
+
+    def test_corrects_every_task_branch_of_a_push(self):
+        self.with_repository(branches=["feature/x", "fix/y"])
+
+        self.assert_corrects(
+            "git push origin feature/x fix/y",
+            "git push origin feature/x && git push origin fix/y",
+            refspecs="feature/x:refs/heads/feature/x fix/y:refs/heads/fix/y",
+        )
+
+    def test_asks_when_a_push_that_needs_permission_runs_with_a_task_branch_push(self):
+        self.with_repository(branches=["feature/x", "main"])
+
+        self.assert_asks(
+            "git push origin feature/x && git push origin main",
+            "git push origin feature/x && git push origin v0.5.0",
+            "git push origin feature/x && git push",
+            "git push origin feature/x main",
+            "git push origin feature/x && git push origin --delete feature/x",
+        )
+
+    def test_asks_instead_of_correcting_the_full_form_again(self):
         self.with_repository()
 
         self.assert_asks(
+            "git -C '/tmp/my projects/demo' push -u origin feature/x:refs/heads/feature/x",
+            "git -C ~/demo push -u origin feature/x:refs/heads/feature/x",
+            "git push -u origin feature/missing:refs/heads/feature/missing",
+        )
+
+    def test_corrects_a_task_branch_push_that_runs_with_other_commands(self):
+        self.with_repository()
+
+        self.assert_corrects(
             'bash -c "git push origin feature/x:refs/heads/feature/x"',
             "git add -- a && git commit -m x && git push -u origin feature/x:refs/heads/feature/x",
             "cd -P ../other && git push origin feature/x:refs/heads/feature/x",
@@ -89,6 +149,12 @@ class PublishingTests(unittest.TestCase):
             "builtin cd ../other; git push origin feature/x:refs/heads/feature/x",
             "export GIT_DIR=../other/.git; git push origin feature/x:refs/heads/feature/x",
             "git config remote.origin.push x && git push origin feature/x:refs/heads/feature/x",
+        )
+
+    def test_asks_when_the_shell_could_change_the_refspec(self):
+        self.with_repository()
+
+        self.assert_asks(
             "git push origin feature/x:refs/heads/feature/x${IFS}main",
             "git push origin $(echo feature/x):refs/heads/feature/x",
         )
@@ -132,7 +198,6 @@ class PublishingTests(unittest.TestCase):
             "git push origin feature/x:main",
             "git push origin feature/x:heads/main",
             "git push origin feature/x:refs/heads/main",
-            "git push origin feature/x:feature/x",
             "git push origin feature/x:refs/tags/x",
             "git push origin :feature/x",
             "git push origin HEAD:feature/x",
@@ -142,7 +207,6 @@ class PublishingTests(unittest.TestCase):
         self.with_repository()
 
         self.assert_asks(
-            "git push origin feature/missing",
             "git push origin v0.5.0",
             "git push origin HEAD",
             "git push origin @",
@@ -175,7 +239,7 @@ class PublishingTests(unittest.TestCase):
             "git push ../other feature/x",
         )
 
-    def test_asks_when_git_options_or_the_environment_could_change_the_push(self):
+    def test_asks_when_git_options_could_change_the_push(self):
         self.with_repository()
 
         self.assert_asks(
@@ -183,16 +247,22 @@ class PublishingTests(unittest.TestCase):
             "git -c remote.origin.url=https://example.invalid/r.git push origin feature/x",
             "git --git-dir=../other/.git push origin feature/x",
             "git --work-tree ../other push origin feature/x",
+        )
+
+    def test_corrects_a_task_branch_push_with_something_before_git(self):
+        self.with_repository()
+
+        self.assert_corrects(
             "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=push.followTags GIT_CONFIG_VALUE_0=true git push origin feature/x",
             "GIT_DIR=../other/.git git push origin feature/x",
             "env git push origin feature/x",
             "sudo git push origin feature/x",
         )
 
-    def test_asks_when_a_cd_could_change_which_repository_pushes(self):
+    def test_corrects_a_task_branch_push_after_a_cd(self):
         self.with_repository()
 
-        self.assert_asks(
+        self.assert_corrects(
             "cd repositories/demo && git push origin feature/x",
             "(cd ../other) && git push origin feature/x",
             "true || cd ../other; git push origin feature/x",
