@@ -73,6 +73,48 @@ class RunTestsTests(WorkspaceTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Ran 1 test", result.stdout)
 
+    def test_fails_when_a_job_stops_before_running_its_tests(self):
+        self.write_tests("first", one=True)
+        (self.suite / "test_exits.py").write_text(
+            "import os\nimport unittest\n\n\n"
+            "class Exits(unittest.TestCase):\n    def test_exits(self):\n        os._exit(0)\n"
+        )
+
+        result = self.run_tests("--jobs", "2")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAILED", result.stdout)
+        self.assertIn("test_exits", result.stderr)
+
+    def test_refuses_a_number_of_jobs_below_one(self):
+        self.write_tests("first", one=True)
+
+        for jobs in ("0", "-1"):
+            result = self.run_tests("--jobs", jobs)
+
+            self.assertEqual(result.returncode, 2, jobs)
+            self.assertIn("--jobs", result.stderr)
+
+    def test_runs_only_the_tests_that_are_named(self):
+        self.write_tests("first", one=True, two=True)
+        self.write_tests("second", three=True, broken=False)
+
+        result = self.run_tests("test_first", "test_second.Second.test_three")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Ran 3 tests", result.stdout)
+
+    def test_the_processes_that_tests_start_do_not_get_the_tests_folder_in_their_path(self):
+        (self.suite / "test_environment.py").write_text(
+            "import os\nimport unittest\n\n\n"
+            "class Environment(unittest.TestCase):\n    def test_python_path(self):\n"
+            "        self.assertNotIn('suite', os.environ.get('PYTHONPATH', ''))\n"
+        )
+
+        result = self.run_tests()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_tests_can_import_helpers_next_to_them(self):
         (self.suite / "helper.py").write_text("VALUE = True\n")
         (self.suite / "test_uses_helper.py").write_text(
