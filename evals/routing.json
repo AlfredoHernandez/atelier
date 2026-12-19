@@ -67,6 +67,12 @@
       "checks": [{ "skill": "atelier-ci-check" }]
     },
     {
+      "name": "explain-pr",
+      "prompt": "Explain to me what PR 12 of demo does and how it works.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-ci-check" }]
+    },
+    {
       "name": "handoff",
       "prompt": "I'll continue this work in demo tomorrow in a new session. Leave me what it needs.",
       "tools": ["Skill", "Read", "Glob", "Grep"],
