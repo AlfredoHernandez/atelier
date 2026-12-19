@@ -28,6 +28,7 @@ usage: atelier [<command> [<arguments>]]
   atelier update [<options>]      update Atelier (atelier update --help)
   atelier doctor                  check the workspace
   atelier setup [<options>]       run the setup again, or change one setting
+  atelier friction [<options>]    show what stopped the agent (atelier friction --help)
   atelier help                    show this help
 EOF
 }
@@ -46,6 +47,7 @@ add-project) shift && run scripts/add-project.sh "$@" ;;
 update) shift && run update.sh "$@" ;;
 doctor) shift && run scripts/doctor.sh "$@" ;;
 setup) shift && run setup.sh "$@" ;;
+friction) shift && run scripts/friction-report.py "$@" ;;
 help | -h | --help) usage ;;
 *)
   if is_opener "$command"; then
