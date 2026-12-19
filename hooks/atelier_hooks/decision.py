@@ -17,3 +17,8 @@ def ask(reason):
 
 def deny(reason):
     return Decision("deny", reason)
+
+
+def strictest(decisions):
+    found = [decision for decision in decisions if decision]
+    return next((d for d in found if d.action == "deny"), found[0] if found else None)

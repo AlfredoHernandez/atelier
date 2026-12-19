@@ -12,7 +12,8 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 
 | Hook | Response |
 |---|---|
-| Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f`, `add -A` | `ask`: asks for your permission |
+| Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f` | `ask`: asks for your permission |
+| Safe git: `add -A` (also `--all` and `--no-ignore-removal`) | `deny`, with the form to use |
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
@@ -23,6 +24,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 ADR 0011 also adds hooks that answer nothing to allow or deny: after the write of `pending.json`, on the user's message and at the end of the session. Only Claude Code has them.
 
 - The publishing hook was added on 2026-11-26. Since ADR 0009, a task branch and its PR go out without asking; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen. An automatic session ([ADR 0010](0010-session-mode.md)) does not change this.
+- Until 2026-12-19, `add -A` asked too. In the logs of one week it was the question that waited the longest, and the rules never allow the command. So the hook rejects it and gives the agent the form that names the files: `git add -- <path>...` also stages a deleted file. You cannot approve a rejected command: if you want it, run it yourself in a terminal. If the `add -A` itself could not be parsed, it still asks.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
 - If the project has no `AGENTS.md`, its code cannot be edited.
 - Each session and each subagent must read it. After compacting or clearing the context, again.
@@ -42,7 +44,7 @@ If you move the Atelier folder, the hooks turn off without warning. `doctor.sh` 
 
 A hook filters common mistakes. It is not a security barrier.
 
-- `git add .` and `git commit -a` are not checked. The plan only asks for `add -A`.
+- `git add .`, `git commit -a`, `git stage -A` and shortened options such as `--al` are not checked. The plan only asks for `add -A`.
 - Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
 - Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` without `--admin`, or comments.
 - Some commands that publish nothing also ask, such as `git push --help` and, since ADR 0009, `git push --dry-run`: `-n` can be the value of another option, as in `-o -n`.
@@ -67,7 +69,7 @@ Tested with a temporary repo in `repositories/`. The result was checked with git
 - In the Cursor CLI, a command that is not in your permissions is rejected in `-p` with the same empty message as `ask`. In a separate test, `ls` ran with the hooks active.
 - With a test hook, the Cursor CLI respected `deny` when editing a file.
 
-In the Cursor app, with a chained command that included `git add -A --dry-run`: the app stopped it before running it, showed "Hook requested approval" with the Atelier reason and offered Skip or Run. The menu in that box said "Run Everything (Unsandboxed)".
+In the Cursor app, when `git add -A` still asked, with a chained command that included `git add -A --dry-run`: the app stopped it before running it, showed "Hook requested approval" with the Atelier reason and offered Skip or Run. The menu in that box said "Run Everything (Unsandboxed)".
 
 In an interactive Claude Code 2.1.332 session in auto permission mode, the session log shows that the publishing hook answered `ask` for a `git push` and for a `gh pr create`. Both commands then ran. The log does not show whether a question appeared on screen.
 

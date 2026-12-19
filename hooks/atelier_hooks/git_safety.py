@@ -1,6 +1,6 @@
 import re
 
-from .decision import ask
+from .decision import ask, deny, strictest
 from .flags import has_flag
 from .shell import git_calls
 
@@ -25,30 +25,40 @@ def _add_everything(arguments):
     return has_flag(arguments, "A", "--all", "--no-ignore-removal")
 
 
-RISKS = {
-    "push": (_forced_push, "git push --force"),
-    "reset": (_hard_reset, "git reset --hard"),
-    "clean": (_forced_clean, "git clean -f"),
-    "add": (_add_everything, "git add -A"),
-}
-
-UNPARSEABLE_RISK = re.compile(
-    r"\bgit\b.*(push\b.*(\s-f\b|--force)|reset\b.*--hard|clean\b.*\s-\w*f|add\b.*(\s-A\b|--all))",
-    re.DOTALL,
-)
-
-
 def _permission(name):
     return ask("Atelier: '{}' can lose work. It needs the user's permission.".format(name))
 
 
+ADD_BY_PATH = deny(
+    "Atelier: nothing ran. 'git add -A' can stage files that are not part of this change. "
+    "Name each file, with no -A or --all: `git add -- <path>...`. It also stages a deleted file."
+)
+
+RISKS = {
+    "push": (_forced_push, _permission("git push --force")),
+    "reset": (_hard_reset, _permission("git reset --hard")),
+    "clean": (_forced_clean, _permission("git clean -f")),
+    "add": (_add_everything, ADD_BY_PATH),
+}
+
+UNPARSEABLE_RISK = re.compile(
+    r"\bgit\b.*(push\b.*(\s-f\b|--force)|reset\b.*--hard|clean\b.*\s(-\w*f|--force)"
+    r"|add\b.*(\s-\w*A|--all|--no-ignore-removal))",
+    re.DOTALL,
+)
+
+
+def _check_call(call):
+    is_risky, decision = RISKS.get(call.subcommand, (None, None))
+    return decision if is_risky and is_risky(call.arguments) else None
+
+
 def check_git_safety(command):
+    decisions = []
     try:
         for call in git_calls(command):
-            is_risky, name = RISKS.get(call.subcommand, (None, None))
-            if is_risky and is_risky(call.arguments):
-                return _permission(name)
+            decisions.append(_check_call(call))
     except ValueError:
         if UNPARSEABLE_RISK.search(command):
-            return _permission("a git command that could not be parsed")
-    return None
+            decisions.append(_permission("a git command that could not be parsed"))
+    return strictest(decisions)

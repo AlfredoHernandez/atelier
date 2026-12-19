@@ -5,13 +5,19 @@ from atelier_hooks.git_safety import check_git_safety
 
 
 class GitSafetyTests(unittest.TestCase):
-    def assert_asks(self, *commands):
+    def assert_action(self, action, commands):
         for command in commands:
             with self.subTest(command=command):
                 decision = check_git_safety(command)
 
                 self.assertIsNotNone(decision)
-                self.assertEqual(decision.action, "ask")
+                self.assertEqual(decision.action, action)
+
+    def assert_asks(self, *commands):
+        self.assert_action("ask", commands)
+
+    def assert_rejects(self, *commands):
+        self.assert_action("deny", commands)
 
     def assert_allows(self, *commands):
         for command in commands:
@@ -41,18 +47,54 @@ class GitSafetyTests(unittest.TestCase):
     def test_asks_before_a_forced_clean(self):
         self.assert_asks("git clean -f", "git clean -fdx", "git clean -xdf", "git clean -d --force")
 
-    def test_asks_before_adding_everything(self):
-        self.assert_asks("git add -A", "git add --all", "git add -Av", "git add --no-ignore-removal .")
+    def test_rejects_adding_everything(self):
+        self.assert_rejects(
+            "git add -A",
+            "git add --all",
+            "git add -Av",
+            "git add --no-ignore-removal .",
+            "/usr/bin/git add -A",
+            "env A=1 command git add -A",
+            "(cd x && git add -A)",
+            "echo hi | xargs git add -A",
+            "git ls-files -z | xargs -0 git add -A --",
+            "git -C $(dirname $(pwd)) add -A",
+            "&>/tmp/log git add -A",
+        )
+
+    def test_the_rejection_gives_the_form_that_also_stages_deleted_files(self):
+        reason = check_git_safety("git add -A").reason
+
+        self.assertIn("`git add -- <path>...`", reason)
+        self.assertIn("deleted", reason)
+
+    def test_the_rejection_wins_over_a_question_in_the_same_command(self):
+        self.assert_rejects("git reset --hard && git add -A", "git add -A && git reset --hard")
+
+    def test_asks_when_adding_everything_cannot_be_parsed(self):
+        self.assert_asks(
+            'git add -A "unclosed',
+            "git add -A src/{a,b}",
+            "mkdir {a,b} && git add -Av",
+            "mkdir {a,b} && git add --no-ignore-removal .",
+        )
+
+    def test_keeps_what_it_found_before_a_part_that_cannot_be_parsed(self):
+        self.assert_asks("git clean --force && mkdir {a,b}", "git reset --hard; touch x{1,2}")
+        self.assert_rejects("git add -Av && mkdir {a,b}", "git add --no-ignore-removal . && mkdir {a,b}")
+
+    def test_asks_before_a_forced_clean_after_a_part_that_cannot_be_parsed(self):
+        self.assert_asks("mkdir {a,b} && git clean --force", "mkdir {a,b} && git clean -xdf")
 
     def test_finds_git_behind_global_options_and_wrappers(self):
         self.assert_asks(
             "git -C repositories/demo push --force",
             "git -c core.x=1 --no-pager reset --hard",
             "git --git-dir /tmp/x --work-tree /tmp/y clean -f",
-            "/usr/bin/git add -A",
+            "/usr/bin/git reset --hard",
             "GIT_TRACE=1 git push -f",
             "sudo git clean -f",
-            "env A=1 command git add -A",
+            "env A=1 command git reset --hard",
         )
 
     def test_checks_every_command_in_a_chain(self):
@@ -60,8 +102,8 @@ class GitSafetyTests(unittest.TestCase):
             "ls && git push --force",
             "ls; git reset --hard",
             "ls\ngit clean -f",
-            "(cd x && git add -A)",
-            "echo hi | xargs git add -A",
+            "(cd x && git reset --hard)",
+            "echo hi | xargs git reset --hard",
             "if true; then git push -f; fi",
             'bash -c "git push --force"',
             "zsh -lc 'ls && git reset --hard'",
@@ -83,7 +125,7 @@ class GitSafetyTests(unittest.TestCase):
             "git -C $(pwd) reset --hard",
             "git -C $(git rev-parse --show-toplevel) push --force origin main",
             "git -C `pwd` clean -f",
-            "git -C $(dirname $(pwd)) add -A",
+            "git -C $(dirname $(pwd)) reset --hard",
             "git -C $(echo ')') reset --hard",
             "bash -c 'git -C $(pwd) reset --hard'",
             "$(true) git reset --hard",
@@ -102,7 +144,7 @@ class GitSafetyTests(unittest.TestCase):
             "git 2>/dev/null clean -f",
             "git reset > /tmp/log --hard",
             "git push origin x 2>&1 --force",
-            "&>/tmp/log git add -A",
+            "&>/tmp/log git reset --hard",
             'git clean 2> "/tmp/my log" -f',
         )
 
