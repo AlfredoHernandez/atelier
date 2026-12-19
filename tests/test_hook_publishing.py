@@ -108,6 +108,11 @@ class PublishingTests(unittest.TestCase):
             "git push -u origin feature/x:refs/heads/feature/x > /tmp/push.log",
         )
 
+    def test_a_correction_keeps_a_hash_in_the_branch_name(self):
+        self.with_repository()
+
+        self.assert_corrects("git push origin fix/a#1", refspecs="fix/a#1:refs/heads/fix/a#1")
+
     def test_corrects_every_task_branch_of_a_push(self):
         self.with_repository(branches=["feature/x", "fix/y"])
 
@@ -169,7 +174,33 @@ class PublishingTests(unittest.TestCase):
             "git push origin feature/x && git push",
             "git push origin feature/x main",
             "git push origin feature/x && git push origin --delete feature/x",
+            "git push origin feature/x > /tmp/log main",
+            "git push origin feature/x 2>/dev/null --delete",
+            "git push origin feature/x $(git push origin main)",
         )
+
+    def test_asks_before_pushing_main_when_a_substitution_or_a_redirection_splits_the_command(self):
+        self.with_repository(branches=["main"])
+
+        self.assert_asks(
+            "git -C $(pwd) push origin main",
+            "git -C $(git rev-parse --show-toplevel) push origin main",
+            "2>/dev/null git push origin main",
+            "git 2>/dev/null push origin main",
+            'echo "$(git -C $(pwd) push origin main)"',
+        )
+
+    def test_corrects_a_task_branch_push_after_a_commit_whose_message_has_an_apostrophe(self):
+        self.with_repository()
+
+        self.assert_corrects(
+            "git commit -m \"$(cat <<'EOF'\nDon't block\nEOF\n)\" && git push -u origin feature/x 2>&1 | tail -3 && echo 'done'"
+        )
+
+    def test_corrects_a_task_branch_push_whose_folder_is_a_substitution(self):
+        self.with_repository()
+
+        self.assert_corrects("git -C $(pwd) push -u origin feature/x:refs/heads/feature/x")
 
     def test_asks_instead_of_correcting_the_full_form_again(self):
         self.with_repository()
@@ -200,6 +231,7 @@ class PublishingTests(unittest.TestCase):
         self.assert_asks(
             "git push origin feature/x:refs/heads/feature/x${IFS}main",
             "git push origin $(echo feature/x):refs/heads/feature/x",
+            'git push origin "feature/$(date +%s)"',
         )
 
     def test_asks_when_the_git_subcommand_is_a_variable(self):

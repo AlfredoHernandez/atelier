@@ -78,6 +78,102 @@ class GitSafetyTests(unittest.TestCase):
     def test_finds_git_behind_prefixes_that_take_arguments(self):
         self.assert_asks("timeout 60 git push -f", "timeout -s KILL 5m git clean -f", "sudo -u me git push -f")
 
+    def test_finds_git_with_a_substitution_among_its_words(self):
+        self.assert_asks(
+            "git -C $(pwd) reset --hard",
+            "git -C $(git rev-parse --show-toplevel) push --force origin main",
+            "git -C `pwd` clean -f",
+            "git -C $(dirname $(pwd)) add -A",
+            "git -C $(echo ')') reset --hard",
+            "bash -c 'git -C $(pwd) reset --hard'",
+            "$(true) git reset --hard",
+        )
+
+    def test_finds_git_inside_nested_substitutions(self):
+        self.assert_asks(
+            'echo "$(git -C $(pwd) reset --hard)"',
+            'echo "$(echo "$(git clean -f)")"',
+            'echo "it\'s $(git reset --hard) isn\'t"',
+        )
+
+    def test_finds_git_with_a_redirection_among_its_words(self):
+        self.assert_asks(
+            "2>/dev/null git reset --hard",
+            "git 2>/dev/null clean -f",
+            "git reset > /tmp/log --hard",
+            "git push origin x 2>&1 --force",
+            "&>/tmp/log git add -A",
+            'git clean 2> "/tmp/my log" -f',
+        )
+
+    def test_does_not_take_the_target_of_a_redirection_as_an_argument(self):
+        self.assert_allows("git add a.swift > -A", "git status > +main")
+
+    def test_ignores_text_with_unmatched_characters_in_a_message(self):
+        self.assert_allows(
+            "git commit -m \"$(cat <<'EOF'\nDon't push here :)\n1) git reset --hard is risky\nEOF\n)\"",
+            'git commit -m "a > b" && git status',
+            "git commit -m \"$(cat <<'EOF'\nKeep git push --force with a ( in quotes\nEOF\n)\"",
+            "git commit -m \"$(cat <<'EOF'\nDon't block\nEOF\n)\"\ngit log -1 && echo 'never git push --force'",
+        )
+
+    def test_finds_git_that_an_unquoted_heredoc_runs(self):
+        self.assert_asks(
+            "cat <<EOF\nUse `git reset --hard`\nEOF",
+            'git commit -m "$(cat <<EOF\nAsk before `git reset --hard` (it loses work)\nEOF\n)"',
+            'git commit -m "$(cat <<EOF\nAt $(git clean -f)\nEOF\n)"',
+        )
+
+    def test_ignores_what_a_quoted_heredoc_does_not_run(self):
+        self.assert_allows(
+            "cat <<'EOF'\nUse `git reset --hard`\nEOF",
+            "cat <<\\EOF\nUse $(git reset --hard)\nEOF",
+            "git commit -m \"$(cat <<'EOF'\nAsk before `git reset --hard` (it loses work)\nEOF\n)\"",
+        )
+
+    def test_finds_git_between_two_messages_with_unmatched_characters(self):
+        message = "git commit -m \"$(cat <<'EOF'\n{}\nEOF\n)\""
+
+        self.assert_asks(
+            "{}\ngit reset --hard && {}".format(message.format("A missing ( here"), message.format("the hook's word\n2) item"))
+        )
+
+    def test_finds_git_between_comments_with_apostrophes(self):
+        self.assert_asks(
+            "# Don't keep it\ngit reset --hard origin/main\n# It's clean now",
+            "ls # don't stop\ngit clean -f # it's fine",
+        )
+
+    def test_finds_git_after_a_hash_that_does_not_start_a_comment(self):
+        self.assert_asks(
+            "echo $(pwd)#frag && git reset --hard",
+            "echo $((1+2))#x && git reset --hard",
+            "echo ${line%% #*} && git reset --hard",
+            "echo a\\ #b && git reset --hard",
+            "echo ${#x} $# x#y && git reset --hard",
+        )
+
+    def test_finds_git_after_text_that_only_looks_like_a_heredoc(self):
+        self.assert_asks(
+            "git commit -m 'Handle \"$(cat <<EOF\" in messages'\ngit reset --hard",
+            "grep -n '$(cat <<EOF' a.py\ngit reset --hard",
+            "# see <<EOF\ngit reset --hard",
+        )
+
+    def test_reads_quotes_in_the_substitutions_of_an_unquoted_heredoc(self):
+        self.assert_asks(
+            'cat <<EOF\n$(git -C "/a b" reset --hard)\nEOF',
+            'cat <<EOF\n{\\"a\\": \\"$(git reset --hard)\\"}\nEOF',
+            'cat <<EOF\nan "open quote $(git reset --hard)\nEOF',
+        )
+        self.assert_allows('cat <<EOF\n$(git log --grep "x; git reset --hard")\nEOF')
+
+    def test_ignores_a_command_in_a_comment(self):
+        self.assert_allows("ls # then; git reset --hard", "ls;# $(git reset --hard)")
+
+    def test_finds_git_behind_xargs_options_with_a_value(self):
+        self.assert_asks("ls | xargs -n 1 git reset --hard", "ls | xargs -I {} git -C {} reset --hard")
+
     def test_ignores_escaped_substitutions(self):
         self.assert_allows(
             'git commit -m "Document \\`git add -A\\` hook"',
@@ -112,7 +208,10 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_still_checks_what_follows_a_heredoc(self):
-        self.assert_asks("cat <<EOF\ntext\nEOF\ngit push --force")
+        self.assert_asks(
+            "cat <<EOF\ntext\nEOF\ngit push --force",
+            "cat <<'END OF'\ntext\nEND OF\ngit push --force",
+        )
 
     def test_asks_when_a_risky_command_cannot_be_parsed(self):
         self.assert_asks('git push --force "unclosed')

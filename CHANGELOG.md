@@ -5,6 +5,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - A push of a task branch no longer waits for you when the agent writes it another way, such as with `2>&1 | tail` after it or other commands before it. The hook rejects it and gives the agent the right form. Other pushes, such as `main`, a tag, a release branch or a deleted branch, still ask.
+- The git hooks now see a command with `$(...)`, backticks or a redirection among its words, or between comments with apostrophes. Before, `git -C $(pwd) push origin main`, `git -C $(pwd) reset --hard` and `2>/dev/null git push origin main` ran without asking.
 
 ## 0.10.0 - 2026-12-18
 

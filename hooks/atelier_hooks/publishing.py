@@ -1,6 +1,7 @@
 import re
 
 from .decision import ask, deny
+from .expansions import SUBSTITUTION_WORD
 from .repository import UnknownRepository
 from .shell import git_calls, split_commands, strip_heredocs
 
@@ -53,20 +54,14 @@ def _branch_name(ref):
 def _task_branch(refspec):
     source, _, destination = refspec.partition(":")
     name = _branch_name(source)
-    if _branch_name(destination or source) != name or "*" in name:
+    if _branch_name(destination or source) != name or "*" in name or SUBSTITUTION_WORD in name:
         return None
     return name if name.startswith(TASK_BRANCH_PREFIXES) else None
 
 
-def _without_redirected_descriptor(words, command):
-    """The parser leaves the `2` of `2>&1` as the last word of the push."""
-    is_descriptor = words and words[-1].isdigit() and re.search(r"\s{}[<>]".format(words[-1]), command)
-    return words[:-1] if is_descriptor else words
-
-
-def _task_branches(call, command):
+def _task_branches(call):
     """The branches of a push that only sends task branches to their own name on origin, or an empty list."""
-    words = [word for word in _without_redirected_descriptor(call.arguments, command) if word not in HARMLESS_OPTIONS]
+    words = [word for word in call.arguments if word not in HARMLESS_OPTIONS]
     if call.subcommand != "push" or call.options or words[:1] != [REMOTE]:
         return []
     branches = [_task_branch(refspec) for refspec in words[1:]]
@@ -83,7 +78,7 @@ def _needs_shell_characters(call):
 
 
 def _check_pushes(command, pushes, repository_in):
-    branches = [_task_branches(call, command) for call in pushes]
+    branches = [_task_branches(call) for call in pushes]
     if not all(branches):
         return _permission("git push")
     push = pushes[0]

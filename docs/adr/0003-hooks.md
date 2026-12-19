@@ -47,7 +47,8 @@ A hook filters common mistakes. It is not a security barrier.
 - Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` without `--admin`, or comments.
 - Some commands that publish nothing also ask, such as `git push --help` and, since ADR 0009, `git push --dry-run`: `-n` can be the value of another option, as in `-o -n`.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook. In a trial on 2026-11-30, a Claude Code session wrote its Kotlin code with commands, so this hook did not check those edits. `AGENTS.md` now asks for the file tools to write and change files, which is only an instruction. It lets commands move, delete and restore files, and the hook does not check those either.
-- Not checked: git aliases, git inside a script, `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
+- Since 2026-12-19, a substitution such as `$(pwd)` or a redirection such as `2>/dev/null` among the words of a command no longer hides it, nor does a comment with an apostrophe, such as `# Don't keep it`. The substitutions in the body of an unquoted heredoc (`<<EOF`) are checked too, since the shell runs them. Before, `git -C $(pwd) push origin main` and `git -C $(pwd) reset --hard` ran without a question.
+- Not checked: git aliases, git inside a script or in text sent to a shell (`bash <<EOF`), a program name from a substitution (`$(which git) push`), `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
 - Reading a single line of `AGENTS.md` counts as reading it. The hook does not check that the rules are followed.
 - The hooks only load in sessions opened at the Atelier root.
 
