@@ -115,7 +115,7 @@ Atelier's own commands, for its clone. Not defaults for other projects.
 
 - Platform: none
 - Build: none
-- Fast tests: `python3 -m unittest discover -s tests`
+- Fast tests: `python3 scripts/run-tests.py`
 - Slow tests: none
 - Skip tests for: `README.md`, `docs/**`
 - Format: none

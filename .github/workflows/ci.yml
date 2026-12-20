@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Tests
-        run: python3 -m unittest discover -s tests
+        run: python3 scripts/run-tests.py
 
       - name: Markdown links
         run: python3 scripts/check-markdown-links.py .

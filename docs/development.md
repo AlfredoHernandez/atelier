@@ -11,8 +11,12 @@ Phase 4 done. It has rules, scripts, hooks and the skills of version 1. A plain 
 ```
 
 ```bash
-python3 -m unittest discover -s tests
+python3 scripts/run-tests.py
 ```
+
+It runs the tests in parallel, one process per core. To run only some, name them, such as `test_update` or `test_update.UpdateApplyTests`, or give a file pattern with `-p 'test_hook_*.py'`. `--jobs 1` runs them one after another.
+
+It does not run a file that skips itself when it loads (`unittest.SkipTest`), nor tests that a `load_tests` function builds: it reports them as failed.
 
 ```bash
 python3 scripts/check-markdown-links.py .
