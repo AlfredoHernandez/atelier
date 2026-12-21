@@ -50,6 +50,8 @@ A second change in the same session, after the PR was open, stayed on the same b
 
 Phase 5 counts `atelier-verify-feature` as used on a real task.
 
+On 2026-12-21 the skill got a step to publish its report in an open PR, written after `atelier-record-demo` published screenshots in three PRs. Not tried: this step.
+
 ### `atelier-release`
 
 `atelier-release` was added on 2026-12-05. It was written from releases made by hand on two apps, one iOS and one Android: four versions each, and a fifth one in progress. Those releases showed:
@@ -66,7 +68,11 @@ On 2026-12-07 the skill released Atelier 0.3.0, in Claude Code. It read ADR 0007
 
 `atelier-record-demo` was added on 2026-12-07. Screenshots had been added by hand to about 16 PRs of two apps, one iOS and one Android, often side by side at a width of 300. No video had been made by hand: the user asked for video and GIF anyway. `ffmpeg` is only needed for the GIF, so the skill asks before it installs it. The skill had the user drag the files into the PR.
 
-On 2026-12-21 its steps recorded a change of an iOS app before and after, in light and dark, in Claude Code. The four screenshots went into the PR with GitHub's `gh-pr-artifact` 0.5.1, then a public preview, in 7 seconds. In that private repo, the artifact and an image gave a 404 without a GitHub session. The steps to publish were written after this trial. A test ad covered a screenshot twice, and looking at each one found it. Publishing again with the same name made version 2 of the same artifact, also after the merge. Not tried: the new publishing steps, the `PR artifacts` field that turns them off, a public repo, a video in an artifact, a publish that fails halfway, Android, Cursor, and `gh pr edit --attach`, which in `gh` 2.102.0 puts images in the PR's text with no extension.
+On 2026-12-21 its steps recorded a change of an iOS app before and after, in light and dark, in Claude Code. The four screenshots went into the PR with GitHub's `gh-pr-artifact` 0.5.1, then a public preview, in 7 seconds. In that private repo, the artifact and an image gave a 404 without a GitHub session. The steps to publish were written after this trial. A test ad covered a screenshot twice, and looking at each one found it. Publishing again with the same name made version 2 of the same artifact, also after the merge.
+
+The same day the new publishing steps ran in two PRs of an Android app, in an automatic session in Claude Code. Each artifact was published at the first try, with all its images, and its link went into the PR's text before `babysit` merged it. In the first PR, changing to dark mode closed part of the screen, and looking at the screenshot found it.
+
+Not tried: a supervised session, the `PR artifacts` field that turns publishing off, a public repo, a video in an artifact, a publish that fails halfway, Cursor, and `gh pr edit --attach`, which in `gh` 2.102.0 puts images in the PR's text with no extension.
 
 ### `atelier-ci-check`
 

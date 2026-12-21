@@ -54,7 +54,7 @@ Give each row one result:
 - **Platform convention**: it differs on purpose, because each platform does it its own way, such as the back button or the share sheet. Say why you think so. A different text for the same thing, such as "Continue" and "Got it!" on the same button, is **Differs**.
 - **Unsure**: the code does not settle it, for example because the value comes from the server.
 
-For a row that shows on screen and is still unsure, check it on a device with the `atelier-verify-feature` skill, on each app, if the user agrees. In an automatic session, do it without asking, but skip each part where that skill would ask, such as a working tree that is not clean, a branch that is not the default one, a newer app on the device or a real account: keep those rows **Unsure** and say why. In unattended mode, do not: mark it **Unsure**.
+For a row that shows on screen and is still unsure, check it on a device with the `atelier-verify-feature` skill, without its step 6, on each app, if the user agrees. In an automatic session, do it without asking, but skip each part where that skill would ask, such as a working tree that is not clean, a branch that is not the default one, a newer app on the device or a real account: keep those rows **Unsure** and say why. In unattended mode, do not: mark it **Unsure**.
 
 ## 5. Report
 

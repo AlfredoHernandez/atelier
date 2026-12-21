@@ -235,6 +235,15 @@ KEY_PHRASES = {
     "skills/atelier-verify-feature/SKILL.md": [
         "never of the whole device",
         "Do not send those screenshots anywhere",
+        "A request to check a PR is not permission to publish",
+        "do not publish in a PR that this session did not open",
+        "never a name that the user gave it",
+        "Publishing again replaces the last report",
+        "Never publish `report.md`",
+        "Leave out the UDID or serial",
+        "Never leave out a case because it failed",
+        "publish its result without the image",
+        "Do not change the PR's text",
     ],
 }
 

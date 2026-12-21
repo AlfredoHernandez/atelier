@@ -130,7 +130,7 @@ Each project declares its own values. This keeps the skills generic.
 - Tickets: linear | none
 - CI: github-actions | xcode-cloud | none
 - Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
-- PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens in the PR; without the line it is `yes`, and any other value counts as `no`)
+- PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens or the report of a check on a device in the PR; without the line it is `yes`, and any other value counts as `no`)
 ```
 
 ## 7. Skills
@@ -158,7 +158,7 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-handoff` | Writes a note so that a new session can continue the work |
 | `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no` |
-| `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
+| `atelier-verify-feature` | Walks through a feature and writes a pass or fail report. For an open PR, it can publish it there as an artifact, as `atelier-record-demo` does |
 | `atelier-compare-platforms` | Compares one feature in the iOS and Android apps of one product and lists where they differ. It changes no code |
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |
 | `atelier-firebase` | Remote config and Crashlytics. Not built |
