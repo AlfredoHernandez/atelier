@@ -137,7 +137,7 @@ If there is no PR, create it:
 
 Repeat `--label` for each label, and leave it out if none fits.
 
-If step 5 recorded files, publish them now with step 7 of `atelier-record-demo`, before `babysit` can merge the PR. Once it is published, add a line with its link to the `Summary` of the generated text, build the body again with the script, and send it with `gh pr edit`. In a supervised session, give the report of step 7 first. Then ask the question of that step, which also covers this line, and ask about `babysit` only after the answer. If the user did not agree to the new text of an open PR, do not send it: give the link in the report only. If the files were not published, leave the PR's text as it is.
+If step 5 recorded files, publish them now with step 7 of `atelier-record-demo`, before `babysit` can merge the PR. Once it is published, add a line with its link to the `Summary` of the generated text, build the body again with the script, and send it with `gh pr edit`. In a supervised session, give the report of step 7 first. Then ask the question of that step, if it has one for this project, which also covers this line, and ask about `babysit` only after the answer. If the user did not agree to the new text of an open PR, do not send it: give the link in the report only. If the files were not published, leave the PR's text as it is.
 
 ## 7. Report
 

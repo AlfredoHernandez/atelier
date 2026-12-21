@@ -130,6 +130,7 @@ Each project declares its own values. This keeps the skills generic.
 - Tickets: linear | none
 - CI: github-actions | xcode-cloud | none
 - Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
+- PR artifacts: yes | no (optional: `no` never publishes the recorded screens in the PR; without the line it is `yes`)
 ```
 
 ## 7. Skills

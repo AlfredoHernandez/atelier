@@ -86,6 +86,8 @@ Report, after step 7 if the PR is already open:
 
 A PR artifact is a document in the PR's **Artifacts** tab, with the images inside. It needs an open PR: if there is none, skip this step. If `atelier-finish-feature` called this skill, stop after step 6: it does this step itself, after its push.
 
+First read `PR artifacts` in the project's `## Project commands`. If it is there with any value but `yes`, do not publish and do not ask: use the table of step 6, and say that the project turned it off. Only a request in the chat to publish these files wins over it. With `yes`, or without the field, go on: `yes` does not replace the questions below.
+
 Check that `gh extension list` shows `github/gh-pr-artifact`. Do not install the extension without permission: `gh extension install github/gh-pr-artifact` installs software on the computer. In a supervised session, ask once. If the user says no, or in an automatic session, use the table of step 6 and say so.
 
 In a supervised session, ask before you publish: it posts to GitHub. Name the PR and the files. In an automatic session, publish without asking in this session's PR, and ask for any other. In unattended mode, do not publish.
