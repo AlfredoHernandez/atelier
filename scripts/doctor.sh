@@ -22,6 +22,8 @@ set -euo pipefail
 . "$(dirname "$0")/checks/projects.sh"
 # shellcheck source=scripts/checks/codegraph.sh
 . "$(dirname "$0")/checks/codegraph.sh"
+# shellcheck source=scripts/checks/optional-tools.sh
+. "$(dirname "$0")/checks/optional-tools.sh"
 # shellcheck source=scripts/checks/notes.sh
 . "$(dirname "$0")/checks/notes.sh"
 # shellcheck source=scripts/checks/roles.sh
@@ -53,6 +55,7 @@ check_installed_agents
 check_hook_configs
 check_hook_runner
 check_codegraph
+check_optional_tools
 check_notes
 
 if [ "$errors" -gt 0 ]; then
