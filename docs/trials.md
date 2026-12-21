@@ -64,7 +64,9 @@ On 2026-12-07 the skill released Atelier 0.3.0, in Claude Code. It read ADR 0007
 
 ### `atelier-record-demo`
 
-`atelier-record-demo` was added on 2026-12-07. Screenshots had been added by hand to about 16 PRs of two apps, one iOS and one Android, often side by side at a width of 300. No video had been made by hand: the user asked for video and GIF anyway. `ffmpeg` is only needed for the GIF, so the skill asks before it installs it. `gh` cannot upload images, so the user drags the files into the PR. Not tried: the skill on a real task, Android, and Cursor.
+`atelier-record-demo` was added on 2026-12-07. Screenshots had been added by hand to about 16 PRs of two apps, one iOS and one Android, often side by side at a width of 300. No video had been made by hand: the user asked for video and GIF anyway. `ffmpeg` is only needed for the GIF, so the skill asks before it installs it. `gh` cannot upload images, so the user drags the files into the PR.
+
+On 2026-12-21 its steps recorded a change of an iOS app before and after, in light and dark, in Claude Code. The four screenshots went into the PR with GitHub's `gh-pr-artifact` 0.5.1, then a public preview, in 7 seconds. In that private repo, the artifact and an image gave a 404 without a GitHub session. The steps to publish were written after this trial. A test ad covered a screenshot twice, and looking at each one found it. Not tried: the new publishing steps, a public repo, a video in an artifact, a new version of one, Android, and Cursor.
 
 ### `atelier-ci-check`
 

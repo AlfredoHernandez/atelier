@@ -7,7 +7,7 @@ description: Records screenshots, a video or a GIF of an app on a simulator or e
 
 Record what a change looks like on a device, so the user can add it to a PR: screenshots, a video, or a GIF made from the video.
 
-This skill changes no code and makes no commits. Never upload or post the files yourself: GitHub takes images and videos only when the user drags them into the PR. If a step fails or you cannot continue, stop, still do the first paragraph of step 6, and explain why.
+This skill changes no code and makes no commits. Never upload or post the files yourself, except as an artifact of the PR, as step 7 says. If a step fails or you cannot continue, stop, still do the first paragraph of step 6, and explain why.
 
 ## 1. Know what to record
 
@@ -74,10 +74,40 @@ GitHub takes images and GIFs up to 10 MB, and videos up to 10 MB, or 100 MB on a
 
 Put the status bar back: `xcrun simctl status_bar <udid> clear`, or on Android `adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command exit`, then the old value of `sysui_demo_allowed`. If it was `null`, use `adb -s <serial> shell settings delete global sysui_demo_allowed`. Set back every other value you changed. Switch the project back to the branch you noted.
 
-Report:
+Report, after step 7 if the PR is already open:
 
 - The project, the commit you built and the device.
 - Each file, with its path and size, and what it shows.
-- Whether a file shows personal data. Leave those files out of the PR table, warn the user, and ask whether to delete them.
+- Whether a file shows personal data. Leave those files out of the artifact and the PR table, warn the user, and ask whether to delete them.
 - Each command that changed the device, and each value you set back.
-- A table to paste in the PR, with one cell per file, such as `| ios-edit-sheet.png | android-edit-sheet.png |`. The user drags each file into the PR's text, where GitHub replaces it with a link. To make an image smaller, they can change that link into `<img width="300" src="<link>">`.
+- The link of the artifact, if step 7 published one. If not, why not, and a table to paste in the PR, with one cell per file, such as `| ios-edit-sheet.png | android-edit-sheet.png |`. The user drags each file into the PR's text, where GitHub replaces it with a link. To make an image smaller, they can change that link into `<img width="300" src="<link>">`.
+
+## 7. Publish the files in the PR
+
+A PR artifact is a document in the PR's **Artifacts** tab, with the images inside. It needs an open PR: `atelier-finish-feature` does this step after it opens one. If there is no open PR, skip it.
+
+Check that `gh extension list` shows `github/gh-pr-artifact`. Do not install the extension without permission: `gh extension install github/gh-pr-artifact` installs software on the computer. In an automatic session, do not ask for it: use the table of step 6 and say so.
+
+In a supervised session, ask before you publish: it posts to GitHub. Name the PR and the files. In an automatic session, publish without asking in this session's PR, and ask for any other. In unattended mode, do not publish.
+
+Look at each file again before you publish it, and never one that shows personal data. Treat an artifact in a public repo as public: `gh repo view --json visibility` says whether the repo is.
+
+Write `report.md` in the folder of the files, with what changed, the device, its OS version and the build. Show the files in tables, with a description of each image for people who cannot see it:
+
+```markdown
+| Before | After |
+| --- | --- |
+| ![What the screen shows before](./ios-map-before-light.png) | ![What the screen shows after](./ios-map-after-light.png) |
+```
+
+Publish from that folder, with one `--attach` for each file that the report shows:
+
+```bash
+(cd <folder> && gh pr-artifact publish <number> -R <owner>/<repo> --name <name> --body-file report.md --attach <file> --attach <file>)
+gh pr-artifact list <number> -R <owner>/<repo>
+gh pr-artifact view <number> <artifact> -R <owner>/<repo>
+```
+
+`list` shows the number of each artifact, and `view` its link and text. In the text, each image must have a `https://github.com/user-attachments/` link instead of its file name. Use the same `--name` each time, such as `before-after`: a new recording then becomes a new version, not a second artifact.
+
+If a command fails, do not try another way to upload: go back to the table of step 6, and say in the report what failed.
