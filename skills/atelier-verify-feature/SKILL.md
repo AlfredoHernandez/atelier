@@ -15,7 +15,7 @@ Follow "Working on a project" in Atelier's `AGENTS.md`.
 
 Make the list of cases:
 
-- From a pull request: read its text with `(cd <path> && gh pr view <number> --json body,headRefOid,mergeCommit)`. Take each use case that shows on screen. Add the cases that the text says nobody checked.
+- From a pull request: read its text with `(cd <path> && gh pr view <number> --json state,body,headRefOid,mergeCommit)`. Take each use case that shows on screen. Add the cases that the text says nobody checked.
 - From the user's words: one case per behavior they named.
 
 For each case, read the code that shows it. Find what the case needs: a demo mode or a real account, the network, a language, a time of day, or a state that only a failure creates. Find what makes the state appear. For example, an offline banner may need a failed fetch, not only a lost network.
@@ -74,7 +74,7 @@ These need no permission:
 
 ## 4. Keep personal data private
 
-A screen with a real account shows the user's name, photo and money. Do not send those screenshots anywhere, and do not attach them to a PR or an issue.
+A screen with a real account shows the user's name, photo and money. Do not send those screenshots anywhere, and do not attach them to a PR or an issue, also not in step 6.
 
 Save every screenshot in `memories/knowledge/<project>/verify-<name>/`, where `<name>` is short, such as `pr12`. Git ignores that folder, but it may be copied to a backup. At the end, ask whether to delete the screenshots with personal data.
 
@@ -82,7 +82,7 @@ Save every screenshot in `memories/knowledge/<project>/verify-<name>/`, where `<
 
 Switch the project back to the branch you noted in step 2.
 
-Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and show it to the user:
+Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and show it to the user. For an open PR, then do step 6. The report has:
 
 - The project, the commit you built, and the device: name, UDID or serial, system version.
 - A table: case, result (pass, fail or not verified), evidence (screenshot file or what you saw).
@@ -93,3 +93,21 @@ Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and 
 - The branch the project is on now.
 
 If a case failed or you found a bug, ask the user whether to fix it. For a doubt, ask whether to look into it, even if it may be on purpose. A fix follows "Changing a project's code" in Atelier's `AGENTS.md`.
+
+## 6. Publish the report in the PR
+
+Only when the cases check an open PR and you built its code. A reviewer then sees the result of each case in the PR's **Artifacts** tab.
+
+Follow step 7 of the `atelier-record-demo` skill: the `PR artifacts` field, the extension, when to ask, unattended mode, the last look at each file, public repos, the commands and what to do if one fails. A request to check a PR is not permission to publish: when you ask, show the text of `pr-report.md`. In an automatic session, do not publish in a PR that this session did not open, unless the user asked for it in the chat. These things differ:
+
+- Never publish `report.md`: it has details of this computer. Write the text to publish in `pr-report.md`, in the same folder.
+- In `pr-report.md`, put the commit you built, the device's model and system version, never a name that the user gave it, and the table of cases, each with its result and its images. For a case not verified, add why. For a bug fix, say whether the run proves it. Add the bugs and doubts that you saw outside the cases.
+- Never leave out a case because it failed or was not verified: the report would look better than the result.
+- Leave out the UDID or serial, paths of this computer, the commands that changed the device, and everything about the user's account.
+- If a case has a screenshot with personal data, publish its result without the image, and say that the image is private. The words must not show the data either.
+- Publish with `--body-file pr-report.md`, `--name verification` and `--commit <full hash of the commit you built>`. A case with no image needs no `--attach`.
+- Publishing again replaces the last report. If this run checks only some of its cases, keep the others from the last `pr-report.md`, each with its commit and device. If that file is gone, say in the first line that this report covers only some cases.
+- Read `state` and `headRefOid` again just before you publish. If the PR is not open any more, do not publish. If `headRefOid` is not the commit you built, say in the first line of `pr-report.md` that the PR's current code was not verified.
+- If it is not published, there is no table to drag: give the path of `report.md` and the reason.
+
+Do not change the PR's text: give the user the link.

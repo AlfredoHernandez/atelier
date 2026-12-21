@@ -54,7 +54,7 @@ At the start of each session, the agent asks whether it is automatic or supervis
 - `atelier-format`: formats only the changed files.
 - `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it itself: in an automatic session, `babysit` merges it once it is ready.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
-- `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code.
+- `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code. When it checks an open PR, it can publish the report in the PR's **Artifacts** tab, with the same extension, permissions and `PR artifacts` field as `atelier-record-demo`.
 - `atelier-compare-platforms`: compares one feature in the iOS and Android apps of one product, row by row: screens, texts and translations, states, rules, data, flags, analytics and accessibility. It lists each difference with the file and line in each app. It changes no code.
 - `atelier-ci-check`: finds why a CI run failed, in GitHub Actions or Xcode Cloud, and proposes a fix. It changes no code and asks before it reruns a workflow. For a failing GitHub Actions check on an open PR, it suggests `babysit`. Ask it how a PR is going, and it lists what the PR still needs without touching it. Ask it to explain a PR, and it says what changed, how it works and which files to read first, from the code.
 - `atelier-handoff`: writes a short note with the goal, the state, the decisions and the next step, so that a new session can continue the work.
