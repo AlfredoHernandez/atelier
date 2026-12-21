@@ -99,7 +99,7 @@ Write `report.md` in the folder of the files, with what changed, the device, its
 ```markdown
 | Before | After |
 | --- | --- |
-| ![What the screen shows before](./ios-map-before-light.png) | ![What the screen shows after](./ios-map-after-light.png) |
+| ![<what the screen shows>](./<before file>) | ![<what the screen shows>](./<after file>) |
 ```
 
 Publish from that folder, with one `--attach` for each file that the report shows:
