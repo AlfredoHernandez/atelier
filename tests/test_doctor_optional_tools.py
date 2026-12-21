@@ -56,17 +56,20 @@ class DoctorOptionalToolsTests(DoctorFixture):
         self.add_command("ffmpeg")
         self.add_command("android")
 
-        self.assertEqual(self.optional_lines(), ["Optional tools: all installed"])
+        self.assertEqual(self.optional_lines(), ["Optional tools: gh, gh-pr-artifact, ffmpeg and android are installed"])
 
     def test_does_not_take_another_extension_for_the_artifact_one(self):
-        self.add_gh("gh pr-artifact\tsomeone/gh-pr-artifact\tv1.0.0")
         self.add_command("ffmpeg")
         self.add_command("android")
 
-        self.assertEqual(
-            self.optional_lines(),
-            ["Optional tools: gh-pr-artifact not installed; needed to publish screenshots in a pull request"],
-        )
+        for repository in ["someone/gh-pr-artifact", "my-github/gh-pr-artifact", "github/gh-pr-artifact-tools"]:
+            with self.subTest(repository):
+                self.add_gh(f"gh pr-artifact\t{repository}\tv1.0.0")
+
+                self.assertEqual(
+                    self.optional_lines(),
+                    ["Optional tools: gh-pr-artifact not installed; needed to publish screenshots in a pull request"],
+                )
 
     def test_asks_to_sign_in_when_gh_is_signed_out(self):
         self.add_gh(exit_code=SIGNED_OUT)
