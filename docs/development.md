@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 5 in progress. Phases 0 to 4 are done: rules, scripts, hooks, the skills of version 1, and Android support. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model. Phase 5 added `atelier-verify-feature`, `atelier-release`, `atelier-record-demo`, `atelier-ci-check`, `atelier-remove-dead-code`, `atelier-compare-platforms` and `atelier-handoff`. See "Phases" in [the plan](plan.md#12-phases), and [Trials](trials.md) for what ran on real tasks and what was not tried.
+Phase 5 in progress. Phases 0 to 4 are done: rules, scripts, hooks, the skills of version 1, and Android support. A plain request for a code change, with no skill names, ran the flow up to the question about the PR in the Claude Code CLI and in the Cursor CLI, with some gaps and not with every model. Phase 5 added these skills: `atelier-verify-feature`, `atelier-release`, `atelier-record-demo`, `atelier-ci-check`, `atelier-remove-dead-code`, `atelier-compare-platforms` and `atelier-handoff`. See "Phases" in [the plan](plan.md#12-phases), and [Trials](trials.md) for what ran on real tasks and what was not tried.
 
 ## Checking
 

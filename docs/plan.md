@@ -162,7 +162,7 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |
 | `atelier-firebase` | Remote config and Crashlytics. Not built |
 
-All the others exist. Atelier has 14 skills, so building both of the last two would pass the target below.
+The other skills in both tables are built. Atelier has 14 skills, and the target below is fewer than 15, so building either of the last two would break it.
 
 To clean up branches or review PRs, use your rules and the `babysit` role first. Do not create a skill yet.
 
@@ -185,7 +185,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 - Hooks are installed only in Atelier's local configuration. They do not change your user settings.
 - The `AGENTS.md` hook only checks that the file was read. It does not check that the agent follows the rules.
 - A hook filters common mistakes. It is not a complete security barrier.
-- Claude Code and Cursor have different hook formats. A single logic, with a small adapter for each. Cursor's current format has to be verified before writing it.
+- Claude Code and Cursor have different hook formats. A single logic, with a small adapter for each. Cursor's format is in `config/hooks/cursor-hooks.template.json`.
 - **Language:** Python only for hooks, without external libraries. Bash for scripts. No Node. The agent can read JSON, and tests are easy to write in Python.
 
 ## 9. Memory
