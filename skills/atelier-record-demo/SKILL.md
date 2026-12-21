@@ -21,7 +21,7 @@ Use a demo mode or test data when the app has one. A real account shows the user
 
 Get the code, pick the device and install the app as step 2 of the `atelier-verify-feature` skill says, with its rules about the branch, the installed version and the user's data. Note the branch to switch back to at the end. For a PR that is not open yet, build the task branch you are on, as it is.
 
-Save every file in `memories/knowledge/<project>/demo-<name>/`, where `<name>` is short, such as `pr12`. Git ignores that folder, but it may be copied to a backup. Name each file by platform and screen, such as `ios-edit-sheet.png`.
+Save every file in `memories/knowledge/<project>/demo-<name>/`, where `<name>` is short, such as `pr12`. Git ignores that folder, but it may be copied to a backup. Name each file by platform and screen, such as `ios-edit-sheet.png`, and add what tells two shots of one screen apart, such as `ios-edit-sheet-before-dark.png`.
 
 ## 3. Prepare the screen
 
@@ -84,15 +84,17 @@ Report, after step 7 if the PR is already open:
 
 ## 7. Publish the files in the PR
 
-A PR artifact is a document in the PR's **Artifacts** tab, with the images inside. It needs an open PR: `atelier-finish-feature` does this step after it opens one. If there is no open PR, skip it.
+A PR artifact is a document in the PR's **Artifacts** tab, with the images inside. It needs an open PR: if there is none, skip this step. If `atelier-finish-feature` called this skill, stop after step 6: it does this step itself, after its push.
 
-Check that `gh extension list` shows `github/gh-pr-artifact`. Do not install the extension without permission: `gh extension install github/gh-pr-artifact` installs software on the computer. In an automatic session, do not ask for it: use the table of step 6 and say so.
+Check that `gh extension list` shows `github/gh-pr-artifact`. Do not install the extension without permission: `gh extension install github/gh-pr-artifact` installs software on the computer. In a supervised session, ask once. If the user says no, or in an automatic session, use the table of step 6 and say so.
 
 In a supervised session, ask before you publish: it posts to GitHub. Name the PR and the files. In an automatic session, publish without asking in this session's PR, and ask for any other. In unattended mode, do not publish.
 
-Look at each file again before you publish it, and never one that shows personal data. Treat an artifact in a public repo as public: `gh repo view --json visibility` says whether the repo is.
+Look at each file again before you publish it, and never one that shows personal data: an upload cannot be undone. For a video or a GIF, look at frames of the whole recording. If you cannot see them, do not publish it, and list its path in the report.
 
-Write `report.md` in the folder of the files, with what changed, the device, its OS version and the build. Show the files in tables, with a description of each image for people who cannot see it:
+Treat an artifact in a public repo as public. Check it with `gh repo view <owner>/<repo> --json visibility`. If it is public, say so in the question to the user, and in an automatic session publish only files recorded with a demo mode or test data.
+
+Write `report.md` in the folder of the files, with what changed, the device, its OS version and the build. Show the images in tables, with a description of each one for people who cannot see it. Put each video alone in its own paragraph, or it shows as a link:
 
 ```markdown
 | Before | After |
@@ -104,10 +106,10 @@ Publish from that folder, with one `--attach` for each file that the report show
 
 ```bash
 (cd <folder> && gh pr-artifact publish <number> -R <owner>/<repo> --name <name> --body-file report.md --attach <file> --attach <file>)
-gh pr-artifact list <number> -R <owner>/<repo>
+gh pr-artifact list <number> -R <owner>/<repo> --commit all
 gh pr-artifact view <number> <artifact> -R <owner>/<repo>
 ```
 
 `list` shows the number of each artifact, and `view` its link and text. In the text, each image must have a `https://github.com/user-attachments/` link instead of its file name. Use the same `--name` each time, such as `before-after`: a new recording then becomes a new version, not a second artifact.
 
-If a command fails, do not try another way to upload: go back to the table of step 6, and say in the report what failed.
+If a command fails, or an image still has its file name, do not try another way to upload: go back to the table of step 6, and say in the report what failed. `publish` can fail and still save an artifact with some of the files. If `list` shows one, give its link and say which files it lacks. Do not delete it without permission.

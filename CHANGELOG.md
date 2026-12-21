@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- The screens before and after a change now go into the PR by themselves, in its **Artifacts** tab, if you have GitHub's `gh-pr-artifact` extension. An automatic session publishes them without asking, a supervised one asks first, and unattended mode does not publish them. Without the extension, you drag the files as before. To see the tab, turn on **Pull Request Artifacts** in GitHub's **Feature preview**.
+- The agent can now publish the screens before and after a change in the PR's **Artifacts** tab, if you have GitHub's `gh-pr-artifact` extension. An automatic session publishes them without asking, a supervised one asks first, and unattended mode does not publish them. When they are not published, you drag the files as before. To see the tab, turn on **Pull Request Artifacts** in GitHub's **Feature preview**.
 
 ## 0.11.0 - 2026-12-19
 
