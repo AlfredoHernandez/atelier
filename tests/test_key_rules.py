@@ -205,6 +205,7 @@ KEY_PHRASES = {
         "Never upload or post the files yourself, except as an artifact of the PR",
         "never one that shows personal data",
         "If it is there with any value but `yes`, do not publish and do not ask",
+        "A request to record a demo, or to add one to the PR, does not",
         "In a supervised session, ask before you publish",
         "publish without asking in this session's PR, and ask for any other",
         "In unattended mode, do not publish",
