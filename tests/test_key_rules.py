@@ -123,6 +123,12 @@ KEY_PHRASES = {
         "In unattended mode, ADR 0011 says when to merge the default branch into the task branch",
         "Do not list who did each role, except as",
         "the full suite of fast tests at least once on the final branch",
+        "propose to check it now with `atelier-verify-feature`, before `babysit` can merge the PR",
+        "In a supervised session, ask whether to do it",
+        "In an automatic session, decide yourself whether to do it",
+        "In unattended mode, do not do it",
+        "tell each `babysit` run not to merge while a case fails",
+        "or a PR with a case that fails on a device",
     ],
     "agents/pr-description.md": [
         "## How to review",

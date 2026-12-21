@@ -110,4 +110,4 @@ Follow step 7 of the `atelier-record-demo` skill: the `PR artifacts` field, the 
 - Read `state` and `headRefOid` again just before you publish. If the PR is not open any more, do not publish. If `headRefOid` is not the commit you built, say in the first line of `pr-report.md` that the PR's current code was not verified.
 - If it is not published, there is no table to drag: give the path of `report.md` and the reason.
 
-Do not change the PR's text: give the user the link.
+Do not change the PR's text, unless `atelier-finish-feature` called this skill: give the user the link.

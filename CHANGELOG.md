@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- When a PR changes what an app does and nobody tried it in the running app, `atelier-finish-feature` now proposes to check it on a simulator or emulator with `atelier-verify-feature`, before `babysit` can merge the PR. A supervised session asks you, an automatic one decides alone and says why, and unattended mode does not do it.
+
 ## 0.12.0 - 2026-12-21
 
 - The agent can now publish the screens before and after a change in the PR's **Artifacts** tab, if you have GitHub's `gh-pr-artifact` extension. An automatic session publishes them without asking, a supervised one asks first, and unattended mode does not publish them. Screens with personal data are never published, and in a public repo an automatic session publishes only screens recorded with a demo mode or test data. When they are not published, you drag the files as before. To turn it off for a project, add `- PR artifacts: no` to `## Project commands` in its `AGENTS.md`. To see the tab, turn on **Pull Request Artifacts** in GitHub's **Feature preview**.

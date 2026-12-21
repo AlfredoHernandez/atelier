@@ -52,7 +52,7 @@ At the start of each session, the agent asks whether it is automatic or supervis
 - `atelier-build`: builds a project and fixes compile errors.
 - `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
 - `atelier-format`: formats only the changed files.
-- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. It never merges it itself: in an automatic session, `babysit` merges it once it is ready.
+- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. If nobody tried the change in the running app, it proposes to check it with `atelier-verify-feature`. It never merges the PR itself: in an automatic session, `babysit` merges it once it is ready.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code. When it checks an open PR, it can publish the report in the PR's **Artifacts** tab, with the same extension, permissions and `PR artifacts` field as `atelier-record-demo`.
 - `atelier-compare-platforms`: compares one feature in the iOS and Android apps of one product, row by row: screens, texts and translations, states, rules, data, flags, analytics and accessibility. It lists each difference with the file and line in each app. It changes no code.
