@@ -50,7 +50,16 @@ A second change in the same session, after the PR was open, stayed on the same b
 
 Phase 5 counts `atelier-verify-feature` as used on a real task.
 
-On 2026-12-21 the skill got a step to publish its report in an open PR, written after `atelier-record-demo` published screenshots in three PRs. Not tried: this step.
+On 2026-12-21 the skill got a step to publish its report in an open PR, written after `atelier-record-demo` published screenshots in three PRs.
+
+The step ran the same day in an open PR of an Android app that another session had opened, in a private repo, in Claude Code, after the user asked in the chat to try the report there. The PR fixed coins lost when the screen closes during an ad:
+
+- The report was published at the first try, in 6 seconds, with its 4 images and on the commit that was built. 3 cases passed and 2 were not verified, each with its reason.
+- The build of the default branch gave the same results in the cases that leave the app. So the run did not reproduce the bug, and the report says that it does not prove the fix.
+- The debug build keeps its coins in memory and starts at 1000 each time. For a moment that looked like the bug. Reading the code explained it.
+- The PR said that nobody had tried the change on a device, but the flow had not proposed it. `atelier-finish-feature` now does.
+
+Not tried: that proposal, a supervised session, a case with personal data, a second run that replaces the report, iOS and Cursor.
 
 ### `atelier-release`
 
