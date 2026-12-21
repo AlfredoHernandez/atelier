@@ -27,6 +27,8 @@ class WorkspaceTestCase(unittest.TestCase):
             GIT_AUTHOR_EMAIL="test@example.invalid",
             GIT_COMMITTER_NAME="Test",
             GIT_COMMITTER_EMAIL="test@example.invalid",
+            # gh sends telemetry from a process that outlives it and writes in HOME while the test deletes it.
+            GH_TELEMETRY="false",
         )
 
     def install(self, *relative_paths):
