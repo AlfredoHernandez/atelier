@@ -5,6 +5,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - The agent can now publish the screens before and after a change in the PR's **Artifacts** tab, if you have GitHub's `gh-pr-artifact` extension. An automatic session publishes them without asking, a supervised one asks first, and unattended mode does not publish them. When they are not published, you drag the files as before. To see the tab, turn on **Pull Request Artifacts** in GitHub's **Feature preview**.
+- `atelier doctor` lists the optional tools that are missing and what each one is for: `gh`, its `gh-pr-artifact` extension, `ffmpeg` and Google's `android` CLI. It also says when `gh` is not signed in. A missing one is not an error.
 
 ## 0.11.0 - 2026-12-19
 

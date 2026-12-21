@@ -58,7 +58,7 @@ To run Atelier from any folder, install the `atelier` command. It is optional:
 | `atelier open [<tool>]` | Opens a session with that tool | `./scripts/open.sh [<tool>]` |
 | `atelier add-project <remote> [--name <name>]` | Clones a project and adds it to the registry | `./scripts/add-project.sh` |
 | `atelier update [<options>]` | Updates Atelier. See [Updating](updating.md) | `./update.sh` |
-| `atelier doctor` | Checks the workspace | `./scripts/doctor.sh` |
+| `atelier doctor` | Checks the workspace, and lists the optional tools that are missing | `./scripts/doctor.sh` |
 | `atelier setup [<options>]` | Runs the setup again, or changes one setting | `./setup.sh` |
 | `atelier friction [<options>]` | Shows what stopped the agent | `./scripts/friction-report.py` |
 | `atelier help` | Lists the commands | |
