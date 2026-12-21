@@ -86,26 +86,33 @@ atelier/
   .claude/agents  ->   ../agents
   .cursor/agents  ->   ../agents
   rules/               platform rules: swift, kotlin, and architecture for both
+  .claude/rules/       one symlink per platform rule (ADR 0002)
+  .cursor/rules/       the same, as .mdc
   hooks/
   config/
-    workspace.template.json
+    roles.json         the roles (ADR 0004)
     repositories.template.json
+    hooks/             hook settings for each tool
+    swift/             shared Swift format settings (ADR 0006)
     *.local.json       ignored by git
-  templates/           AGENTS.md for a project (ios, android)
   scripts/doctor.sh    checks that everything is fine
   scripts/add-project.sh   clones a project and registers it
   scripts/atelier.sh   the `atelier` command and its subcommands (ADR 0012)
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
   scripts/swift-hook.sh    installs the Swift format hook in a project (ADR 0006)
   scripts/update.sh    the logic of ./update.sh
+  scripts/run-tests.py runs the tests in parallel
   memories/knowledge/  ignored by git
   repositories/        your projects, ignored by git
   tests/               tests for hooks and scripts
+  evals/               agent behavior evals (real sessions, graded)
   docs/                guides and this plan, linked from the README
   docs/adr/            decisions (ADR: short note with a decision and its reason)
 ```
 
-Each tool reads platform rules in its own format. Phase 1 has to decide how to connect `rules/` to both, without keeping two editable copies.
+Each tool reads platform rules in its own format. [ADR 0002](adr/0002-sharing-rules.md) keeps one editable copy in `rules/` and links it to both tools.
+
+A project's `AGENTS.md` has no template file: the format is below. `add-project.sh` and `doctor.sh` warn when it is missing.
 
 ### Each project's `AGENTS.md`
 
@@ -152,8 +159,10 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report |
 | `atelier-compare-platforms` | Compares one feature in the iOS and Android apps of one product and lists where they differ. It changes no code |
-| `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional |
-| `atelier-firebase` | Remote config and Crashlytics |
+| `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |
+| `atelier-firebase` | Remote config and Crashlytics. Not built |
+
+All the others exist. Atelier has 14 skills, so building both of the last two would pass the target below.
 
 To clean up branches or review PRs, use your rules and the `babysit` role first. Do not create a skill yet.
 
@@ -221,7 +230,8 @@ Phases 1 to 5 do not require migrating all your projects. Each one comes in when
 
 ### How to test Atelier
 
-- Unit tests for hooks and scripts. The test first, then the code.
+- Unit tests for hooks and scripts. The test first, then the code. `scripts/run-tests.py` runs them in parallel.
+- Agent behavior evals, which start real sessions and grade what they did. See [the evals](../evals/README.md).
 - A script that checks that each `SKILL.md` has `name` and `description`, and that its links exist.
 - `setup.sh` and `add-project.sh` are tested in a temporary folder.
 - Both scripts warn and do not overwrite files or folders that already exist.
