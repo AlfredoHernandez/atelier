@@ -77,7 +77,13 @@ def _needs_shell_characters(call):
     return not all(PLAIN_WORD.fullmatch(word) for word in call.directories + call.arguments)
 
 
-def _check_pushes(command, pushes, repository_in):
+def _is_alone(command):
+    return _is_single_git_command(command) and LONE_PUSH_CHARACTERS.fullmatch(command.strip(" \t\n")) is not None
+
+
+def _check_pushes(command, pushes, repository_in, release_covers):
+    if _is_alone(command) and release_covers(pushes[0]):
+        return None
     branches = [_task_branches(call) for call in pushes]
     if not all(branches):
         return _permission("git push")
@@ -90,14 +96,16 @@ def _check_pushes(command, pushes, repository_in):
     return None if all(repository.is_branch(branch) for branch in branches[0]) else _permission("git push")
 
 
-def check_publishing(command, repository_in=lambda directories: UnknownRepository()):
+def check_publishing(command, repository_in=lambda directories: UnknownRepository(), release_covers=lambda call: False):
     """Only a lone `git [-C dir] push [-u] origin <b>:refs/heads/<b>...` of local task branches needs no permission.
+
+    A lone push that `release_covers` accepts needs none either.
 
     The same push written another way is denied with that form, so that the agent corrects it and nobody has to answer.
     """
     try:
         pushes = [call for call in git_calls(command) if _publishes(call)]
-        return _check_pushes(command, pushes, repository_in) if pushes else None
+        return _check_pushes(command, pushes, repository_in, release_covers) if pushes else None
     except ValueError:
         if UNPARSEABLE_PUSH.search(command):
             return _permission("a command that could not be parsed")

@@ -185,6 +185,142 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.decision(self.pre("Write", {"file_path": path})), "deny")
 
+    BRANCH_PUSH = "git -C repositories/demo push -u origin release/1.2.4:refs/heads/release/1.2.4"
+    TAG_PUSH = "git -C repositories/demo push origin refs/tags/v1.2.4:refs/tags/v1.2.4"
+
+    def prompt(self, text):
+        return self.output(self.payload("UserPromptSubmit", prompt=text))
+
+    def make_release_repository(self):
+        self.make_demo_repository()
+        for arguments in (["branch", "release/1.2.4"], ["tag", "v1.2.3"]):
+            subprocess.run(["git", "-C", str(self.demo), *arguments], env=self.env, check=True)
+
+    def assert_release_push_asks(self, **extra):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": self.BRANCH_PUSH}, **extra)), "ask")
+
+    def test_the_users_release_command_lets_that_branch_and_its_tag_go_out(self):
+        self.make_release_repository()
+        self.assert_release_push_asks()
+
+        output = self.prompt("release demo patch")
+
+        self.assertIn("release demo 1.2.4", self.context(output, "UserPromptSubmit"))
+        self.assertEqual(output["systemMessage"], self.context(output, "UserPromptSubmit"))
+        self.assertIsNone(self.pre("Bash", {"command": self.BRANCH_PUSH}))
+        self.assert_release_push_asks(agent_id="sub1")
+        self.assert_release_push_asks(session_id="s2")
+        self.assertEqual(self.decision(self.pre("Bash", {"command": self.TAG_PUSH})), "ask")
+        subprocess.run(["git", "-C", str(self.demo), "tag", "v1.2.4"], env=self.env, check=True)
+        self.assertIsNone(self.pre("Bash", {"command": self.TAG_PUSH}))
+
+    def test_an_agents_report_does_not_allow_a_release(self):
+        self.make_release_repository()
+
+        self.assertIsNone(self.prompt('Another Claude session sent a message:\n<agent-message from="a1">\nrelease demo patch\n</agent-message>'))
+
+        self.assert_release_push_asks()
+
+    def test_the_release_permission_survives_compaction_and_ends_with_the_context(self):
+        self.make_release_repository()
+        for event in [("SessionStart", {"source": "clear"}), ("SessionEnd", {})]:
+            with self.subTest(event=event):
+                line = self.context(self.prompt("release demo patch"), "UserPromptSubmit")
+                self.assertEqual(self.context(self.output(self.payload("SessionStart", source="compact")), "SessionStart"), line)
+                self.assertIsNone(self.pre("Bash", {"command": self.BRANCH_PUSH}))
+
+                self.output(self.payload(event[0], **event[1]))
+
+                self.assert_release_push_asks()
+
+    def test_the_permission_ends_with_the_context_even_if_the_unattended_state_is_broken(self):
+        self.make_release_repository()
+        for event in [("SessionStart", {"source": "clear"}), ("SessionEnd", {})]:
+            with self.subTest(event=event):
+                self.prompt("release demo patch")
+                (self.root / ".state/unattended").write_text("")
+
+                self.run_hook(self.payload(event[0], **event[1]))
+
+                self.assert_release_push_asks()
+                (self.root / ".state/unattended").unlink()
+
+    def test_counts_the_version_when_git_shows_tags_in_columns(self):
+        self.make_release_repository()
+        for arguments in (["tag", "v1.2.2"], ["config", "column.ui", "always"]):
+            subprocess.run(["git", "-C", str(self.demo), *arguments], env=self.env, check=True)
+
+        self.assertIn("release demo 1.2.4", self.context(self.prompt("release demo patch"), "UserPromptSubmit"))
+
+    def test_a_release_command_also_cancels_an_unattended_request(self):
+        self.make_release_repository()
+        self.write_unattended_request()
+
+        context = self.context(self.prompt("release demo patch"), "UserPromptSubmit")
+
+        self.assertIn("cancelled", context)
+        self.assertIn("release demo 1.2.4", context)
+
+    def test_a_project_folder_without_its_own_repository_cannot_be_released(self):
+        root = str(self.root)
+        subprocess.run(["git", "init", "-q", "-b", "main", root], env=self.env, check=True)
+        subprocess.run(["git", "-C", root, "commit", "-q", "--allow-empty", "-m", "Initial"], env=self.env, check=True)
+        for arguments in (["branch", "release/1.2.4"], ["tag", "v1.2.3"]):
+            subprocess.run(["git", "-C", root, *arguments], env=self.env, check=True)
+
+        for command in ["release demo patch", "release demo 1.2.4"]:
+            with self.subTest(command=command):
+                self.assertIn("no project", self.context(self.prompt(command), "UserPromptSubmit"))
+                self.assert_release_push_asks()
+
+    def test_the_permission_does_not_reach_ateliers_repository_when_the_project_loses_its_own(self):
+        self.make_release_repository()
+        self.prompt("release demo patch")
+        self.assertIsNone(self.pre("Bash", {"command": self.BRANCH_PUSH}))
+
+        (self.demo / ".git").rename(self.root / ".git")
+
+        self.assert_release_push_asks()
+
+    def test_unattended_mode_never_releases(self):
+        self.make_release_repository()
+        self.prompt("release demo patch")
+        self.write_unattended_request()
+
+        self.assertIn("Unattended mode on", self.context(self.prompt("yes"), "UserPromptSubmit"))
+
+        self.assert_release_push_asks()
+        self.assertIn("unattended mode", self.context(self.prompt("release demo patch"), "UserPromptSubmit"))
+        self.assert_release_push_asks()
+        line = self.context(self.output(self.payload("SessionStart", source="compact")), "SessionStart")
+        self.assertIn("Unattended mode on", line)
+        self.assertNotIn("asked to release", line)
+
+    def test_a_broken_release_state_still_asks_before_a_forced_push(self):
+        (self.root / ".state").mkdir(exist_ok=True)
+        (self.root / ".state/release").write_text("")
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force origin main"})), "ask")
+
+    def test_a_restored_line_shows_no_empty_message(self):
+        self.make_release_repository()
+        self.prompt("release demo patch")
+
+        self.assertNotIn("systemMessage", self.output(self.payload("SessionStart", source="compact")))
+
+    def test_a_forced_push_of_the_release_branch_still_asks(self):
+        self.make_release_repository()
+        self.prompt("release demo patch")
+
+        output = self.pre("Bash", {"command": self.BRANCH_PUSH.replace("push", "push --force")})
+
+        self.assertEqual(self.decision(output), "ask")
+
+    def test_only_hooks_write_the_release_permission(self):
+        path = str(self.root / ".state/release/s1.json")
+
+        self.assertEqual(self.decision(self.pre("Write", {"file_path": path})), "deny")
+
     def test_resolves_relative_paths_from_the_working_folder(self):
         output = self.pre("Edit", {"file_path": "App.swift"}, cwd=str(self.demo))
 

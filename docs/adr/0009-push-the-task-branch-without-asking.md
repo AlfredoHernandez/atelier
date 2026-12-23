@@ -18,7 +18,7 @@ A push of the task branch and the creation of its PR need no permission.
 - It never answers `deny` when the agent has no better form to try, so that it does not retry in a loop: a push in full whose path needs quotes, or whose branch does not exist locally, still asks.
 - `gh pr create` and `gh pr new` no longer ask.
 - `atelier-finish-feature` pushes with `git -C <path> push -u origin <branch>:refs/heads/<branch>` and opens the PR without asking, once the tests pass and the review is done. It still asks if a test failed and the user chose to go on, if the tests ran with changes that are not in the PR, if the user or their rules ask to see the PR first, and before it changes the text of an open PR.
-- `atelier-release` still asks: a push of a release branch may publish the app, and the hook asks for it.
+- `atelier-release` still asks: a push of a release branch may publish the app, and the hook asks for it. Changed on 2026-12-23: [ADR 0013](0013-release-on-request.md) says when neither asks.
 
 ## Discarded
 
