@@ -93,7 +93,7 @@ No role pushes without the user's permission. For `babysit`, the user's request 
 - A user changes or adds rules in `config/rules.local.md`, which git ignores. `CLAUDE.md` imports it, besides `AGENTS.md`, because asking Claude Code to read it was not enough. This changes "`CLAUDE.md` only imports `AGENTS.md`" from ADR 0002. The roles file does not do this: it only chooses who does a job. A file with fixed options was discarded, because it could only change what Atelier had foreseen.
 - When rules disagree, the first one wins: the chat, the `AGENTS.md` of the project in `repositories/`, `config/rules.local.md`, the user's global rules, Atelier's defaults. A project's file can add a permission rule, such as asking before a commit, but never removes one. The rest of Atelier's `AGENTS.md` is not a default. No rules file changes the hooks. The agent is asked to follow this order; nothing enforces it.
 - Rules about PR labels and branch cleanup, simulators, and releases go in the `atelier-finish-feature`, `atelier-device` and `atelier-release` skills. All three exist.
-- Personal preferences (for example reply language or tool choices) stay in the user's own global rules. They are not copied.
+- Personal preferences (for example tool choices) stay in the user's own global rules. They are not copied. Since 2026-12-23, the reply language is not one of them: by default, the agent answers in the chat in the language of the user's last message.
 - A user may already have some of the shared rules in their global rules. Then that rule is written twice.
 
 ## What the docs say
