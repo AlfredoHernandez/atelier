@@ -4,7 +4,10 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+## 0.12.1 - 2026-12-23
+
 - When a PR changes what an app does and nobody tried it in the running app, `atelier-finish-feature` now proposes to check it on a simulator or emulator with `atelier-verify-feature`, before `babysit` can merge the PR. A supervised session asks you, an automatic one decides alone and says why, and unattended mode does not do it.
+- After that check, the PR says the result of each case. In an automatic session, `babysit` does not merge the PR while a case fails. If nobody tried the change in the running app, the PR says so.
 - The agent answers in the language of your last message in the chat. What it writes in a project, such as code, commits and PRs, does not change.
 - When code needs a comment to explain a reason, the agent writes it once, not in every file.
 
