@@ -60,6 +60,8 @@ KEY_PHRASES = {
         "Do not list in your report who did the job of each role, unless the user asks",
         "Run no tests for a change whose files all match `Skip tests for`",
         "When the agent that a role resolves to did not do the job, always say who did it instead",
+        "In the chat, answer in the language of the user's last message",
+        "Give a reason once, not in every file",
     ],
     "skills/atelier-ci-check/SKILL.md": [
         "changes no code, makes no commits and pushes nothing",
