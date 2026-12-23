@@ -3,9 +3,10 @@ from datetime import datetime
 from .admin_merge import check_admin_merge
 from .agents_gate import AgentsGate
 from .attribution import check_attribution
-from .decision import strictest
+from .decision import joined, strictest
 from .git_safety import check_git_safety
 from .publishing import check_publishing
+from .release import ReleasePermission
 from .repository import git_repository_in
 from .unattended import UnattendedMode
 
@@ -14,24 +15,43 @@ def _local_now():
     return datetime.now().astimezone()
 
 
+def _check_command(event, release):
+    def release_covers(call):
+        return release.covers(event.session, event.agent, event.cwd, call)
+
+    return strictest(
+        [
+            check_git_safety(event.command),
+            check_publishing(event.command, git_repository_in(event.cwd), release_covers),
+            check_attribution(event.command, event.cwd),
+            check_admin_merge(event.command),
+        ]
+    )
+
+
 def evaluate(event, root):
+    release = ReleasePermission(root, _local_now)
     if event.kind == "shell":
-        checks = [check_git_safety(event.command), check_publishing(event.command, git_repository_in(event.cwd))]
-        return strictest(checks + [check_attribution(event.command, event.cwd), check_admin_merge(event.command)])
+        return _check_command(event, release)
     gate, unattended = AgentsGate(root), UnattendedMode(root, _local_now)
     if event.kind == "edit":
-        return strictest([unattended.check_edit(event.path, event.tool), gate.check_edit(event.path, event.session, event.agent)])
+        states = [state.check_edit(event.path, event.tool) for state in (unattended, release)]
+        return strictest(states + [gate.check_edit(event.path, event.session, event.agent)])
     if event.kind == "read":
         gate.record_read(event.path, event.session, event.agent)
     elif event.kind == "written":
         return unattended.record_request(event.path, event.session, event.agent)
     elif event.kind == "prompt":
-        return unattended.answer(event.session, event.text)
+        answered = unattended.answer(event.session, event.text)
+        is_unattended = unattended.restore(event.session) is not None
+        return joined([answered, release.request(event.session, event.agent, event.text, is_unattended)])
     elif event.kind == "reset":
         gate.reset(event.session)
         if event.source == "compact":
-            return unattended.restore(event.session)
+            return unattended.restore(event.session) or release.restore(event.session)
+        release.end(event.session)
         unattended.end(event.session)
     elif event.kind == "end":
+        release.end(event.session)
         unattended.end(event.session)
     return None

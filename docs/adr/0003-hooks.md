@@ -20,6 +20,9 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
 | Unattended mode state: writing in `.state/unattended/` other than `pending.json`, as ADR 0011 says | `deny` |
+| Release permission: writing in `.state/release/`, as [ADR 0013](0013-release-on-request.md) says | `deny` |
+
+Since 2026-12-23, the publishing hook does not ask for the branch and the tag of a release that the user asked for with the command of ADR 0013.
 
 ADR 0011 also adds hooks that answer nothing to allow or deny: after the write of `pending.json`, on the user's message and at the end of the session. Only Claude Code has them.
 

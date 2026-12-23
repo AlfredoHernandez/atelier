@@ -22,3 +22,10 @@ def deny(reason):
 def strictest(decisions):
     found = [decision for decision in decisions if decision]
     return next((d for d in found if d.action == "deny"), found[0] if found else None)
+
+
+def joined(notices):
+    found = [notice for notice in notices if notice]
+    if not found:
+        return None
+    return Notice(*("\n".join(texts) for texts in zip(*found)))

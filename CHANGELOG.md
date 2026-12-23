@@ -4,6 +4,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- In an automatic session, your request for a release now covers all of it: the version, the push, the PR, the merge once CI passes, the tag and the GitHub release. For an app in a store, the agent stops at the PR until you say that the store published the version. It also stops when a test or a check fails, or when another release is in progress. A supervised session asks as before.
+- In Claude Code, send only `release <project> patch` as your message (or `minor`, `major` or a version such as `1.2.3`), and the hook does not ask before the push of that release branch and its tag, for 4 hours. Asked in other words, the hook still asks for both.
+
 ## 0.12.1 - 2026-12-23
 
 - When a PR changes what an app does and nobody tried it in the running app, `atelier-finish-feature` now proposes to check it on a simulator or emulator with `atelier-verify-feature`, before `babysit` can merge the PR. A supervised session asks you, an automatic one decides alone and says why, and unattended mode does not do it.
