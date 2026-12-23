@@ -45,7 +45,7 @@ Unattended mode (ADR 0011) is stricter: where a rule would ask, it blocks the fe
 - Never force push. So commits that are already on the remote are never rewritten.
 - Merge only when the user asks, except that the `babysit` runs of an automatic session may merge its PR. They never merge a release PR, and never with `--admin`. In unattended mode, they never merge (ADR 0011).
 - Ask before installing software.
-- Ask before a release, a tag or a push to the default branch: `atelier-release` keeps asking.
+- Ask before a release, a tag or a push to the default branch. Changed on 2026-12-23: in an automatic session, the user's request for a release is that permission, also to merge its PR, as [ADR 0013](0013-release-on-request.md) says.
 - No real user data or secrets in commits or PRs, such as a real account in a demo's screenshots.
 - Do not delete or overwrite changes that this task did not make, nor data on a device, such as a test run that uninstalls the app, an erase or a wipe. In an automatic session, the agent does not answer a skill's question about these: it skips that step and lists it in the report. Added on 2026-12-14, with the rule above that the agent answers the other questions.
 - The mode never changes the tool's own permission settings or mode.
