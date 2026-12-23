@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from .decision import Notice, deny
 from .digest import digest
+from .paths import case_folder, is_inside
 
 FOLDER = os.path.join(".state", "unattended")
 REQUEST = "pending.json"
@@ -82,21 +83,17 @@ def _device_note(request):
     return " Slow tests may uninstall the app and its data on {}.".format(request["device"])
 
 
-def _ignores_case(path):
-    return os.path.exists(path.upper()) and os.path.exists(path.lower())
-
-
 class UnattendedMode:
     def __init__(self, root, now):
         self._root = os.path.realpath(root)
         self._folder = os.path.join(self._root, FOLDER)
         self._request_file = os.path.join(self._folder, REQUEST)
         self._now = now
-        self._fold = str.lower if _ignores_case(self._root) else str
+        self._fold = case_folder(self._root)
 
     def check_edit(self, path, tool):
         target = os.path.realpath(path)
-        if tool == "Delete" or not self._inside_folder(target) or self._same_path(target, self._request_file):
+        if tool == "Delete" or not is_inside(target, self._folder, self._fold) or self._same_path(target, self._request_file):
             return None
         return deny("Atelier: only the hooks write in {}. Write a request to {} instead.".format(FOLDER, os.path.join(FOLDER, REQUEST)))
 
@@ -155,10 +152,6 @@ class UnattendedMode:
 
     def _same_path(self, path, other):
         return self._fold(path) == self._fold(other)
-
-    def _inside_folder(self, target):
-        folder = self._fold(self._folder)
-        return os.path.commonpath([self._fold(target), folder]) == folder
 
     def _parse(self, content):
         try:
