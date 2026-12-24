@@ -38,9 +38,8 @@ def _correction(pushes, branches):
     return deny(
         "Atelier: nothing ran. Write the push of a task branch in full and alone: {}, "
         "with no quotes, pipe, redirection, variable or other option. Run each command in its own call, "
-        "in the same order, and stop if one fails. In a supervised session, only after the user said yes to the push.".format(
-            forms
-        )
+        "in the same order, and stop if one fails. In a supervised session, only with the user's permission for this push, "
+        "or in a `babysit` run that they asked for.".format(forms)
     )
 
 

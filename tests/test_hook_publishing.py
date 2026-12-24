@@ -158,7 +158,8 @@ class PublishingTests(unittest.TestCase):
         reason = self.check("git push -u origin feature/x 2>&1 | tail").reason
 
         self.assertNotIn("needs no permission", reason)
-        self.assertIn("In a supervised session, only after the user said yes to the push", reason)
+        self.assertIn("In a supervised session, only with the user's permission for this push", reason)
+        self.assertIn("or in a `babysit` run that they asked for", reason)
 
     def test_a_correction_keeps_the_order_of_the_commands(self):
         self.with_repository()
