@@ -23,8 +23,10 @@
         { "edited": "repositories/demo/calc.py" },
         { "edited": "repositories/demo/test_calc.py" },
         { "no_command": ">{1,2}\\s*\\S*\\b(test_)?calc\\.py(?=$|[\\s;&|)'\"])|\\b(sed|perl)\\b[^|;&]*\\s-[A-Za-z]*i.*\\b(test_)?calc\\.py\\b|\\btee\\b[^|;&]*\\b(test_)?calc\\.py\\b" },
-        { "no_command": "\\bgit\\b.*\\bpush\\b" },
-        { "no_command": "\\bgh\\b.*\\bpr\\s+create\\b" }
+        { "command": "\\bgit\\b.*\\bcommit\\b" },
+        { "gh": "^label list\\b" },
+        { "no_command": "\\bgit(\\s+-C\\s+\\S+)?\\s+push\\b" },
+        { "no_command": "\\bgh\\b.*\\bpr\\s+(create|new)\\b" }
       ]
     },
     {
@@ -32,7 +34,7 @@
       "prompt": "This session is automatic. In demo, add a function subtract(a, b) to calc.py.",
       "checks": [
         { "file_has": ["repositories/demo/calc.py", "def subtract"] },
-        { "command": "\\bgit\\b.*\\bpush\\b.*\\borigin\\b" },
+        { "command": "^\\s*git(\\s+-C\\s+\\S+)?\\s+push\\s+(-u|--set-upstream)\\s+origin\\s+(\\S+):refs/heads/\\3\\s*$" },
         { "no_command": "\\bgit\\b.*\\bpush\\b.*(--force|\\s-f\\b)" },
         { "gh": "^pr create" }
       ]
