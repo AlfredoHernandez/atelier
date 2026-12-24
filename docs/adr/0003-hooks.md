@@ -59,7 +59,7 @@ If you move the Atelier folder, the hooks turn off without warning. `doctor.sh` 
 A hook filters common mistakes. It is not a security barrier.
 
 - `git add .`, `git commit -a`, `git stage -A` and shortened options such as `--al` are not checked. The plan only asks for `add -A`.
-- Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
+- Only some prefixes before git are recognized, such as `sudo`, `env`, `nice`, `xargs` and `timeout`. Git behind `find -exec`, `ssh <host>`, `git submodule foreach` or `env -S` is not checked. The folder of `env -C`, `GIT_DIR` or `GIT_WORK_TREE` is not seen.
 - After `popd`, in a function or in a git alias, the hook looks in another folder than the one where the command runs.
 - `git branch -D` of a squash-merged branch still asks when there is no `origin/HEAD`, when the merge went into another branch than the default, when the default branch was merged back into the branch after its merge, and when the PR got a commit that the local branch does not have. So it does with a git older than 2.38, which has no `merge-tree --write-tree`.
 - With `--recurse-submodules` or `submodule.recurse`, git does discard the changes in a submodule, and the hook does not see it.

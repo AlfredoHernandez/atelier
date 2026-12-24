@@ -234,6 +234,7 @@ class LocalWorkTests(unittest.TestCase):
             "cd -- other && git branch -D local",
             "cd -P other && git branch -D local",
             "pushd other && git branch -D local",
+            "builtin cd other && git branch -D local",
             "{ cd other; git branch -D local; }",
             "if cd other; then git branch -D local; fi",
             "X=1 cd other && git branch -D local",

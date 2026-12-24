@@ -7,9 +7,14 @@ from .expansions import SUBSTITUTION_WORD, lift_expansions, substitutions_in_tex
 
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh"}
-PREFIXES = {"sudo", "env", "command", "time", "timeout", "nohup", "exec", "xargs"}
+PREFIXES = {
+    "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs"
+}
 PREFIX_OPTIONS_WITH_VALUE = {
     "sudo": {"-u", "-g"},
+    "env": {"-u", "--unset", "-C", "--chdir", "-P"},
+    "nice": {"-n", "--adjustment"},
+    "caffeinate": {"-t", "-w"},
     "timeout": {"-s", "-k", "--signal", "--kill-after"},
     "xargs": {"-n", "-I", "-L", "-P", "-E", "-s", "-d", "-a", "-J", "-R", "-S"},
 }

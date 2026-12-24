@@ -56,6 +56,25 @@ class PublishingTests(unittest.TestCase):
             'bash -c "git push"',
         )
 
+    def test_asks_before_a_push_behind_a_command_that_runs_another(self):
+        self.assert_asks(
+            "nice git push origin main",
+            "nice -n 10 git push origin main",
+            "nice -10 git push origin main",
+            "noglob git push origin main",
+            "caffeinate git push origin main",
+            "caffeinate -i -t 60 git push origin main",
+            "builtin command git push origin main",
+            "nice --adjustment 5 git push origin main",
+            "env -u GIT_DIR git push origin main",
+            "env --unset GIT_DIR git push origin main",
+            "env -u GIT_DIR A=1 nice git push origin main",
+        )
+
+    def test_asks_before_a_push_that_braces_spell(self):
+        self.assert_asks("git pu{sh,ll} origin main", "git p{ull,ush}")
+        self.assert_allows("git add src/pu{sh,ll}.py", "mkdir pu{sh,ll}", "git {status,log}")
+
     def test_allows_creating_a_pr(self):
         self.assert_allows(
             "gh pr create --fill",

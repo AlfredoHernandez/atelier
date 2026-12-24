@@ -15,6 +15,13 @@ LONE_PUSH_CHARACTERS = re.compile(r"[\w./:@ -]+", re.ASCII)
 PLAIN_WORD = re.compile(r"[\w./:@-]+", re.ASCII)
 
 UNPARSEABLE_PUSH = re.compile(r"\bgit\b.*\bpush\b", re.DOTALL)
+BRACED_WORD = re.compile(r"\bgit\b[^\n;|&]*?(?<![\w./-])(\w*)\{([\w,]*)\}(\w*)(?![\w./-])")
+
+
+def _braces_spell_push(command):
+    return any(
+        start + middle + end == "push" for start, middles, end in BRACED_WORD.findall(command) for middle in middles.split(",")
+    )
 
 
 def _permission(name):
@@ -108,6 +115,6 @@ def check_publishing(command, repository_in=lambda directories: UnknownRepositor
         pushes = [call for call in git_calls(command) if _publishes(call)]
         return _check_pushes(command, pushes, repository_in, release_covers) if pushes else None
     except ValueError:
-        if UNPARSEABLE_PUSH.search(command):
+        if UNPARSEABLE_PUSH.search(command) or _braces_spell_push(command):
             return _permission("a command that could not be parsed")
     return None
