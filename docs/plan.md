@@ -16,7 +16,7 @@ It works with Claude Code and Cursor.
 1. **Small.** A new skill is added only if you did that task by hand 2 or 3 times.
 2. **A single source of truth.** Each rule is written once.
 3. **Hooks for what is critical.** A hook is a script that runs on its own. Written rules can be forgotten.
-4. **Everything external is optional.** Without Linear, Figma or Firebase, the workflow still works.
+4. **Everything external is optional.** Without a tracker, Figma or Firebase, the workflow still works.
 5. **Written from scratch.** See section 3.
 
 ## 3. Origin rules
@@ -127,7 +127,7 @@ Each project declares its own values. This keeps the skills generic.
 - Skip tests for: <git glob pathspecs> | none (optional: files that no test or build reads, such as docs; a change only to them runs no tests)
 - Module tests: <command with `<module>`> | none (optional: the fast tests of one module; while working, they run for the changed modules and every module that uses them)
 - Format: <command, changed files only>
-- Tickets: linear | none
+- Tickets: <tracker, such as linear, plane or jira> | none (with a tracker, the agent changes the status of the ticket of its task: in progress when it starts, done when its PR merges)
 - CI: github-actions | xcode-cloud | none
 - Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
 - PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens or the report of a check on a device in the PR; without the line it is `yes`, and any other value counts as `no`)
@@ -139,7 +139,7 @@ Each project declares its own values. This keeps the skills generic.
 
 | Skill | What it does | Uses |
 |---|---|---|
-| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a Linear ticket or just a description. Plans a large task first | git, Linear optional |
+| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a ticket, whose status it changes, or just a description. Plans a large task first | git, a tracker optional |
 | `atelier-commit` | Atomic commits (one logical change per commit) | `git-commit-messages` role |
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
@@ -209,7 +209,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 
 | Integration | How it is used | If it is not available |
 |---|---|---|
-| Linear | MCP connector (MCP: a standard way to connect tools to the agent). Reads the ticket and changes its status following your rules | `feature/<description>` branch and PR without ID |
+| Tracker, such as Linear, Plane or Jira | MCP connector (MCP: a standard way to connect tools to the agent), when the project's `Tickets` names it. Reads the ticket, and sets its status when the task starts and when its PR merges | `feature/<description>` branch and PR without ID |
 | Figma | MCP connector | Use a screenshot or a description |
 | CodeGraph | If the project has `.codegraph/`: agents read code through it, and `atelier-remove-dead-code` lists callers with it. `doctor.sh` and `add-project.sh` show how to index a project; only the user decides to | Normal search |
 | Firebase | Only in projects that use it | Ignored |

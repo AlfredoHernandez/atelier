@@ -44,6 +44,7 @@ Added on 2026-12-24. Until then, supervised kept the rules as they were, and pus
 - One question covers the push and the PR, so that the user answers once. It comes after the report, with the commits and the PR's text.
 - A request in the chat to push or to open the PR is the permission, for that time. It does not cover new text for an open PR. A line in `config/rules.local.md` or in the user's global rules that lets the agent push without asking is a permission too, because those files win over the defaults.
 - It does not ask before it creates the task branch or commits on it. Both stay on the computer, and the request for the change covers them.
+- It does not ask before it changes the status of the task's ticket: in progress when the task starts, done when its PR merges. This leaves the computer, but the user chose it on 2026-12-24 for every project whose `Tickets` names a tracker. That line is the permission, and `Tickets: none` turns it off. It is the same in an automatic session.
 - If the user says no, the commits stay on the computer and the task ends there.
 
 Unattended mode (ADR 0011) is stricter: where a rule would ask, it blocks the feature, because it may merge.

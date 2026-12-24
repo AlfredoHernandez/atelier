@@ -118,6 +118,6 @@ Atelier's own commands, for its clone. Not defaults for other projects.
 - Slow tests: none
 - Skip tests for: `README.md`, `docs/**`
 - Format: none
-- Tickets: none
+- Tickets: plane
 - CI: github-actions
 - Checks: `python3 scripts/check-markdown-links.py .`
