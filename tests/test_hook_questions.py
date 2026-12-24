@@ -440,6 +440,12 @@ class TemporaryRepositoryTests(QuestionTests):
     def test_an_earlier_part_of_the_command_does_not_matter_there(self):
         self.assert_action(None, check_git_safety, "python3 x.py; git switch x; git reset --hard", cwd=self.temporary)
 
+    def test_an_earlier_part_matters_if_a_cd_to_there_can_fail_in_a_real_repository(self):
+        command = "cd {}; git switch x; git reset --hard origin/main".format(self.temporary)
+
+        self.assert_action("deny", check_git_safety, command, cwd=self.real)
+        self.assert_action(None, check_git_safety, command, cwd=self.temporary)
+
     def test_rejects_a_folder_there_that_the_command_replaces(self):
         self.assert_action(
             "deny",

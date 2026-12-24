@@ -106,10 +106,10 @@ def _loses_work(call, repository):
     return repository.loses_files_in_clean(list(filter(None, map(_without_quiet, call.arguments))))
 
 
-def _can_change_before(call, repository):
+def _can_change_before(call, folders):
     if HARMLESS_FOR_LOST_WORK[call.subcommand].issuperset(call.earlier):
         return False
-    return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not repository.is_disposable()
+    return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not folders.are_disposable()
 
 
 def _check_call(call, in_workspace, repository_in):
@@ -126,7 +126,7 @@ def _check_call(call, in_workspace, repository_in):
         return NAME_THE_FOLDER
     folders = Folders(call, repository_in)
     loses = folders.answer(lambda repository: _loses_work(call, repository))
-    if loses is False and _can_change_before(call, folders.target):
+    if loses is False and _can_change_before(call, folders):
         return RUN_IT_AFTER_THE_REST
     return {True: decision, None: NAME_THE_FOLDER, False: None}[loses]
 

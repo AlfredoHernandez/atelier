@@ -38,6 +38,9 @@ class Folders:
             return None
         return answer
 
+    def are_disposable(self):
+        return all(folder.is_disposable() for folder in (self.target, self.start) if folder)
+
     def is_file(self, path):
         return self.target.is_file(path)
 
