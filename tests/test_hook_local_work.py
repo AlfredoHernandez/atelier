@@ -263,25 +263,30 @@ class LocalWorkTests(unittest.TestCase):
 
     def test_rejects_a_command_that_can_lose_work_and_cannot_be_parsed(self):
         for command in (
-            "mkdir {a,b} && git restore docs src",
-            "mkdir {a,b} && git checkout -- .",
-            "mkdir {a,b} && git checkout .",
-            "mkdir {a,b} && git checkout -f main",
-            "mkdir {a,b} && git switch --discard-changes main",
-            "mkdir {a,b} && git stash drop",
+            "git restore {docs,src}",
+            "git checkout -- {docs,src}",
+            "git checkout . {docs,src}",
+            "git checkout -f {main,}",
+            "git switch --discard-changes {main,}",
+            "git stash drop {0,}",
             "git branch -D {a,b}",
-            "mkdir {a,b} && git branch -df x",
-            "mkdir {a,b} && git branch --delete --force x",
+            "git branch -df {a,b}",
+            "git branch --delete --force {a,b}",
+            'git restore docs "unclosed',
         ):
             self.assert_rejects_with("in a command of its own", command, lambda directories: CLEAN)
+
+    def test_braces_in_one_git_command_do_not_hide_what_another_loses(self):
+        self.assert_action("ask", DIRTY, "git add {a,b} && git checkout -f main")
+        self.assert_action(None, CLEAN, "git add {a,b} && git checkout -f main")
 
     def test_a_part_that_cannot_be_parsed_does_not_mix_two_commands(self):
         self.assert_action(
             None,
             DIRTY,
-            "mkdir {a,b} && git checkout main && rm -f x",
-            "mkdir {a,b}; git branch --list | grep -D skip x",
-            "mkdir {a,b}\ngit checkout main\ncp -f a .",
+            "git add {a,b} && git checkout main && rm -f x",
+            "git add {a,b}; git branch --list | grep -D skip x",
+            "git add {a,b}\ngit checkout main\ncp -f a .",
         )
 
     def test_the_strictest_answer_wins(self):

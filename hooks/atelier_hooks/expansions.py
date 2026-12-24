@@ -2,6 +2,7 @@ import re
 
 SUBSTITUTION_WORD = "${substitution}"
 REDIRECTION_WORD = "\0"
+LITERAL_BRACE = "\1"
 
 REDIRECTION = r"(?:(?<![^\s;|&()])\d+)?(?:&>>?|[<>]&|<<<|<<-?|>>|>\||<>|[<>])(?!\()"
 BACKTICKS = r"`(?:\\.|[^`\\])*`"
@@ -33,6 +34,14 @@ def _substitution_end(code, index):
     return index
 
 
+def _is_literal(piece, quoted):
+    return quoted or piece[0] in "\\'" or piece.startswith("${")
+
+
+def with_literal_braces(word):
+    return word.replace(LITERAL_BRACE, "{")
+
+
 def _is_redirection(piece, quoted):
     return not quoted and re.fullmatch(REDIRECTION, piece) is not None
 
@@ -45,6 +54,7 @@ def lift_expansions(code, is_text=False):
     """Returns the code with one word for each substitution and each redirection operator, and the substituted code.
 
     Without this, their parentheses and operators would split one command into several.
+    A brace that the shell does not expand comes out as LITERAL_BRACE.
     Raises ValueError when a substitution is not closed.
     """
     kept, substituted, index, quoted = [], [], 0, is_text
@@ -64,6 +74,8 @@ def lift_expansions(code, is_text=False):
             piece = ""
         elif _is_redirection(piece, quoted):
             piece = " {} ".format(REDIRECTION_WORD)
+        elif _is_literal(piece, quoted):
+            piece = piece.replace("{", LITERAL_BRACE)
         kept.append(piece)
     return "".join(kept), substituted
 

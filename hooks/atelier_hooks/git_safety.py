@@ -2,7 +2,9 @@ import re
 
 from .decision import ask, deny, strictest
 from .flags import has_flag
-from .shell import git_calls
+from .folders import HARMLESS_BEFORE, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
+from .repository import ONLY_THE_SHELL_KNOWS, UnknownRepository
+from .shell import git_calls, unreadable_words
 
 
 def _forced_push(arguments):
@@ -58,19 +60,75 @@ RISKS = {
 }
 
 UNPARSEABLE_RISK = re.compile(
-    r"\bgit\b.*(push\b.*(\s-f\b|--force)|reset\b.*--hard|clean\b.*\s(-\w*f|--force)"
-    r"|add\b.*(\s-\w*A|--all|--no-ignore-removal))",
-    re.DOTALL,
+    r"\bgit\b[^\n;|&]*\b(push\b[^\n;|&]*(\s-f\b|--force)|reset\b[^\n;|&]*--hard|clean\b[^\n;|&]*\s(-\w*f|--force)"
+    r"|add\b[^\n;|&]*(\s-\w*A|--all|--no-ignore-removal))"
 )
 
 
-def _check_call(call, in_workspace):
+CLEAN_OPTIONS = {"--", "--force", "--quiet", "--interactive", "--dry-run", "--exclude"}
+HARMLESS_FOR_LOST_WORK = {
+    "reset": HARMLESS_BEFORE | {"git clean"},
+    "clean": HARMLESS_BEFORE | {"git clean", "git fetch"},
+}
+CAN_REPLACE_A_FOLDER = {"git worktree", "ln", "mv"}
+
+RUN_IT_AFTER_THE_REST = deny(
+    "Atelier: nothing ran. An earlier part of this command can change what the git command would lose, and the hook looks "
+    "before anything runs. Run the earlier part first, and then this one in a command of its own: "
+    "`git -C <absolute-path> ...`."
+)
+
+
+def _reset_target(arguments):
+    before = arguments[: arguments.index("--")] if "--" in arguments else arguments
+    return next((word for word in before if not word.startswith("-")), "HEAD")
+
+
+def _is_known_clean_word(word):
+    """The hook repeats the words with `--dry-run`, and `--no-dry-run` or a shortened option could undo it."""
+    return not word.startswith("~") and (not word.startswith("--") or word.split("=", 1)[0] in CLEAN_OPTIONS)
+
+
+def _without_quiet(argument):
+    """`git clean --dry-run` lists nothing with `-q`, and waits for an answer with `-i`."""
+    if argument in ("--quiet", "--interactive"):
+        return ""
+    if not re.fullmatch(r"-[A-Za-z]\S*", argument):
+        return argument
+    flags, exclude, pattern = argument.partition("e")
+    kept = re.sub("[qi]", "", flags) + exclude + pattern
+    return "" if kept == "-" else kept
+
+
+def _loses_work(call, repository):
+    if call.subcommand == "reset":
+        return repository.loses_work_in_reset(_reset_target(call.arguments))
+    return repository.loses_files_in_clean(list(filter(None, map(_without_quiet, call.arguments))))
+
+
+def _can_change_before(call, folders):
+    if HARMLESS_FOR_LOST_WORK[call.subcommand].issuperset(call.earlier):
+        return False
+    return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not folders.are_disposable()
+
+
+def _check_call(call, in_workspace, repository_in):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
     if not (is_risky and is_risky(call.arguments)):
         return None
+    if decision.action == "deny":
+        return decision
     if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and _may_be_in(in_workspace, call):
         return NO_WORKSPACE_CLEAN
-    return decision
+    if call.is_fed_by_xargs or any(map(ONLY_THE_SHELL_KNOWS.search, call.arguments)):
+        return NAME_THE_FOLDER
+    if call.subcommand == "clean" and not all(map(_is_known_clean_word, call.arguments)):
+        return NAME_THE_FOLDER
+    folders = Folders(call, repository_in)
+    loses = folders.answer(lambda repository: _loses_work(call, repository))
+    if loses is False and _can_change_before(call, folders):
+        return RUN_IT_AFTER_THE_REST
+    return {True: decision, None: NAME_THE_FOLDER, False: None}[loses]
 
 
 def _may_be_in(in_workspace, call):
@@ -80,12 +138,14 @@ def _may_be_in(in_workspace, call):
     return in_workspace(own) or in_workspace(call.directories)
 
 
-def check_git_safety(command, in_workspace=lambda directories: False):
+def check_git_safety(
+    command, in_workspace=lambda directories: False, repository_in=lambda directories: UnknownRepository()
+):
     decisions = []
     try:
         for call in git_calls(command):
-            decisions.append(_check_call(call, in_workspace))
-    except ValueError:
-        if UNPARSEABLE_RISK.search(command):
-            decisions.append(_permission("a git command that could not be parsed"))
+            decisions.append(_check_call(call, in_workspace, repository_in))
+    except ValueError as error:
+        if UNPARSEABLE_RISK.search(unreadable_words(error, command)):
+            decisions.append(RUN_IT_ALONE)
     return strictest(decisions)

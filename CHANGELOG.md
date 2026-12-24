@@ -5,7 +5,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 ## Unreleased
 
 - The hooks now look in the repository before a git command that can lose work that is only on your computer. They ask before `git branch -D` when the branch has commits that are nowhere else, before a forced switch that discards changes, and before `git stash drop` and `git stash clear` when there are saved changes. They reject `git restore .` and `git checkout -- .` when the folder has uncommitted changes, and tell the agent to name each file. When git shows that nothing is lost, such as for a branch that was squash-merged, they say nothing.
-- When the hooks cannot check one of those commands, such as `git branch -D "$name"`, they reject it at once with a form that they can check. The agent writes it again, and nobody waits for an answer.
+- The hooks ask less, so an automatic session waits less. `git reset --hard` and `git clean -f` ask only when something would be lost, and a `git push` to a folder of your computer no longer asks. In a repository in the temporary folder of the system, no command asks because of lost work: do not keep work there that is nowhere else. A push from there to a real remote still asks.
+- When the hooks cannot check a command, such as `git branch -D "$name"` or `git -C "$dir" push`, they reject it at once with a form that they can check. The agent writes it again, and nobody waits for an answer. A real push then still asks.
+- Text with braces, such as a search or the code of a script, no longer makes the hooks ask.
 - The publishing hook now sees a push behind `nice`, `noglob`, `caffeinate`, `builtin` or `env -u`, and one that braces spell, such as `git pu{sh,ll}`.
 - The hooks protect themselves: they ask before the edit tools change `hooks/`, `.claude/settings.json`, `.claude/settings.local.json` or `.cursor/hooks.json` in the Atelier folder. Cursor rejects the change. The clone of Atelier in `repositories/` is not affected.
 
