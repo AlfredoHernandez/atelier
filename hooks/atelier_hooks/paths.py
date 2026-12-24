@@ -11,8 +11,8 @@ def case_folder(root):
     return str.lower if _ignores_case(root) else str
 
 
-def workspace_folder(root, cwd):
-    """Tells whether a folder, as the directories that lead to it from `cwd`, is in Atelier and in no project."""
+def workspace_check(root, cwd):
+    """The check takes the directories that lead to a folder from `cwd`, each relative to the one before."""
     root = os.path.realpath(root)
     fold = case_folder(root)
 

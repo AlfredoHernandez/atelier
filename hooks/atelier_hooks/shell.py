@@ -34,6 +34,8 @@ class GitCall(NamedTuple):
     subcommand: str
     arguments: List[str]
     options: Tuple[str, ...] = ()
+    # Without the `cd` commands before the call: the hook cannot know whether they ran.
+    own_directories: Tuple[str, ...] = ()
 
 
 def _has_line(lines, text):
@@ -102,7 +104,9 @@ def git_calls(command):
             raise ValueError("brace expansion")
         parsed = _parse_git(call.arguments) if call.program == "git" else None
         if parsed:
-            yield parsed._replace(directories=call.directories + parsed.directories)
+            yield parsed._replace(
+                directories=call.directories + parsed.directories, own_directories=tuple(parsed.directories)
+            )
 
 
 def _inside_quotes(text):

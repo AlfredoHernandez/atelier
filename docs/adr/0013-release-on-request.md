@@ -35,7 +35,7 @@ A scheduled task is different: its prompt arrives alone, as written. In a test o
 
 ## Limits
 
-- A scheduled task or a `/loop` whose whole text is the command gives the permission.
+- A scheduled task or a `/loop` whose whole text is the command gives the permission, when it is not created with `ScheduleWakeup` or `CronCreate`, such as a cloud task or text that another program types into the terminal.
 - `.state/release/` now makes a hook softer, which the state of unattended mode does not. The file tools cannot write there, but a shell command can. A hook filters mistakes; it is not a security barrier.
 - The hook does not check which commit the tag or the branch points to.
 - A push of the release branch may start an upload to a store. The command covers it, and also a second push of the same branch in those 4 hours, which may upload again.

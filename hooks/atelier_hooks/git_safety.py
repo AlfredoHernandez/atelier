@@ -45,8 +45,10 @@ NO_FORCED_PUSH = deny(
 )
 NO_WORKSPACE_CLEAN = deny(
     "Atelier: nothing ran. 'git clean' with -x or -X in the Atelier folder deletes the projects, the notes and "
-    "the local configuration, which git ignores. If the user wants it, they run it in a terminal."
+    "the local configuration, which git ignores. If the user wants it, they run it in a terminal. To clean a project, "
+    "name its folder in the command, with no `cd` before it: `git -C repositories/<name> clean ...`."
 )
+SHELL_EXPANSION = re.compile(r"[$`*?\[{]")
 
 RISKS = {
     "push": (_forced_push, NO_FORCED_PUSH),
@@ -66,9 +68,16 @@ def _check_call(call, in_workspace):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
     if not (is_risky and is_risky(call.arguments)):
         return None
-    if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and in_workspace(call.directories):
+    if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and _may_be_in(in_workspace, call):
         return NO_WORKSPACE_CLEAN
     return decision
+
+
+def _may_be_in(in_workspace, call):
+    own = list(call.own_directories)
+    if any(SHELL_EXPANSION.search(directory) for directory in own):
+        return False
+    return in_workspace(own) or in_workspace(call.directories)
 
 
 def check_git_safety(command, in_workspace=lambda directories: False):

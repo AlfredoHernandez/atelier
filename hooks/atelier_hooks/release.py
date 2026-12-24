@@ -5,11 +5,10 @@ from datetime import datetime, timedelta
 
 from .decision import Notice, deny
 from .digest import digest
-from .paths import case_folder, is_inside
+from .paths import PROJECTS, case_folder, is_inside
 from .publishing import REMOTE, UPSTREAM_OPTIONS
 from .repository import GitRepository
 
-PROJECTS = "repositories"
 FOLDER = os.path.join(".state", "release")
 LIMIT = timedelta(hours=4)
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)", re.ASCII)

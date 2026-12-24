@@ -19,7 +19,10 @@ class GitSafetyTests(unittest.TestCase):
     def assert_stops(self, *commands):
         for command in commands:
             with self.subTest(command=command):
-                self.assertIsNotNone(check_git_safety(command))
+                decision = check_git_safety(command)
+
+                self.assertIsNotNone(decision)
+                self.assertEqual(decision.action, "deny" if " push " in command + " " else "ask")
 
     def assert_rejects(self, *commands):
         self.assert_action("deny", commands)
@@ -70,17 +73,52 @@ class GitSafetyTests(unittest.TestCase):
         self.assertEqual(decision.action, "ask")
 
     def test_asks_before_a_clean_in_the_workspace_that_keeps_ignored_files(self):
-        for command in ("git clean -fd", "git clean -fdx --dry-run", "git clean -f -e x"):
+        for command in ("git clean -fd", "git clean -f -e x"):
             with self.subTest(command=command):
                 decision = check_git_safety(command, in_workspace=lambda directories: True)
 
-                self.assertEqual(None if "dry-run" in command else "ask", decision and decision.action)
+                self.assertEqual(decision.action, "ask")
 
-    def test_names_the_folder_of_the_clean(self):
-        seen = []
-        check_git_safety("cd config && git -C hooks clean -fdx", in_workspace=lambda directories: seen.append(directories))
+    def test_allows_a_dry_run_of_a_clean_in_the_workspace(self):
+        self.assertIsNone(check_git_safety("git clean -fdx --dry-run", in_workspace=lambda directories: True))
 
-        self.assertEqual(seen, [["config", "hooks"]])
+    def test_rejects_a_clean_when_a_cd_before_it_may_not_count(self):
+        def only_the_start_folder(directories):
+            return directories == []
+
+        for command in (
+            "(cd repositories/demo && ls); git clean -fdx",
+            "cd repositories/demo && cd - && git clean -fdx",
+            "cd repositories/missing; git clean -fdx",
+            'cd "$TMPDIR/x" && git clean -fdx',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check_git_safety(command, in_workspace=only_the_start_folder).action, "deny")
+
+    def test_the_rejection_of_a_clean_gives_the_form_for_a_project(self):
+        reason = check_git_safety("git clean -fdx", in_workspace=lambda directories: True).reason
+
+        self.assertIn("git -C repositories/<name> clean", reason)
+
+    def test_asks_before_a_clean_in_a_folder_that_git_takes_from_the_command(self):
+        def only_the_start_folder(directories):
+            return directories == []
+
+        decision = check_git_safety("cd config && git -C ../repositories/demo clean -fdx", in_workspace=only_the_start_folder)
+
+        self.assertEqual(decision.action, "ask")
+
+    def test_asks_before_a_clean_in_a_folder_that_only_the_shell_knows(self):
+        for command in (
+            'D=repositories/demo; git -C "$D" clean -fdx',
+            'for p in repositories/*; do git -C "$p" clean -fdx; done',
+            "git -C $(mktemp -d) clean -fdx",
+            "git -C `pwd` clean -fdx",
+        ):
+            with self.subTest(command=command):
+                decision = check_git_safety(command, in_workspace=lambda directories: True)
+
+                self.assertEqual(decision.action, "ask")
 
     def test_rejects_adding_everything(self):
         self.assert_rejects(

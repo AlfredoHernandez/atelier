@@ -3,8 +3,7 @@ import shutil
 
 from .decision import deny
 from .digest import digest
-
-PROJECTS = "repositories"
+from .paths import PROJECTS
 
 
 class AgentsGate:
