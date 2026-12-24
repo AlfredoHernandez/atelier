@@ -21,17 +21,18 @@ flowchart TB
     end
 
     subgraph checks["Programs: they run the same way each time"]
-        hooks{{"hooks/<br/>allow, ask or reject"}}
+        hooks{{"hooks/<br/>ask, reject or say nothing"}}
         scripts["scripts/<br/>doctor, update, add-project,<br/>reserve a simulator, checks for the PR"]
     end
 
     subgraph yours["Your files: git ignores them"]
+        projects["repositories/<br/>your apps, each one its own git repo<br/>with its own AGENTS.md and commands"]
         config["config/*.local.*<br/>your rules, roles and list of projects"]
         notes["memories/knowledge/<br/>notes about each project"]
-        projects["repositories/<br/>your apps, each one its own git repo<br/>with its own AGENTS.md and commands"]
     end
 
-    outside["GitHub, issue tracker,<br/>simulators and emulators"]
+    outside["GitHub, simulators<br/>and emulators"]
+    tracker["Issue tracker"]
 
     main -. reads .-> rules
     main -. reads .-> platform
@@ -40,16 +41,16 @@ flowchart TB
     main -. "reads and writes" .-> notes
     skills -- "tell the agent to run" --> scripts
 
-    main == "each command and edit" ==> hooks
-    called == "each command and edit" ==> hooks
-    hooks == "if allowed" ==> projects
-    hooks == "if allowed" ==> outside
+    tool == "each command and edit" ==> hooks
+    hooks == "if not rejected" ==> projects
+    hooks == "if not rejected" ==> outside
+    main -- "through its connector, no hook" --> tracker
 
     classDef checked stroke-width:4px
     class hooks,scripts checked
 ```
 
-Dotted lines are text that the agent reads or writes. Thick lines are the path of each command and each edit. The boxes with a thick border are programs.
+Dotted lines are text that the agent reads or writes. Thick lines are the path of each command and each edit. Thin lines are the other steps. The boxes with a thick border are programs. The agent also reads the `AGENTS.md` of a project: a hook rejects an edit to its code before that.
 
 ## The parts
 
@@ -59,7 +60,7 @@ Dotted lines are text that the agent reads or writes. Thick lines are the path o
 | `skills/` | The steps of one job, such as testing or opening a PR. The agent loads one when it needs it. See [Skills](how-it-works.md#skills) | The agent |
 | `rules/` | How to write Swift and Kotlin code, and the architecture for both | The agent |
 | `agents/` and `config/roles.json` | A role is a job that needs an agent, such as `code-review`. You can [use your own](customizing.md#roles) | The agent |
-| `hooks/` | Look at each shell command and each edit before it runs, and at a few other moments, such as the start of a session. See [Hooks](hooks.md) | A program |
+| `hooks/` | Look at each shell command and each edit before it runs, and at a few other moments, such as when the tool shortens a long conversation. They do not see what goes through a connector, such as the one of an issue tracker. See [Hooks](hooks.md) | A program |
 | `scripts/` | Set up, update and check Atelier, add a project, reserve a simulator or emulator, and check a branch before its PR | A program, when you or the agent run it |
 | `config/*.local.*` | Your rules, your roles and the list of your projects. An update never changes them | You |
 | `repositories/` | Your apps. The `AGENTS.md` of each one gives its platform and its commands to build and test | You |
@@ -68,7 +69,7 @@ Dotted lines are text that the agent reads or writes. Thick lines are the path o
 
 ## Why it is split this way
 
-- **Instructions are easy to change, but the agent can forget one.** So what could lose work or publish something by mistake is also checked by a hook. The hooks do not see everything: [ADR 0003](adr/0003-hooks.md) lists their limits.
+- **Instructions are easy to change, but the agent can forget one.** So a hook also checks the most common ways to lose work or to publish something by mistake. The hooks do not see everything: [ADR 0003](adr/0003-hooks.md) lists their limits.
 - **The skills do not know your app.** They read its commands from its `AGENTS.md`, so the same skill works for an iOS and an Android app.
 - **The skills ask for a role, not for an agent.** You can change who does a job without changing a skill.
 - **Your files are apart from Atelier's.** An update replaces Atelier's files and leaves yours.
