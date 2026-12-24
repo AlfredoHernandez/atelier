@@ -1,5 +1,7 @@
 # How Atelier works
 
+For a diagram of the parts, see [Architecture](architecture.md).
+
 ## How a code change works
 
 Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR: a supervised session asks you first, an automatic one does not. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](hooks.md) are checked by a program.

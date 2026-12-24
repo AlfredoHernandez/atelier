@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The docs have a new page, [Architecture](docs/architecture.md), with a diagram of the parts of Atelier.
 - Two sessions no longer use the same simulator or emulator. Before a session runs tests or an app on a device, it reserves it. If the device is running or another session has it, the session does not wait and does not touch it: it uses another free one of the same model and system, or creates one from what is installed, without asking. The new ones are named `Atelier <model> <code>`, and the session deletes them at the end. It never deletes yours. A device that you started yourself counts as busy: to use that one, tell the agent.
 - Android tests that can uninstall the app now run without a question on an emulator that Atelier creates for them, which has none of your data. Unattended mode does the same, so it needs the name of your emulator only if the tests must run there.
 - The hooks now look in the repository before a git command that can lose work that is only on your computer. They ask before `git branch -D` when the branch has commits that are nowhere else, before a forced switch that discards changes, and before `git stash drop` and `git stash clear` when there are saved changes. They reject `git restore .` and `git checkout -- .` when the folder has uncommitted changes, and tell the agent to name each file. When git shows that nothing is lost, such as for a branch that was squash-merged, they say nothing.
