@@ -189,14 +189,15 @@ In a supervised session, do not start the `babysit` role on your own. After the 
   If a check failed, a review thread is not resolved, a review asks for changes or `mergeable` is `CONFLICTING`, ask the same question. If checks still run or `mergeable` is `UNKNOWN`, say so: GitHub has not finished.
 - Do not ask when a `/loop` or scheduled task that you know of in this session already runs `babysit` on this PR.
 
-Only the user's answer in the chat, or an automatic session, starts it. To start it, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks.
+Only the user's answer in the chat, or an automatic session, starts it. To start it, also in an automatic session, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks. Give it too the `Fast tests`, `Slow tests`, `Checks` and `CI` of the project's `## Project commands`, and say that the project's rules are in its `AGENTS.md`. They replace what its file looks for in `CLAUDE.md`, such as the checks to run in a repo without CI. A test that did not run is not a pass: tell it not to merge then, if the repo has no CI. Slow tests still follow "Ask before a run that removes the app" in `atelier-test`: pass it that section when the project has them.
 
 ## After the merge
 
-Only when the user says the PR was merged, or when a `babysit` run of an automatic session merged it. If the run already deleted the local branch, skip steps 2 and 5:
+Only when the user says the PR was merged, when GitHub shows that the PR of this session's task is merged, or when a `babysit` run that this session started merged it. In unattended mode, also after your own merge. If the run already deleted the local branch, skip steps 2 and 5:
 
 1. Check it: `(cd <path> && gh pr view <number> --json state,headRefOid)`. The state must be `MERGED`.
 2. Check that the local branch has no commits that the PR did not have: `git -C <path> rev-parse <branch>` must be `headRefOid`. If they differ, stop and show the commits.
 3. If there are uncommitted changes, show them and ask.
 4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
-5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run of an automatic session merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
+5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run that this session started merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
+6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan or the branch name. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.

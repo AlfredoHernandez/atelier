@@ -40,6 +40,7 @@ One part is a fine answer. Do not split a task to have more PRs.
 Save it in the Atelier root, as `memories/knowledge/<project>/plan-<name>.md`. Git ignores that folder. If the file exists, read it and update it. Keep it under one page, with no secrets or real user data:
 
 - **Goal**: what the user asked for, in their words.
+- **Ticket**: its ID, if there is one.
 - **Decisions**: each one, why, and who made it: the user or the agent.
 - **Out of scope**.
 - **Parts**: a table with the order, the goal, the modules it changes, the tests that show it is done, the parts it depends on, and its state.
