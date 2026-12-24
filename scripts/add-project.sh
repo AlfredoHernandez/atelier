@@ -60,6 +60,13 @@ default_branch_of() {
   fi
 }
 
+is_branch_of_remote() {
+  [ -n "$2" ] || return 1
+  # An empty remote has no branches yet: the one that its HEAD names is the default.
+  [ -z "$(git -C "$1" for-each-ref refs/remotes/origin)" ] ||
+    git -C "$1" show-ref --verify --quiet "refs/remotes/origin/$2"
+}
+
 register() {
   local updated
   updated="$(mktemp "$REGISTRY.XXXXXX")"
@@ -77,9 +84,9 @@ check_can_add
 
 mkdir -p "$ATELIER_ROOT/repositories"
 git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'"
-if ! branch="$(default_branch_of "$destination" 2>/dev/null)" || [ -z "$branch" ]; then
+if ! branch="$(default_branch_of "$destination" 2>/dev/null)" || ! is_branch_of_remote "$destination" "$branch"; then
   rm -rf "$destination"
-  fail "cannot tell the default branch of '$remote': its HEAD points to no branch"
+  fail "cannot tell the default branch of '$remote': its HEAD points to no branch that it has"
 fi
 register "$branch"
 
