@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Atelier logo: the letter A drawn as an easel" width="128">
+</p>
+
 # Atelier
 
 A personal workspace for building iOS and Android apps with AI agents (Claude Code and Cursor).
