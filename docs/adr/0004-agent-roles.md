@@ -87,6 +87,8 @@ The table is what a replacement must respect. Atelier's own agents are not edite
 
 No role pushes without the user's permission. For `babysit`, the user's request is that permission: it does what its row says without asking again, only in that run. The publishing hook asks before each push that is not of a task branch ([ADR 0009](0009-push-the-task-branch-without-asking.md)), so an unattended run pushes only with the command that ADR describes. Any other push stops it. A `/loop` or scheduled task that the user sets up is a request for each of its runs, until they stop it. No agent starts it on its own, except up to three runs, which may merge that PR, after each push of an automatic session to its PR and when that session finds failing checks, review comments or conflicts on it ([ADR 0010](0010-session-mode.md)), and up to three runs per PR, none of which merges, in unattended mode ([ADR 0011](0011-unattended-mode.md)). Otherwise, Atelier suggests it when an open PR has failing checks, review comments or conflicts.
 
+Added on 2026-12-24: `babysit`'s own file looks for the project's rules and checks in `CLAUDE.md`, and Atelier's projects keep them in `AGENTS.md`. The agent file is not edited. Whoever starts it, also on a direct request from the user, gives it the commands of `## Project commands`, as step 7 of `atelier-finish-feature` says.
+
 ### Rules
 
 - Rules that every Atelier user needs (for example TDD, atomic commits and asking before a push) are in "Working rules" in `AGENTS.md`, which both tools load. They are defaults. Committing without asking is one of them.
