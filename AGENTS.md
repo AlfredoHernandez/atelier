@@ -66,7 +66,7 @@ Whoever calls a role finds who does it:
 3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
 - Do not pass a model to the called agent, not even the one in its file, unless the user asks.
-- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it can run commands, pass it the rule to ask before installing software, and ask it to report what it could not install. If it writes or reviews code, pass it the rules in "Code" about comments, and never ask it for a comment that they do not allow. If it writes code or tests, pass it the rules about tests too, and ask it to report the gaps (behaviors with no automated test, or whose code was written before a test for it had failed, and changes only in how something looks, with whether someone saw them on screen or in a screenshot) and each command it ran that changed a device: install, uninstall, tests on it, wipe, erase, shutdown or a change to how it shows things.
+- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it can run commands, pass it the rule to ask before installing software, and ask it to report what it could not install. For a simulator or emulator, follow step 4 of `atelier-device`. If it writes or reviews code, pass it the rules in "Code" about comments, and never ask it for a comment that they do not allow. If it writes code or tests, pass it the rules about tests too, and ask it to report the gaps (behaviors with no automated test, or whose code was written before a test for it had failed, and changes only in how something looks, with whether someone saw them on screen or in a screenshot) and each command that changed a device: install, uninstall, tests, wipe, erase, shutdown or how it shows things.
 - A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
 - If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
 - Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, the main agent starts a general agent that reads all of `agents/<name>.md` and follows it. Give it the role's limits and the `tools` in that file as the only ones it may use, read-only if your tool can and the role edits no files. If in this session the error showed that one of these agents did not start because of its model, you may skip the attempt for another whose file names the same model and start the general agent: say that you did not try it, and why. Only if the general agent fails, follow the file yourself. A review that you do yourself is not independent.
@@ -76,7 +76,7 @@ Whoever calls a role finds who does it:
 
 - `repositories/<name>/`: projects. Each one is a separate git repo. Atelier ignores them.
 - `config/repositories.local.json`: project registry (`name`, `remote`, `path`, `default_branch`).
-- `agents/`: Atelier's agents, one file per role.
+- `agents/`: one agent file per role.
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
 - `skills/`: Atelier's own skills. When you follow a skill, an agent's file or a rules file yourself, read all of it: do not set a line limit. If your tool returns only a part, read the rest.
@@ -104,13 +104,13 @@ Whoever calls a role finds who does it:
 - Write everything in English: docs, code, comments, commit and PR messages, and what scripts print.
 - A new skill is added only after the task was done by hand 2 or 3 times.
 - No names, URLs, IDs or data from employers or clients.
-- Skills and rules are written from scratch. Third-party ones are installed from their original source, after checking the license.
+- Write skills and rules from scratch. Install third-party ones from their original source, after checking the license.
 - If the registry has a project with the same remote as the root's `origin`, change Atelier there, as a project, not in the root. The root stays on its default branch and runs the tools. If the root has uncommitted changes to Atelier, ask.
 - Workspace check: `./scripts/doctor.sh`, in the root.
 
 ## Project commands
 
-Atelier's own commands, for its clone. Not defaults for other projects.
+For Atelier's clone. Not defaults for other projects.
 
 - Platform: none
 - Build: none

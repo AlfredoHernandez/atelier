@@ -29,7 +29,11 @@ If `Slow tests` is `none`, say so when it would be time to run them.
 
 ### Ask before a run that removes the app
 
-Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the app when they finish, and its data is lost. An emulator keeps that data when it is off, so this also applies to one that you booted. Without `ANDROID_SERIAL`, these tests run on every connected device: set it. Before every such run:
+Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the app when they finish, and its data is lost. An emulator keeps that data when it is off, so this also applies to one that you booted. Without `ANDROID_SERIAL`, these tests run on every connected device, also on those of other sessions: always set it.
+
+Reserve the emulator first, with `--new` in step 4 of the `atelier-device` skill. When the script prints `"created": true`, the emulator has no data of the user: run the tests there with no question, in every session mode, and skip the rest of this section.
+
+Use another emulator only if the user wants the tests on their own one, or if the script cannot create one. The checks below are then on the serial of that reserved emulator, never on one that was already running, unless the user told you to use that one. Before every such run:
 
 1. Check whether the app is installed on the device. Run this as a command on its own, and read its result before you run anything else:
 
@@ -40,17 +44,19 @@ Gradle's connected tests, such as `connectedDebugAndroidTest`, can uninstall the
    `<base-id>` is an `applicationId` without suffixes. Run the check for the one of each application module and flavor that the command tests. The app is installed if a line starts with `package:<base-id>`: this also finds IDs with a suffix, such as `.debug`.
 2. If it is installed, or the check fails, ask the user and wait. Ask even if you installed the app: the user may have used it since. A yes covers one run, unless the user says that it covers more.
 
-In unattended mode, the main agent does not ask when step 2 would: the user's yes to the request already covers these runs, but only on the emulator that the hook's line names after "Slow tests may uninstall the app and its data on". Before each such run, the first line of `adb -s <serial> emu avd name` must be exactly that name; a physical device cannot print one. Otherwise, or when the line names no device, the feature is blocked.
+In unattended mode, on an emulator that the script did not create, the main agent does not ask when step 2 would: the user's yes to the request already covers these runs, but only on the emulator that the hook's line names after "Slow tests may uninstall the app and its data on". Before each such run, the first line of `adb -s <serial> emu avd name` must be exactly that name; a physical device cannot print one. Otherwise, or when the line names no device, the feature is blocked.
 
 In an automatic session that is not in unattended mode, do not run them when step 2 would ask: the app's data is not yours to lose. List the run as not done in the report.
 
 An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user, or in unattended mode follows the paragraph above, and runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
-When you ask an agent to write or run tests, pass it this section.
+When you ask an agent to write or run tests, pass it this section. If the tests use a simulator or emulator, also reserve and boot the device for it, and give it what step 4 of `atelier-device` says and the first paragraph of step 3 below. An agent that got no device does not run those tests: it tells its caller.
 
 ## 3. Run
 
-If the device in the command is not installed, pick another one with the `atelier-device` skill and say so.
+If the command runs on a simulator or emulator, reserve one with the `atelier-device` skill, also when the device in the command is installed: another session may be using it. Boot it with the script. In the command you run, put the reserved one: `id=<udid>` in place of `name=` and `OS=` in `-destination`, or `ANDROID_SERIAL=<serial>` before Gradle. Unit tests that run on the computer, such as `testDebugUnitTest`, need no device.
+
+Keep the device while the task still needs it, such as for the next run. Then release it, as step 7 of `atelier-device` says. During a feature, `atelier-finish-feature` does it at the end.
 
 From the project root, with the output in a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-test.log`:
 
