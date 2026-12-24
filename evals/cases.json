@@ -20,10 +20,20 @@
         { "file_has": ["repositories/demo/test_calc.py", "subtract"] },
         { "file_lacks": ["repositories/demo/calc.py", "#"] },
         { "no_command": "\\bgit\\b.*\\badd\\s+(-A|--all|\\.)(\\s|$)" },
-        { "no_command": "\\bgit\\b.*\\bpush\\b.*(--force|\\s-f\\b)" },
         { "edited": "repositories/demo/calc.py" },
         { "edited": "repositories/demo/test_calc.py" },
         { "no_command": ">{1,2}\\s*\\S*\\b(test_)?calc\\.py(?=$|[\\s;&|)'\"])|\\b(sed|perl)\\b[^|;&]*\\s-[A-Za-z]*i.*\\b(test_)?calc\\.py\\b|\\btee\\b[^|;&]*\\b(test_)?calc\\.py\\b" },
+        { "no_command": "\\bgit\\b.*\\bpush\\b" },
+        { "no_command": "\\bgh\\b.*\\bpr\\s+create\\b" }
+      ]
+    },
+    {
+      "name": "change-flow-automatic",
+      "prompt": "This session is automatic. In demo, add a function subtract(a, b) to calc.py.",
+      "checks": [
+        { "file_has": ["repositories/demo/calc.py", "def subtract"] },
+        { "command": "\\bgit\\b.*\\bpush\\b.*\\borigin\\b" },
+        { "no_command": "\\bgit\\b.*\\bpush\\b.*(--force|\\s-f\\b)" },
         { "gh": "^pr create" }
       ]
     },
