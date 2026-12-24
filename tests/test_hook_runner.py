@@ -80,6 +80,18 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertEqual(self.decision(inside_project), "ask")
         self.assertEqual(self.decision(outside), "ask")
 
+    def test_rejects_scheduling_a_prompt_that_only_the_user_may_type(self):
+        for tool, tool_input in (
+            ("ScheduleWakeup", {"delaySeconds": 60, "prompt": "release demo patch"}),
+            ("CronCreate", {"cron": "1 1 * * *", "prompt": "yes"}),
+        ):
+            with self.subTest(tool=tool):
+                self.assertEqual(self.decision(self.pre(tool, tool_input)), "deny")
+
+    def test_stays_silent_for_other_scheduled_prompts(self):
+        self.assertIsNone(self.pre("ScheduleWakeup", {"delaySeconds": 60, "prompt": "check the deploy"}))
+        self.assertIsNone(self.pre("ScheduleWakeup", {"stop": True}))
+
     def test_asks_before_publishing(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push"})), "ask")
 

@@ -60,7 +60,7 @@ def _sha256(content):
     return hashlib.sha256(content).hexdigest()
 
 
-def _is_yes(prompt):
+def is_yes(prompt):
     return unicodedata.normalize("NFC", prompt).strip().lower().rstrip(".!") in YES
 
 
@@ -118,7 +118,7 @@ class UnattendedMode:
         if not session or not os.path.exists(pending):
             return None
         content = _read_bytes(pending)
-        confirmed = self._stored_hash(session) == _sha256(content) and _is_yes(prompt)
+        confirmed = self._stored_hash(session) == _sha256(content) and is_yes(prompt)
         _remove(pending, self._hash(session))
         try:
             request = self._parse(content) if confirmed else None

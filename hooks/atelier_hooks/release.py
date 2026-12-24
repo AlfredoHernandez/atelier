@@ -28,6 +28,10 @@ def _next_version(tags, bump):
     return ".".join(map(str, following[bump]))
 
 
+def is_release_command(text):
+    return COMMAND.fullmatch(text.strip()) is not None
+
+
 def _notice(text):
     return Notice(text, text)
 

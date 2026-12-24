@@ -9,6 +9,7 @@ from .paths import workspace_folder
 from .publishing import check_publishing
 from .release import ReleasePermission
 from .repository import git_repository_in
+from .scheduling import check_scheduled_prompt
 from .unattended import UnattendedMode
 
 
@@ -34,6 +35,8 @@ def evaluate(event, root):
     release = ReleasePermission(root, _local_now)
     if event.kind == "shell":
         return _check_command(event, release, root)
+    if event.kind == "schedule":
+        return check_scheduled_prompt(event.text)
     gate, unattended = AgentsGate(root), UnattendedMode(root, _local_now)
     if event.kind == "edit":
         states = [state.check_edit(event.path, event.tool) for state in (unattended, release)]

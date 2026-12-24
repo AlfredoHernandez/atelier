@@ -22,6 +22,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
 | Unattended mode state: writing in `.state/unattended/` other than `pending.json`, as ADR 0011 says | `deny` |
 | Release permission: writing in `.state/release/`, as [ADR 0013](0013-release-on-request.md) says | `deny` |
+| Scheduled prompts: a `ScheduleWakeup` or `CronCreate` whose prompt is the release command or a short yes, as ADR 0013 says. Only Claude Code | `deny` |
 
 Since 2026-12-23, the publishing hook does not ask for the branch and the tag of a release that the user asked for with the command of ADR 0013.
 

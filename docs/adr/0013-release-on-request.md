@@ -25,6 +25,8 @@ The hook cannot know the mode, nor what the user approved. So it reads the user'
 
 Claude Code runs the hook on the user's message also for a subagent's report, a message from another session and a scheduled task, and its documentation, read on 2026-12-23, names no field that tells them apart. In the logs, a report always arrives with text around it, so it is never the command alone. A looser match, such as any message that says "release", would let a report give the permission.
 
+A scheduled task is different: its prompt arrives alone, as written. In a test on 2026-12-24, the agent scheduled `release nosuchproject patch` with `ScheduleWakeup`, and the hook read it as the user's command. So the agent could give itself the permission, and answer the yes of [ADR 0011](0011-unattended-mode.md) too. Since then a hook rejects a `ScheduleWakeup` or `CronCreate` whose prompt is the release command or a short yes. It does not cover text typed into the terminal by another program.
+
 ## Discarded
 
 - A request file that the agent writes and the user confirms, as in unattended mode. It adds the question that this ADR removes. The command already names the project and the version.
