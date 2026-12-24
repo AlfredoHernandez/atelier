@@ -17,6 +17,8 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Safe git: `add -A` (also `--all` and `--no-ignore-removal`) | `deny`, with the form to use |
 | Local work: `branch -D` of a branch whose commits are nowhere else, a forced switch that discards changes, `stash drop` or `stash clear` with saved changes | `ask` |
 | Local work: a whole folder discarded with `restore` or `checkout` while it has uncommitted changes, or a command that the hook cannot check | `deny`, with the form to use |
+| Own files: editing `hooks/`, `.claude/settings.json`, `.claude/settings.local.json` or `.cursor/hooks.json` in the Atelier folder | `ask` in Claude Code, `deny` in Cursor |
+| Own files: writing in `.state/agents-read/` | `deny` |
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
@@ -39,6 +41,7 @@ ADR 0011 also adds hooks that answer nothing to allow or deny: after the write o
   - It checks only the paths that the command names. A new or ignored file counts when the commit or branch that the command names has a file or folder in its place, because git overwrites it. Changes in a submodule do not count: git leaves them there.
   - It runs before the whole command, so it does not see changes that an earlier part of the same command makes.
   - It asks only when it sees the loss. When it cannot tell, it rejects with a form that it can check, and nobody waits: a name in a variable or from `xargs`, a command that it cannot parse, a folder that does not exist yet, or work in the start folder when a `cd` before the call may not have run.
+- The hooks protect their own files since 2026-12-24. It is a question and not a rejection because you may ask for such a change. Cursor does not stop an edit for `ask`, so there it is a rejection.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
 - If the project has no `AGENTS.md`, its code cannot be edited.
 - Each session and each subagent must read it. After compacting or clearing the context, again.

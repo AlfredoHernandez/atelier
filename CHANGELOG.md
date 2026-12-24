@@ -7,6 +7,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - The hooks now look in the repository before a git command that can lose work that is only on your computer. They ask before `git branch -D` when the branch has commits that are nowhere else, before a forced switch that discards changes, and before `git stash drop` and `git stash clear` when there are saved changes. They reject `git restore .` and `git checkout -- .` when the folder has uncommitted changes, and tell the agent to name each file. When git shows that nothing is lost, such as for a branch that was squash-merged, they say nothing.
 - When the hooks cannot check one of those commands, such as `git branch -D "$name"`, they reject it at once with a form that they can check. The agent writes it again, and nobody waits for an answer.
 - The publishing hook now sees a push behind `nice`, `noglob`, `caffeinate`, `builtin` or `env -u`, and one that braces spell, such as `git pu{sh,ll}`.
+- The hooks protect themselves: they ask before the edit tools change `hooks/`, `.claude/settings.json`, `.claude/settings.local.json` or `.cursor/hooks.json` in the Atelier folder. Cursor rejects the change. The clone of Atelier in `repositories/` is not affected.
 
 ## 0.13.0 - 2026-12-24
 

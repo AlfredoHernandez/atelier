@@ -6,6 +6,7 @@ from .attribution import check_attribution
 from .decision import joined, strictest
 from .git_safety import check_git_safety
 from .local_work import check_local_work
+from .own_files import OwnFiles
 from .paths import workspace_check
 from .publishing import check_publishing
 from .release import ReleasePermission
@@ -41,7 +42,7 @@ def evaluate(event, root):
         return check_scheduled_prompt(event.text)
     gate, unattended = AgentsGate(root), UnattendedMode(root, _local_now)
     if event.kind == "edit":
-        states = [state.check_edit(event.path, event.tool) for state in (unattended, release)]
+        states = [state.check_edit(event.path, event.tool) for state in (unattended, release, OwnFiles(root))]
         return strictest(states + [gate.check_edit(event.path, event.session, event.agent)])
     if event.kind == "read":
         gate.record_read(event.path, event.session, event.agent)

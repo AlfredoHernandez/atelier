@@ -4,7 +4,7 @@ import json
 import os
 from typing import NamedTuple
 
-from .decision import Decision, Notice
+from .decision import Decision, Notice, deny
 
 
 class Event(NamedTuple):
@@ -95,6 +95,8 @@ class CursorAdapter:
     def render(self, decision, event):
         if not isinstance(decision, Decision):
             return "{}"
+        if event.kind == "edit" and decision.action == "ask":
+            decision = deny(decision.reason + " Cursor does not stop an edit to ask, so the user makes this change.")
         # The CLI shows `user_message` to the agent, so the reason goes in both.
         return json.dumps(
             {
