@@ -27,6 +27,7 @@ class ProgramCall(NamedTuple):
     directories: List[str]
     program: str
     arguments: List[str]
+    is_fed_by_xargs: bool = False
 
 
 class GitCall(NamedTuple):
@@ -36,6 +37,7 @@ class GitCall(NamedTuple):
     options: Tuple[str, ...] = ()
     # Without the `cd` commands before the call: the hook cannot know whether they ran.
     own_directories: Tuple[str, ...] = ()
+    is_fed_by_xargs: bool = False
 
 
 def _has_line(lines, text):
@@ -89,8 +91,7 @@ def program_calls(command):
     code, substituted = lift_expansions(kept.replace("\\\n", ""))
     directories = []
     for words in filter(None, map(without_redirections, split_commands(code))):
-        if words[0] == "cd" and len(words) == 2:
-            directories.append(words[1])
+        directories.extend(_entered_folder(words))
         for call in _program_calls_in(words):
             yield call._replace(directories=directories + call.directories)
     for inner in substituted + substitutions_in_text(expanded):
@@ -105,7 +106,9 @@ def git_calls(command):
         parsed = _parse_git(call.arguments) if call.program == "git" else None
         if parsed:
             yield parsed._replace(
-                directories=call.directories + parsed.directories, own_directories=tuple(parsed.directories)
+                directories=call.directories + parsed.directories,
+                own_directories=tuple(parsed.directories),
+                is_fed_by_xargs=call.is_fed_by_xargs,
             )
 
 
@@ -117,17 +120,26 @@ def _starts_heredoc(text_before):
     return not _inside_quotes(text_before) or OPEN_SUBSTITUTION.search(text_before) is not None
 
 
-def _program_calls_in(words):
+def _entered_folder(words):
     words = _skip_prefixes(words)
+    if not words or words[0] not in ("cd", "pushd"):
+        return []
+    folders = [word for word in words[1:] if word == "-" or not word.startswith("-")]
+    return folders if len(folders) == 1 else []
+
+
+def _program_calls_in(all_words):
+    words = _skip_prefixes(all_words)
     if not words:
         return
+    prefixes = map(os.path.basename, all_words[: -len(words)])
     program = os.path.basename(words[0])
     if program in SHELLS:
         for index, word in enumerate(words[1:-1], start=1):
             if re.match(r"^-[a-z]*c$", word):
                 yield from program_calls(words[index + 1])
                 return
-    yield ProgramCall([], program, words[1:])
+    yield ProgramCall([], program, words[1:], is_fed_by_xargs="xargs" in prefixes)
 
 
 def _skip_prefixes(words):

@@ -15,6 +15,8 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Safe git: `reset --hard`, `clean -f` | `ask`: asks for your permission |
 | Safe git: `push --force` (also `--force-with-lease` and `+branch`), and `clean -f` with `-x` or `-X` in the Atelier folder, outside `repositories/<name>/` | `deny` |
 | Safe git: `add -A` (also `--all` and `--no-ignore-removal`) | `deny`, with the form to use |
+| Local work: `branch -D` of a branch whose commits are nowhere else, a forced switch that discards changes, `stash drop` or `stash clear` with saved changes | `ask` |
+| Local work: a whole folder discarded with `restore` or `checkout` while it has uncommitted changes, or a command that the hook cannot check | `deny`, with the form to use |
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
 | No attribution: `Co-Authored-By` or "Generated with / Made by" an AI, as a line of its own in a commit | `deny` |
@@ -30,7 +32,13 @@ ADR 0011 also adds hooks that answer nothing to allow or deny: after the write o
 
 - The publishing hook was added on 2026-11-26. Since ADR 0009, the hook does not ask for a task branch and its PR, in any session mode; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen. An automatic session ([ADR 0010](0010-session-mode.md)) does not change this.
 - Until 2026-12-19, `add -A` asked too. In the logs of one week it was the question that waited the longest, and the rules never allow the command. So the hook rejects it and gives the agent the form that names the files: `git add -- <path>...` also stages a deleted file. You cannot approve a rejected command: if you want it, run it yourself in a terminal. If the `add -A` itself could not be parsed, it still asks.
-- Until 2026-12-24, a forced push asked, and so did `git clean -fdx` in the Atelier folder. The rules never allow either, and a question is not a sure stop: in Claude Code's auto permission mode, a command went on 4 seconds after the hook answered `ask`, and the log does not show who answered. So the hook rejects both. If one of them could not be parsed, it still asks. The hook cannot know whether a `cd` before the clean ran, so it also rejects `cd repositories/<name> && git clean -fdx` from the Atelier folder, and gives the form that names the folder: `git -C repositories/<name> clean ...`, which asks. A folder that only the shell knows, such as `git -C "$dir"`, asks too.
+- Until 2026-12-24, a forced push asked, and so did `git clean -fdx` in the Atelier folder. The rules never allow either, so a question only makes someone wait, and the hook rejects both. If one of them could not be parsed, it still asks. The hook cannot know whether a `cd` before the clean ran, so it also rejects `cd repositories/<name> && git clean -fdx` from the Atelier folder, and gives the form that names the folder: `git -C repositories/<name> clean ...`, which asks. A folder that only the shell knows, such as `git -C "$dir"`, asks too.
+- The local work hook was added on 2026-12-24. A question can stop an automatic session for hours, so the hook reads the repository first and stays silent when nothing is lost:
+  - A branch loses nothing when its commits are in a remote-tracking branch, a tag or a local branch that stays. After a squash merge they are not, so the hook also looks for that merge in the last 50 commits of `origin/HEAD` since the branch: it merges the branch into the parent of each one with `git merge-tree`, which changes no branch and no file, and compares the result with that commit. If they are equal, that commit has all of the branch. Without this, almost every merge of an automatic session would ask. Merging the branch into today's `origin/HEAD` is not enough: the next merge often edits the same lines, such as those of the changelog, and a commit that undoes part of the branch would look merged.
+  - The hook does not check named files, such as `git restore <file>`: `AGENTS.md` says when the agent asks first. `git restore --staged` loses nothing.
+  - It checks only the paths that the command names. A new or ignored file counts when the commit or branch that the command names has a file or folder in its place, because git overwrites it. Changes in a submodule do not count: git leaves them there.
+  - It runs before the whole command, so it does not see changes that an earlier part of the same command makes.
+  - It asks only when it sees the loss. When it cannot tell, it rejects with a form that it can check, and nobody waits: a name in a variable or from `xargs`, a command that it cannot parse, a folder that does not exist yet, or work in the start folder when a `cd` before the call may not have run.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
 - If the project has no `AGENTS.md`, its code cannot be edited.
 - Each session and each subagent must read it. After compacting or clearing the context, again.
@@ -52,6 +60,11 @@ A hook filters common mistakes. It is not a security barrier.
 
 - `git add .`, `git commit -a`, `git stage -A` and shortened options such as `--al` are not checked. The plan only asks for `add -A`.
 - Only some prefixes before git are recognized, such as `sudo`, `env`, `xargs` and `timeout`.
+- After `popd`, in a function or in a git alias, the hook looks in another folder than the one where the command runs.
+- `git branch -D` of a squash-merged branch still asks when there is no `origin/HEAD`, when the merge went into another branch than the default, when the default branch was merged back into the branch after its merge, and when the PR got a commit that the local branch does not have. So it does with a git older than 2.38, which has no `merge-tree --write-tree`.
+- With `--recurse-submodules` or `submodule.recurse`, git does discard the changes in a submodule, and the hook does not see it.
+- Other ways to lose local work are not checked, such as shortened options like `git checkout --forc`, `git checkout -B`, `git switch -C`, `git branch -f` or `-M`, `git worktree remove --force`, `git rm -f` and `git update-ref -d`. Neither is the deletion of a remote branch whose commits are nowhere else, beyond the question for its push.
+- A remote-tracking branch counts as saved, also when GitHub deleted that branch and `git fetch --prune` has not run yet.
 - Other ways to publish are not checked: `gh api`, a GitHub connector (MCP), `git subtree push`, `gh repo create --push`, a script or a git alias. Neither are other `gh` actions, such as `gh pr merge` without `--admin`, or comments.
 - Some commands that publish nothing also ask, such as `git push --help` and, since ADR 0009, `git push --dry-run`: `-n` can be the value of another option, as in `-o -n`.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook. In a trial on 2026-11-30, a Claude Code session wrote its Kotlin code with commands, so this hook did not check those edits. `AGENTS.md` now asks for the file tools to write and change files, which is only an instruction. It lets commands move, delete and restore files, and the hook does not check those either.
@@ -79,10 +92,12 @@ In the Cursor app, when `git add -A` still asked, with a chained command that in
 
 In an interactive Claude Code 2.1.332 session in auto permission mode, the session log shows that the publishing hook answered `ask` for a `git push` and for a `gh pr create`. Both commands then ran. The log does not show whether a question appeared on screen.
 
+On 2026-12-24, the logs of one month had 66 questions from the hooks, almost all in auto permission mode or in subagents. The commands waited: 14 of them ended more than 5 minutes after the question. One had a syntax error, so it takes no time to run, and it ended 6.7 hours after its question. So `ask` holds a command in auto mode. This comes from the logs: nobody watched the screen for it.
+
 ## To be verified
 
 - The publishing hook in Cursor. It only has tests there.
 - In the Cursor app: the attribution and `AGENTS.md` hooks.
-- In interactive Claude Code: that `ask` shows the question. According to the documentation, also in auto mode. It does not say what happens in `bypassPermissions` mode.
+- In interactive Claude Code: what `ask` does in `bypassPermissions` mode. The documentation does not say it.
 - The reset after compacting the context, in both tools. It only has tests.
 - Whether Cursor subagents share the session.

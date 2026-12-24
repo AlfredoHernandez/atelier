@@ -80,6 +80,22 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertEqual(self.decision(inside_project), "ask")
         self.assertEqual(self.decision(outside), "ask")
 
+    def test_looks_in_the_repository_before_a_command_that_can_lose_work(self):
+        self.make_demo_repository()
+        discard, delete = "git -C repositories/demo restore .", "git -C repositories/demo branch -D feature/x"
+
+        self.assertIsNone(self.pre("Bash", {"command": discard}))
+        self.assertIsNone(self.pre("Bash", {"command": delete}))
+
+        demo = ["git", "-C", str(self.demo)]
+        subprocess.run([*demo, "add", "AGENTS.md"], env=self.env, check=True)
+        subprocess.run([*demo, "switch", "-q", "feature/x"], env=self.env, check=True)
+        subprocess.run([*demo, "commit", "-q", "-m", "Only here"], env=self.env, check=True)
+        (self.demo / "AGENTS.md").write_text("changed")
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": discard})), "deny")
+        self.assertEqual(self.decision(self.pre("Bash", {"command": delete})), "ask")
+
     def test_rejects_scheduling_a_prompt_that_only_the_user_may_type(self):
         for tool, tool_input in (
             ("ScheduleWakeup", {"delaySeconds": 60, "prompt": "release demo patch"}),

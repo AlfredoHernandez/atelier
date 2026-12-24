@@ -5,6 +5,7 @@ from .agents_gate import AgentsGate
 from .attribution import check_attribution
 from .decision import joined, strictest
 from .git_safety import check_git_safety
+from .local_work import check_local_work
 from .paths import workspace_check
 from .publishing import check_publishing
 from .release import ReleasePermission
@@ -24,6 +25,7 @@ def _check_command(event, release, root):
     return strictest(
         [
             check_git_safety(event.command, workspace_check(root, event.cwd)),
+            check_local_work(event.command, git_repository_in(event.cwd)),
             check_publishing(event.command, git_repository_in(event.cwd), release_covers),
             check_attribution(event.command, event.cwd),
             check_admin_merge(event.command),

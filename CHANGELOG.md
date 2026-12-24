@@ -4,6 +4,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The hooks now look in the repository before a git command that can lose work that is only on your computer. They ask before `git branch -D` when the branch has commits that are nowhere else, before a forced switch that discards changes, and before `git stash drop` and `git stash clear` when there are saved changes. They reject `git restore .` and `git checkout -- .` when the folder has uncommitted changes, and tell the agent to name each file. When git shows that nothing is lost, such as for a branch that was squash-merged, they say nothing.
+- When the hooks cannot check one of those commands, such as `git branch -D "$name"`, they reject it at once with a form that they can check. The agent writes it again, and nobody waits for an answer.
+
 ## 0.13.0 - 2026-12-24
 
 - `babysit` now reads every comment of a PR: the threads on the code, the text of the reviews and the conversation. It checks each point in the code, fixes the real problems, and then answers, **from your GitHub account**, with what changed and in which commit, and resolves the thread. If a point is not valid, it answers why and leaves the thread open for you. It only reports comments from people who are not the owner, a member or a collaborator, and does not merge while one of them shows a real problem. Before, it never answered, and it did not read the conversation.
