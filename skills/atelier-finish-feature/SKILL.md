@@ -100,11 +100,16 @@ First look for an open PR of this branch:
 (cd <path> && gh pr list --head <branch> --state open --json number,url,title,body)
 ```
 
-Push the task branch and open its PR without asking: the request for the change covers it, once the tests of step 3 pass and the review of step 4 is done. Ask first if a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR. Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. Your tool's own permission settings may still ask. If the user, in the chat, a project's `AGENTS.md` or their own rules, asks to see the PR first or not to push, follow that and ask. In an automatic session, only the chat counts here, as "Session mode" in Atelier's `AGENTS.md` says.
+Push only once the review of step 4 is done and the tests of step 3 pass, or the user chose to continue with a failing one.
 
-If there is already a PR, push the new commits to it without asking. Show its current title and body, and the new text as a proposal, and ask whether to change them: the push does not cover that change. In an automatic session, change them without asking and show both texts in the report.
+- In a supervised session, ask before you push the task branch and open its PR, in one question. Give the report of step 7 first. Then show the commits (`git -C <path> log --oneline origin/<default_branch>..HEAD`), the title, the body and the labels. If the branch has an open PR, show the new commits (`git -C <path> log --oneline origin/<branch>..HEAD`), its current title and body, and the new text: the question covers the push and the new text, and the user may agree to the push only. If a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR, say so in the question.
+  - A request for the change is not that permission. A request in the chat to push it or to open its PR is, for that time: do not ask again, unless one of the two problems above is there. A line in `config/rules.local.md` or in the user's global rules that lets you push without asking counts too.
+  - A request to push to an open PR covers only the push. Show its current text and the new one, and ask before you change it. Ask the same when only the text changes, such as after a check on a device.
+  - A yes covers the commits and the text that you showed. If you make another commit or change the text before the push, ask again. If the user asks for a change instead, make it and go back to step 3.
+  - If the user says no, do not push. The commits stay on this computer: say so, and stop.
+- In an automatic session or in unattended mode, push the task branch and open its PR without asking. If there is already a PR, push to it and change its text without asking, and show both texts in the report. If the user asked in the chat to see the PR first or not to push, follow that. A project's `AGENTS.md` or the user's own rules do not count here, as "Session mode" in Atelier's `AGENTS.md` says.
 
-Then push, never with force:
+Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. The hooks do not know the session's mode, so their silence is not the user's yes. Your tool's own permission settings may still ask. Never push with force:
 
 ```bash
 git -C <path> push -u origin <branch>:refs/heads/<branch>
@@ -137,11 +142,11 @@ If there is no PR, create it:
 
 Repeat `--label` for each label, and leave it out if none fits.
 
-If step 5 recorded files, publish them now with step 7 of `atelier-record-demo`, before `babysit` can merge the PR. Once it is published, add a line with its link to the `Summary` of the generated text, build the body again with the script, and send it with `gh pr edit`. In a supervised session, give the report of step 7 below first. Then ask whether to publish, as `atelier-record-demo` says: that question also covers this line. Ask the next question only after the answer. If the project's `PR artifacts` turned publishing off, there is no such question. If the user did not agree to the new text of an open PR, do not send it: give the link in the report only. If the files were not published, leave the PR's text as it is.
+If step 5 recorded files, publish them now with step 7 of `atelier-record-demo`, before `babysit` can merge the PR. Once it is published, add a line with its link to the `Summary` of the generated text, build the body again with the script, and send it with `gh pr edit`. In a supervised session, ask first whether to publish, as `atelier-record-demo` says: that question also covers this line. Ask the next question only after the answer. If the project's `PR artifacts` turned publishing off, there is no such question. If the user did not agree to the new text of an open PR, do not send it: give the link in the report only. If the files were not published, leave the PR's text as it is.
 
 If the PR changes what the app does for its users and nobody tried that in the running app, propose to check it now with `atelier-verify-feature`, before `babysit` can merge the PR. An automated test or a screenshot of the new screen is not such a try. Say which cases it would check. Do not propose it for a project with `Platform: none`, or when no case can be made to happen on a simulator or emulator. For new commits on an open PR, also after a fix, propose only the cases that they change, and nothing that the user already declined. Leaving the task branch to build needs no other question.
 
-- In a supervised session, ask whether to do it, after the report. A yes does not cover the publishing: that skill says when to ask. Ask about `babysit` only after the answer, and after the check if it is a yes.
+- In a supervised session, ask whether to do it, after the push. A yes does not cover the publishing: that skill says when to ask. Ask about `babysit` only after the answer, and after the check if it is a yes.
 - In an automatic session, decide yourself whether to do it, and say why in the report. Skip each part where that skill would ask, except the publishing, which follows its step 6.
 - In unattended mode, do not do it: the PR's text says that nobody tried it.
 
@@ -157,7 +162,7 @@ Say the PR URL, what ran and its result, what the review found and what you fixe
 - What the check on a device showed, or that nobody tried the change in the running app.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
-Give this report after the push. If you stopped to ask about the push, give it before the question. If `CI` is `none`, say that the tests ran only on this machine.
+In a supervised session that asks about the push, give this report before the question, without the PR URL. After the push, give only the URL and what is new. If there was no question, because the user had already asked for the push, or in an automatic session or unattended mode, give all of it after the push. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR yourself. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
 
@@ -171,7 +176,7 @@ In an automatic session, start the `babysit` role for this PR, without asking, a
 
 Put what each run did, whether it merged the PR, and what waited in the report. When a run merged the PR, follow "After the merge" below.
 
-In a supervised session, do not start the `babysit` role on your own. After the push, end the report with a question instead:
+In a supervised session, do not start the `babysit` role on your own. After the push, end with a question instead:
 
 - When you opened the PR, ask whether to start the `babysit` role for this PR. Say that one run fixes failing checks, review comments and conflicts. Say that it merges the PR when its checks pass and no review asks for changes, also with no approval. Say that `/loop` or a scheduled task repeats it.
 - When you pushed to an open PR, check it:

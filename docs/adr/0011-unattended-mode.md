@@ -111,7 +111,7 @@ At the end, in the chat and as a notification where the tool can send one:
 - `reset` also adds the line again, as above.
 - `edit` denies writes to `.state/unattended/` other than `pending.json`.
 - `gh pr merge --admin` is denied in every mode. It bypasses branch protection, and `babysit` already never uses it.
-- No hook becomes softer in this mode. The pushes and PRs that the loop needs already go out without asking since ADR 0009.
+- No hook becomes softer in this mode. The pushes and PRs that the loop needs already go out without a question from the hook since ADR 0009.
 
 ## Why a state file now
 

@@ -36,9 +36,10 @@ def _correction(pushes, branches):
         by_repository.setdefault(tuple(call.directories), []).extend(pushed)
     forms = " and, for the other folder, ".join(_full_form(pushed) for pushed in by_repository.values())
     return deny(
-        "Atelier: nothing ran. A push of a task branch needs no permission when it is written in full and alone: {}, "
+        "Atelier: nothing ran. Write the push of a task branch in full and alone: {}, "
         "with no quotes, pipe, redirection, variable or other option. Run each command in its own call, "
-        "in the same order, and stop if one fails.".format(forms)
+        "in the same order, and stop if one fails. In a supervised session, only with the user's permission for this push, "
+        "or in a `babysit` run that they asked for.".format(forms)
     )
 
 
@@ -97,9 +98,9 @@ def _check_pushes(command, pushes, repository_in, release_covers):
 
 
 def check_publishing(command, repository_in=lambda directories: UnknownRepository(), release_covers=lambda call: False):
-    """Only a lone `git [-C dir] push [-u] origin <b>:refs/heads/<b>...` of local task branches needs no permission.
+    """Only a lone `git [-C dir] push [-u] origin <b>:refs/heads/<b>...` of local task branches gets no question.
 
-    A lone push that `release_covers` accepts needs none either.
+    A lone push that `release_covers` accepts gets none either.
 
     The same push written another way is denied with that form, so that the agent corrects it and nobody has to answer.
     """
