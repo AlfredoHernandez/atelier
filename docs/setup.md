@@ -90,4 +90,4 @@ In a terminal, `./setup.sh` asks whether to install the agents for all your proj
 - The links show the branch that is checked out in Atelier. If you move the Atelier folder, install again.
 - Undo removes only links that point to Atelier.
 - After an install, `doctor.sh` reports a link that is missing, broken or replaced by a copy.
-- The agents are the author's and are not edited for you: some mention a global rules file (`~/.claude/CLAUDE.md`), some save memory in your home folder, and `babysit` can push and merge when you ask for it. Read an agent before you install it.
+- The agents are the author's and are not edited for you: some mention a global rules file (`~/.claude/CLAUDE.md`), some save memory in your home folder, and `babysit` can push, merge and answer PR comments from your GitHub account when you ask for it. Read an agent before you install it.
