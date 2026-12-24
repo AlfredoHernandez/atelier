@@ -159,6 +159,18 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.read_registry(), [])
 
+    def test_registers_nothing_when_the_remote_has_no_default_branch(self):
+        remote = self.make_remote("demo")
+        commit = self.git("-C", remote, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "On no branch")
+        self.git("-C", remote, "update-ref", "--no-deref", "HEAD", commit)
+
+        result = self.add(remote)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("default branch", result.stderr)
+        self.assertEqual(self.read_registry(), [])
+        self.assertFalse((self.root / "repositories/demo").exists())
+
     def test_fails_with_usage_without_a_remote(self):
         for args in [[], ["--name", "demo"], ["one", "two"], ["one", "--name"]]:
             with self.subTest(args=args):

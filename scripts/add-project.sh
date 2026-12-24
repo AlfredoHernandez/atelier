@@ -77,7 +77,11 @@ check_can_add
 
 mkdir -p "$ATELIER_ROOT/repositories"
 git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'"
-register "$(default_branch_of "$destination")"
+if ! branch="$(default_branch_of "$destination" 2>/dev/null)" || [ -z "$branch" ]; then
+  rm -rf "$destination"
+  fail "cannot tell the default branch of '$remote': its HEAD points to no branch"
+fi
+register "$branch"
 
 echo "Project '$name' cloned and registered in repositories/$name"
 if has_swift_files "$destination"; then
