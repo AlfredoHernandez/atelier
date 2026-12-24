@@ -21,6 +21,10 @@ def _forced_clean(arguments):
     return has_flag(arguments, "f", "--force")
 
 
+def _cleans_ignored_files(arguments):
+    return has_flag(arguments, "x") or has_flag(arguments, "X")
+
+
 def _add_everything(arguments):
     return has_flag(arguments, "A", "--all", "--no-ignore-removal")
 
@@ -34,8 +38,18 @@ ADD_BY_PATH = deny(
     "Name each file, with no -A or --all: `git add -- <path>...`. It also stages a deleted file."
 )
 
+# A question is not a sure stop: the tool's own permission mode may answer it. The rules never allow these two.
+NO_FORCED_PUSH = deny(
+    "Atelier: nothing ran. A forced push can lose work that is on the remote, and the rules never allow it. "
+    "Merge the base branch instead of rewriting commits. If the user wants it, they run it in a terminal."
+)
+NO_WORKSPACE_CLEAN = deny(
+    "Atelier: nothing ran. 'git clean' with -x or -X in the Atelier folder deletes the projects, the notes and "
+    "the local configuration, which git ignores. If the user wants it, they run it in a terminal."
+)
+
 RISKS = {
-    "push": (_forced_push, _permission("git push --force")),
+    "push": (_forced_push, NO_FORCED_PUSH),
     "reset": (_hard_reset, _permission("git reset --hard")),
     "clean": (_forced_clean, _permission("git clean -f")),
     "add": (_add_everything, ADD_BY_PATH),
@@ -48,16 +62,20 @@ UNPARSEABLE_RISK = re.compile(
 )
 
 
-def _check_call(call):
+def _check_call(call, in_workspace):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
-    return decision if is_risky and is_risky(call.arguments) else None
+    if not (is_risky and is_risky(call.arguments)):
+        return None
+    if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and in_workspace(call.directories):
+        return NO_WORKSPACE_CLEAN
+    return decision
 
 
-def check_git_safety(command):
+def check_git_safety(command, in_workspace=lambda directories: False):
     decisions = []
     try:
         for call in git_calls(command):
-            decisions.append(_check_call(call))
+            decisions.append(_check_call(call, in_workspace))
     except ValueError:
         if UNPARSEABLE_RISK.search(command):
             decisions.append(_permission("a git command that could not be parsed"))
