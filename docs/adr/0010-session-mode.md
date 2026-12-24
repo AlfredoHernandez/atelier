@@ -42,7 +42,7 @@ Added on 2026-12-24. Until then, supervised kept the rules as they were, and pus
 
 - It asks before a step that leaves the computer or that cannot be undone easily: the push and the PR, new commits and new text for an open PR, publishing files in a PR, `babysit`, a merge, a release and its tag, and deleting a branch. It also asks before it amends or rewrites commits.
 - One question covers the push and the PR, so that the user answers once. It comes after the report, with the commits and the PR's text.
-- A request in the chat to push or to open the PR is the permission, for that time.
+- A request in the chat to push or to open the PR is the permission, for that time. It does not cover new text for an open PR. A line in `config/rules.local.md` or in the user's global rules that lets the agent push without asking is a permission too, because those files win over the defaults.
 - It does not ask before it creates the task branch or commits on it. Both stay on the computer, and the request for the change covers them.
 - If the user says no, the commits stay on the computer and the task ends there.
 
@@ -85,4 +85,6 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 
 ## Verified
 
-Only the text of the rules is tested: `tests/test_key_rules.py` checks the key phrases in `AGENTS.md` and `atelier-finish-feature`, for what automatic allows and for the limits. No session was run in either mode.
+Only the text of the rules is tested: `tests/test_key_rules.py` checks the key phrases in `AGENTS.md` and `atelier-finish-feature`, for what automatic allows and for the limits.
+
+On 2026-12-24, one session of each mode ran on the demo project of the evals, with Claude Code in `-p` mode. The supervised one committed, showed its report and the PR's text, asked whether to push and open the PR, and pushed nothing. The automatic one pushed, opened the PR and started `babysit` without a question. One run is a sample, not a proof. New commits on an open PR were not tried.

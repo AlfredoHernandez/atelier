@@ -46,7 +46,7 @@ Save it in the Atelier root, as `memories/knowledge/<project>/plan-<name>.md`. G
 
 Show it to the user. If they asked only for a plan, stop here.
 
-- Supervised session: ask whether to start, and whether each part gets its own PR.
+- Supervised session: ask whether to start, and whether each part gets its own PR. A yes to the plan is not permission to push: `atelier-finish-feature` asks for each PR.
 - Automatic session: go on without asking. Keep one branch and one PR, with the commits grouped by part, in that order, unless the user asked for several PRs.
 - Unattended mode: go on without asking, with one PR for the feature.
 

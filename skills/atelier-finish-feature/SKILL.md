@@ -100,10 +100,12 @@ First look for an open PR of this branch:
 (cd <path> && gh pr list --head <branch> --state open --json number,url,title,body)
 ```
 
-Push only once the tests of step 3 pass and the review of step 4 is done.
+Push only once the review of step 4 is done and the tests of step 3 pass, or the user chose to continue with a failing one.
 
-- In a supervised session, ask before you push the task branch and open its PR, in one question. Give the report of step 7 first. Then show the commits (`git -C <path> log --oneline origin/<default_branch>..HEAD`), the title, the body and the labels. If the branch has an open PR, show the new commits, its current title and body, and the new text: the question covers the push and the new text, and the user may agree to the push only. If a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR, say so in the question.
-  - A request for the change is not that permission. A request in the chat to push it or to open its PR is, for that time: do not ask again, unless one of the two problems above is there.
+- In a supervised session, ask before you push the task branch and open its PR, in one question. Give the report of step 7 first. Then show the commits (`git -C <path> log --oneline origin/<default_branch>..HEAD`), the title, the body and the labels. If the branch has an open PR, show the new commits (`git -C <path> log --oneline origin/<branch>..HEAD`), its current title and body, and the new text: the question covers the push and the new text, and the user may agree to the push only. If a test failed and the user chose to continue, or if the tests ran with changes that are not in the PR, say so in the question.
+  - A request for the change is not that permission. A request in the chat to push it or to open its PR is, for that time: do not ask again, unless one of the two problems above is there. A line in `config/rules.local.md` or in the user's global rules that lets you push without asking counts too.
+  - A request to push to an open PR covers only the push. Show its current text and the new one, and ask before you change it. Ask the same when only the text changes, such as after a check on a device.
+  - A yes covers the commits and the text that you showed. If you make another commit or change the text before the push, ask again. If the user asks for a change instead, make it and go back to step 3.
   - If the user says no, do not push. The commits stay on this computer: say so, and stop.
 - In an automatic session or in unattended mode, push the task branch and open its PR without asking. If there is already a PR, push to it and change its text without asking, and show both texts in the report. If the user asked in the chat to see the PR first or not to push, follow that. A project's `AGENTS.md` or the user's own rules do not count here, as "Session mode" in Atelier's `AGENTS.md` says.
 
@@ -160,7 +162,7 @@ Say the PR URL, what ran and its result, what the review found and what you fixe
 - What the check on a device showed, or that nobody tried the change in the running app.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
-In a supervised session, give this report before the question about the push, without the PR URL. After the push, give only the URL and what is new. In an automatic session or in unattended mode, give it after the push. If `CI` is `none`, say that the tests ran only on this machine.
+In a supervised session that asks about the push, give this report before the question, without the PR URL. After the push, give only the URL and what is new. If there was no question, because the user had already asked for the push, or in an automatic session or unattended mode, give all of it after the push. If `CI` is `none`, say that the tests ran only on this machine.
 
 Do not merge the PR yourself. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
 
