@@ -37,6 +37,7 @@ Other commands: `atelier update` gets a new version, `atelier doctor` checks the
 ## Documentation
 
 - [How it works](docs/how-it-works.md): the flow of a code change, session modes and the skills.
+- [Architecture](docs/architecture.md): a diagram of the parts of Atelier and how they work together.
 - [Setup](docs/setup.md): install, open Atelier and use its agents in other projects.
 - [Updating](docs/updating.md): get new versions of Atelier.
 - [Your own rules and roles](docs/customizing.md)
