@@ -9,7 +9,7 @@ A hook is a script that runs on its own. `setup.sh` installs them in Atelier, wi
   - Asks before a forced switch, such as `git checkout -f` or `git switch --discard-changes`, that would discard changes without a commit or overwrite a new file.
   - Asks before `git stash drop` and `git stash clear` when there are saved changes.
   - Rejects `git restore .`, `git checkout -- .` and other forms that discard a whole folder, when that folder has changes without a commit. It tells the agent to name each file.
-  - Rejects a command that it cannot check, such as `git branch -D "$name"`, and gives the form that it can. The agent writes it again without you.
+  - Rejects a command that it cannot check, such as `git branch -D "$name"` or `git switch x && git reset --hard`, and gives the form that it can. The agent writes it again without you.
   - Says nothing in a repository in the temporary folder of the system, where agents make test repositories. Do not keep work there that is nowhere else.
 - Asks for permission before the edit tools change `hooks/`, `.claude/settings.json`, `.claude/settings.local.json` or `.cursor/hooks.json` in the Atelier folder. In Cursor, it rejects the change. The clone of Atelier in `repositories/` is a project like any other. It also rejects a write in `.state/agents-read/`, where the hooks note which `AGENTS.md` each session has read.
 - Rejects a forced push, and a `git clean` with `-x` or `-X` in the Atelier folder, which would delete your projects, notes and local configuration. The rules never allow them. If you want one, run it yourself in a terminal.

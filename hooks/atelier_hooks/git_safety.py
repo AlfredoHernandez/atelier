@@ -2,9 +2,9 @@ import re
 
 from .decision import ask, deny, strictest
 from .flags import has_flag
-from .folders import NAME_THE_FOLDER, RUN_IT_ALONE, Folders
+from .folders import HARMLESS_BEFORE, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
 from .repository import ONLY_THE_SHELL_KNOWS, UnknownRepository
-from .shell import git_calls
+from .shell import git_calls, unreadable_words
 
 
 def _forced_push(arguments):
@@ -65,9 +65,24 @@ UNPARSEABLE_RISK = re.compile(
 )
 
 
+CLEAN_OPTIONS = {"--", "--force", "--quiet", "--interactive", "--dry-run", "--exclude"}
+HARMLESS_FOR_LOST_WORK = HARMLESS_BEFORE | {"git clean"}
+
+RUN_IT_AFTER_THE_REST = deny(
+    "Atelier: nothing ran. An earlier part of this command can change what the git command would lose, and the hook looks "
+    "before anything runs. Run the earlier part first, and then this one in a command of its own: "
+    "`git -C <absolute-path> ...`."
+)
+
+
 def _reset_target(arguments):
     before = arguments[: arguments.index("--")] if "--" in arguments else arguments
     return next((word for word in before if not word.startswith("-")), "HEAD")
+
+
+def _is_known_clean_word(word):
+    """The hook repeats the words with `--dry-run`, and `--no-dry-run` or a shortened option could undo it."""
+    return not word.startswith("~") and (not word.startswith("--") or word.split("=", 1)[0] in CLEAN_OPTIONS)
 
 
 def _without_quiet(argument):
@@ -97,7 +112,12 @@ def _check_call(call, in_workspace, repository_in):
         return NO_WORKSPACE_CLEAN
     if call.is_fed_by_xargs or any(map(ONLY_THE_SHELL_KNOWS.search, call.arguments)):
         return NAME_THE_FOLDER
-    loses = Folders(call, repository_in).answer(lambda repository: _loses_work(call, repository))
+    if call.subcommand == "clean" and not all(map(_is_known_clean_word, call.arguments)):
+        return NAME_THE_FOLDER
+    folders = Folders(call, repository_in)
+    loses = folders.answer(lambda repository: _loses_work(call, repository))
+    if loses is False and not HARMLESS_FOR_LOST_WORK.issuperset(call.earlier) and not folders.target.is_disposable():
+        return RUN_IT_AFTER_THE_REST
     return {True: decision, None: NAME_THE_FOLDER, False: None}[loses]
 
 
@@ -115,7 +135,7 @@ def check_git_safety(
     try:
         for call in git_calls(command):
             decisions.append(_check_call(call, in_workspace, repository_in))
-    except ValueError:
-        if UNPARSEABLE_RISK.search(command.replace("\\\n", " ")):
+    except ValueError as error:
+        if UNPARSEABLE_RISK.search(unreadable_words(error, command)):
             decisions.append(RUN_IT_ALONE)
     return strictest(decisions)

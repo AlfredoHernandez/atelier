@@ -2,9 +2,9 @@ import re
 
 from .decision import ask, deny
 from .expansions import SUBSTITUTION_WORD
-from .folders import Folders
+from .folders import HARMLESS_BEFORE, Folders
 from .repository import ONLY_THE_SHELL_KNOWS, UnknownRepository
-from .shell import git_calls, split_commands, strip_heredocs
+from .shell import git_calls, split_commands, strip_heredocs, unreadable_words
 
 REMOTE = "origin"
 UPSTREAM_OPTIONS = {"-u", "--set-upstream"}
@@ -15,14 +15,11 @@ SHELL_EXPANSION = re.compile(r"[$`{}*?\[]")
 LONE_PUSH_CHARACTERS = re.compile(r"[\w./:@ -]+", re.ASCII)
 PLAIN_WORD = re.compile(r"[\w./:@-]+", re.ASCII)
 
-OPTION_WITH_VALUE = re.compile(r"-[A-Za-z]*o|--push-option")
+OPTION_WITH_VALUE = re.compile(r"-[A-Za-np-z]*o|--pu[a-z-]*")
 OTHER_DESTINATION_OPTIONS = ("--repo", "--receive-pack", "--exec", "--recurse-submodules")
-CHANGES_THE_REMOTE = re.compile(
-    r"\bGIT_(?:DIR|WORK_TREE|COMMON_DIR|NAMESPACE|CONFIG\w*)\b"
-    r"|\bremote\s+(?:add|set-url|rename|remove|rm)\b"
-    r"|\bconfig\b[^\n;|&]*(?:remote|url|push|branch|include)",
-    re.IGNORECASE,
-)
+CHANGES_THE_REMOTE = re.compile(r"(?:remote|url|branch|push|include\w*)\.|--config-env", re.IGNORECASE)
+OTHER_CONFIG = re.compile(r"\bGIT_CONFIG(?!_NOSYSTEM|_GLOBAL=/dev/null|_SYSTEM=/dev/null)")
+HARMLESS_BEFORE_PUSH = HARMLESS_BEFORE | {"git add", "git commit", "git tag", "git switch"}
 
 PUSH_IN_FULL = deny(
     "Atelier: nothing ran. The hook cannot see what this command pushes, or where. Write the push in full, with no "
@@ -115,18 +112,23 @@ def _destination(arguments):
     return words[0] if words else ""
 
 
+def _names_another_destination(argument):
+    """Git also takes a long option by the start of its name."""
+    name = argument.split("=", 1)[0]
+    return len(name) > 2 and any(option.startswith(name) for option in OTHER_DESTINATION_OPTIONS)
+
+
 def _leaves_the_computer(command, call, repository_in):
     """None: the hook cannot tell."""
     is_hidden = call.is_fed_by_xargs or any(map(ONLY_THE_SHELL_KNOWS.search, [call.subcommand, *call.arguments]))
     if is_hidden:
         return None
+    if any(map(_names_another_destination, call.arguments)) or any(map(CHANGES_THE_REMOTE.match, call.options)):
+        return True
     folders = Folders(call, repository_in)
     leaves = folders.answer(lambda repository: repository.sends_elsewhere(_destination(call.arguments)))
-    if leaves is not False:
-        return leaves
-    if call.options or any(argument.split("=", 1)[0] in OTHER_DESTINATION_OPTIONS for argument in call.arguments):
-        return True
-    return None if CHANGES_THE_REMOTE.search(command) else False
+    can_change_before = OTHER_CONFIG.search(command) or not HARMLESS_BEFORE_PUSH.issuperset(call.earlier)
+    return None if leaves is False and can_change_before else leaves
 
 
 def _check_pushes(command, all_pushes, repository_in, release_covers):
@@ -150,16 +152,18 @@ def _check_pushes(command, all_pushes, repository_in, release_covers):
 
 
 def check_publishing(command, repository_in=lambda directories: UnknownRepository(), release_covers=lambda call: False):
-    """Only a lone `git [-C dir] push [-u] origin <b>:refs/heads/<b>...` of local task branches gets no question.
+    """Three pushes get no question: a lone `git [-C dir] push [-u] origin <b>:refs/heads/<b>...` of local task branches,
+    a lone push that `release_covers` accepts, and one to a folder of this computer.
 
-    Nor does a lone push that `release_covers` accepts, or one to a folder of this computer.
-
-    The same push written another way is denied with that form, so that the agent corrects it and nobody has to answer.
+    The first one written another way is denied with that form, so that the agent corrects it and nobody has to answer.
     """
+    pushes = []
     try:
-        pushes = [call for call in git_calls(command) if _publishes(call)]
-        return _check_pushes(command, pushes, repository_in, release_covers) if pushes else None
-    except ValueError:
-        if UNPARSEABLE_PUSH.search(command.replace("\\\n", " ")) or _braces_spell_push(command):
+        for call in git_calls(command):
+            if _publishes(call):
+                pushes.append(call)
+    except ValueError as error:
+        words = unreadable_words(error, command)
+        if UNPARSEABLE_PUSH.search(words) or _braces_spell_push(words):
             return PUSH_IN_FULL
-    return None
+    return _check_pushes(command, pushes, repository_in, release_covers) if pushes else None

@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 
-ONLY_THE_SHELL_KNOWS = re.compile(r"[$`{]")
+ONLY_THE_SHELL_KNOWS = re.compile(r"[$`]")
 GIT_TIMEOUT_SECONDS = 5
 REMOTE_DEFAULT_BRANCH = "refs/remotes/origin/HEAD"
 RECENT_COMMITS = 50
@@ -60,13 +60,11 @@ def _none_when_unknown(question):
 
     @functools.wraps(question)
     def answer(repository, *arguments):
+        if not os.path.isdir(repository.directory):
+            return None
         try:
-            git_folder = repository._output("rev-parse", "--git-common-dir")
-            if repository._is_disposable(git_folder):
-                return False
-            if not os.path.isdir(repository.directory):
-                return None
-            return git_folder is not None and question(repository, *arguments)
+            has_work = not repository.is_disposable() and repository._git_folder() is not None
+            return has_work and question(repository, *arguments)
         except GitDidNotFinish:
             return None
 
@@ -83,10 +81,13 @@ class GitRepository:
         self.directory = directory
         self._is_temporary = is_temporary
 
-    def _is_disposable(self, git_folder):
+    def is_disposable(self):
         # A worktree there can belong to a repository somewhere else.
-        places = [self.directory, os.path.join(self.directory, (git_folder or "").rstrip("\n"))]
+        places = [self.directory, os.path.join(self.directory, (self._git_folder() or "").rstrip("\n"))]
         return all(self._is_temporary(os.path.realpath(place)) for place in places)
+
+    def _git_folder(self):
+        return self._output("rev-parse", "--git-common-dir")
 
     def is_branch(self, name):
         return self._run("show-ref", "--verify", "--quiet", "refs/heads/" + name) is not None
@@ -145,17 +146,20 @@ class GitRepository:
 
     @_none_when_unknown
     def loses_commits_without(self, branches):
-        # On a disk that ignores the letter case, git finds a branch by a name that is not exactly its own.
-        names = {branch.lower() for branch in branches}
-        local = (self._output("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads") or "").splitlines()
-        deleted = [branch for branch in local if branch.lower() in names]
-        return any(self._loses_commits_of(branch, deleted) for branch in deleted)
+        deleted = self._local_branches(branches)
+        return any(self._loses_commits_of("refs/heads/" + branch, deleted) for branch in deleted)
 
-    def _loses_commits_of(self, branch, deleted):
-        excluded = ["--exclude=" + name for name in deleted]
-        kept = ["--not", *excluded, "--branches", "--remotes", "--tags"]
-        own_commit = self._output("rev-list", "--max-count=1", "refs/heads/" + branch, *kept)
-        return own_commit != "" and not self._was_squash_merged("refs/heads/" + branch)
+    def _local_branches(self, names):
+        # On a disk that ignores the letter case, git finds a branch by a name that is not exactly its own.
+        names = {name.lower() for name in names}
+        local = (self._output("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads") or "").splitlines()
+        return [branch for branch in local if branch.lower() in names]
+
+    def _loses_commits_of(self, tip, moved_branches, *kept_commits):
+        excluded = ["--exclude=" + name for name in moved_branches]
+        kept = ["--not", *kept_commits, *excluded, "--branches", "--remotes", "--tags"]
+        own_commit = self._output("rev-list", "--max-count=1", tip, *kept)
+        return own_commit != "" and not self._was_squash_merged(tip)
 
     def _was_squash_merged(self, branch):
         """Whether a recent commit of the remote is what merging the whole branch into its parent gives."""
@@ -166,17 +170,17 @@ class GitRepository:
 
     @_none_when_unknown
     def loses_work_in_reset(self, target):
+        if self._output("rev-parse", "--verify", "--quiet", "HEAD") is None:
+            return self._output("ls-files", "--cached") != ""
         commit = self._output("rev-parse", "--verify", "--quiet", target + "^{commit}")
         if commit is None:
             return None
         loses_changes = self.loses_changes(target, [])
         if loses_changes is not False:
             return loses_changes
-        branch = (self._output("symbolic-ref", "--quiet", "--short", "HEAD") or "").strip()
-        excluded = ["--exclude=" + branch] if branch else []
-        kept = ["--not", commit.strip(), *excluded, "--branches", "--remotes", "--tags"]
-        own_commit = self._output("rev-list", "--max-count=1", "HEAD", *kept)
-        return own_commit != "" and not self._was_squash_merged("HEAD")
+        current = (self._output("symbolic-ref", "--quiet", "HEAD") or "").strip()
+        moved = self._local_branches([current[len("refs/heads/") :]])
+        return self._loses_commits_of("HEAD", moved, commit.strip())
 
     @_none_when_unknown
     def loses_files_in_clean(self, arguments):
@@ -191,7 +195,11 @@ class GitRepository:
             remotes = (self._output("remote") or "").splitlines()
             configured = r"^(branch\..*\.(push)?remote|remote\.pushdefault)$"
             destinations = [destination] if destination else remotes + self._configured(configured)
-            return any(self._is_elsewhere(name, remotes) for name in destinations)
+            if any(self._is_elsewhere(name, remotes) for name in destinations):
+                return True
+            # Another name with no slash can be a group of remotes.
+            are_known = destinations and all(name in remotes or name == "." or "/" in name for name in destinations)
+            return False if are_known else None
         except GitDidNotFinish:
             return None
 

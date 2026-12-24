@@ -136,7 +136,74 @@ class PushQuestionTests(QuestionTests):
             "export GIT_DIR=../real/.git; git push origin main",
             cwd=self.test_repository,
         )
-        self.assert_action("ask", check_publishing, "git -c a.b=c push origin main", cwd=self.test_repository)
+        self.assert_action(
+            "deny",
+            check_publishing,
+            "gh repo fork --remote && git push origin main",
+            "rm -rf x && git clone {} x && git push origin main".format(REAL_REMOTE),
+            "python3 publish.py; git push origin main",
+            "env -C ../real git push origin main",
+            "GIT_CONFIG_GLOBAL=x git push origin main",
+            cwd=self.test_repository,
+        )
+
+    def test_a_git_option_can_change_the_remote(self):
+        self.assert_action(
+            "ask",
+            check_publishing,
+            "git -c remote.origin.pushurl={} push origin main".format(REAL_REMOTE),
+            "git -c url.x.insteadOf=y push origin main",
+            "git --config-env=remote.origin.url=X push origin main",
+            cwd=self.test_repository,
+        )
+        self.assert_action(
+            None,
+            check_publishing,
+            "git -c user.name=x push origin main",
+            "git --no-pager push origin main",
+            "GIT_CONFIG_GLOBAL=/dev/null git push origin main",
+            cwd=self.test_repository,
+        )
+
+    def test_rejects_a_push_to_a_destination_that_git_does_not_know(self):
+        self.git("-C", str(self.test_repository), "remote", "add", "prod", REAL_REMOTE)
+        self.git("-C", str(self.test_repository), "config", "remotes.all", "origin prod")
+
+        self.assert_action("deny", check_publishing, "git push all main", "git push missing main", cwd=self.test_repository)
+
+    def test_rejects_a_push_of_a_repository_with_no_remote(self):
+        self.git("-C", str(self.test_repository), "remote", "remove", "origin")
+
+        self.assert_action("deny", check_publishing, "git push", "git push -u origin main", cwd=self.test_repository)
+
+    def test_the_value_of_an_option_is_not_the_destination(self):
+        self.git("-C", str(self.test_repository), "remote", "add", "prod", REAL_REMOTE)
+
+        self.assert_action(
+            "ask",
+            check_publishing,
+            "git push --push-opt origin prod main",
+            "git push -oo prod main",
+            "git push --rep={} main".format(REAL_REMOTE),
+            cwd=self.test_repository,
+        )
+
+    def test_a_name_with_the_word_config_does_not_hide_the_remote(self):
+        folder = self.clone("config")
+
+        self.assert_action(
+            None, check_publishing, "git -C {} push origin main".format(folder), "git -C {} push origin HEAD:config-push".format(folder)
+        )
+
+    def test_a_brace_in_one_git_command_does_not_hide_the_push_of_another(self):
+        self.assert_action(
+            "deny",
+            check_publishing,
+            'git add {a,b} && git -C "$(x || pwd)" push origin main',
+            'git -c x.y="a|b" push origin {main,dev}',
+            "git -C {.,push} origin main",
+            cwd=self.real,
+        )
 
     def test_rejects_a_local_push_after_a_cd_that_may_fail_in_a_real_repository(self):
         self.assert_action("deny", check_publishing, "cd {}; git push".format(self.test_repository), cwd=self.real)
@@ -239,11 +306,86 @@ class LostWorkQuestionTests(QuestionTests):
             "git log --format=%H | xargs git reset --hard",
             "git -C missing reset --hard",
             "git --git-dir=x/.git reset --hard",
-            "git add {a,b} && git reset --hard",
+            "git reset --hard {HEAD,main}",
+            'git add {a,b} && git -C "$(x || pwd)" reset --hard',
             'git push --force "unclosed',
             "git add -A src/{a,b}",
+            "env -C ../other git reset --hard",
+            "env -i -C ../other git clean -fd",
+            "env -u HOME -C ../other git clean -fd",
+            "GIT_DIR=../other/.git GIT_WORK_TREE=../other git reset --hard",
+            "git clean -f ~/new",
+            "git clean -f --qui",
             cwd=self.real,
         )
+
+    def test_the_check_of_a_clean_deletes_nothing(self):
+        (self.real / "new").write_text("mine")
+
+        self.assert_action("deny", check_git_safety, "git clean -f --no-dry-run", "git clean -f --no-dry", cwd=self.real)
+        self.assertTrue((self.real / "new").exists())
+
+    def test_rejects_a_command_whose_earlier_part_can_change_what_is_lost(self):
+        self.assert_action(
+            "deny",
+            check_git_safety,
+            "git switch x && git reset --hard origin/main",
+            "echo $(git switch x) && git reset --hard origin/main",
+            "git stash pop && git reset --hard",
+            "git reset -q && git clean -fd",
+            "git branch -D saved && git reset --hard HEAD",
+            "python3 x.py; git clean -fd",
+            cwd=self.real,
+        )
+        self.assert_action(
+            None,
+            check_git_safety,
+            "git fetch -q origin && git status && git reset --hard origin/main",
+            "git clean -fd && git reset --hard",
+            "git reset --hard && python3 x.py",
+            cwd=self.real,
+        )
+
+    def test_a_reset_to_a_revision_with_braces_is_checked(self):
+        self.assert_action(None, check_git_safety, "git reset --hard @{u}", "git reset --hard 'HEAD@{0}'", cwd=self.real)
+
+        (self.real / "a").write_text("changed")
+
+        self.assert_action("ask", check_git_safety, "git reset --hard @{u}", cwd=self.real)
+
+    def test_a_folder_with_no_repository_has_nothing_to_lose(self):
+        folder = self.tmp / "plain"
+        folder.mkdir()
+
+        self.assert_action(None, check_git_safety, "git reset --hard", "git clean -f", cwd=folder)
+
+    def test_a_reset_in_a_repository_with_no_commits_asks_only_if_files_are_staged(self):
+        folder = self.tmp / "empty"
+        self.git("init", "-q", str(folder))
+        self.assert_action(None, check_git_safety, "git reset --hard", cwd=folder)
+
+        (folder / "new").write_text("mine")
+        self.git("-C", str(folder), "add", "new")
+
+        self.assert_action("ask", check_git_safety, "git reset --hard", cwd=folder)
+
+    def test_a_tag_with_the_name_of_the_branch_does_not_hide_its_commits(self):
+        in_real = ["-C", str(self.real)]
+        self.git(*in_real, "tag", "x")
+        self.git(*in_real, "switch", "-q", "-c", "x")
+        self.git(*in_real, "commit", "-q", "--allow-empty", "-m", "mine")
+
+        self.assert_action("ask", check_git_safety, "git reset --hard HEAD~1", cwd=self.real)
+
+    def test_a_branch_opened_with_another_letter_case_does_not_hide_its_commits(self):
+        in_real = ["-C", str(self.real)]
+        self.git(*in_real, "switch", "-q", "-c", "Topic")
+        self.git(*in_real, "commit", "-q", "--allow-empty", "-m", "mine")
+        self.git(*in_real, "symbolic-ref", "HEAD", "refs/heads/TOPIC")
+        if not (self.real / ".git/refs/heads/TOPIC").exists():
+            self.skipTest("this disk does not ignore the letter case")
+
+        self.assert_action("ask", check_git_safety, "git reset --hard HEAD~1", cwd=self.real)
 
 
 class TemporaryRepositoryTests(QuestionTests):
@@ -263,10 +405,19 @@ class TemporaryRepositoryTests(QuestionTests):
         self.assert_action(None, check_git_safety, "git reset --hard HEAD~1", "git clean -fd", cwd=self.temporary)
         self.assert_action(None, check_local_work, "git checkout -f main", "git restore .", cwd=self.temporary)
 
-    def test_a_repository_that_the_command_creates_there_has_nothing_to_lose(self):
+    def test_an_earlier_part_of_the_command_does_not_matter_there(self):
+        self.assert_action(None, check_git_safety, "python3 x.py; git switch x; git reset --hard", cwd=self.temporary)
+
+    def test_rejects_a_folder_there_that_does_not_exist_yet(self):
         new = self.tmp / "temporary/new"
 
-        self.assert_action(None, check_git_safety, "git clone -q x {0} && git -C {0} reset --hard HEAD~1".format(new))
+        self.assert_action(
+            "deny",
+            check_git_safety,
+            "git -C {0} worktree add {1} x && git -C {1} reset --hard origin/main".format(self.real, new),
+            "ln -s {0} {1} && git -C {1} reset --hard".format(self.real, new),
+            "git clone -q x {0} && git -C {0} reset --hard".format(new),
+        )
 
     def test_a_folder_that_only_the_shell_knows_is_not_temporary(self):
         self.assert_action(

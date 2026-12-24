@@ -4,7 +4,7 @@ from .decision import ask, deny, strictest
 from .flags import has_flag
 from .folders import IF_FULL, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
 from .repository import UnknownRepository
-from .shell import git_calls
+from .shell import git_calls, unreadable_words
 
 NEW_BRANCH = re.compile(r"-[A-Za-z]*[bBcC]|--orphan|--create|--force-create")
 NEW_BRANCH_WITH_NAME = re.compile(r"-[bBcC].+")
@@ -161,8 +161,8 @@ def check_local_work(command, repository_in=lambda directories: UnknownRepositor
     try:
         for call in git_calls(command):
             calls.append(call)
-    except ValueError:
-        if UNPARSEABLE_LOSS.search(command):
+    except ValueError as error:
+        if UNPARSEABLE_LOSS.search(unreadable_words(error, command)):
             decisions.append(RUN_IT_ALONE)
     for call in calls:
         if call.subcommand in CHECKS:

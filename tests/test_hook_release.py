@@ -179,12 +179,12 @@ class ReleasePermissionTests(unittest.TestCase):
             BRANCH_PUSH + " 2>&1 | tail -2",
             BRANCH_PUSH + " && git -C repositories/demo push origin main",
             "cd repositories/other && " + BRANCH_PUSH,
-            "GIT_DIR=repositories/other/.git " + BRANCH_PUSH,
             "sudo " + BRANCH_PUSH,
             "env " + BRANCH_PUSH,
             BRANCH_PUSH + "\ngit push origin main",
         ]:
             self.assert_asks(command)
+        self.assert_rejects("GIT_DIR=repositories/other/.git " + BRANCH_PUSH)
         self.assert_rejects("xargs " + BRANCH_PUSH)
 
     def test_asks_when_the_branch_or_the_tag_does_not_exist(self):

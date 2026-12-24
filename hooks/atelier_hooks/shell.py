@@ -32,6 +32,16 @@ HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(?P<quote>\\|(?P<mark>[\"']?))(?P<de
 OPEN_SUBSTITUTION = re.compile(r"\$\([^()\"'`]*$")
 BRACE_EXPANSION = re.compile(r"\{[^{}]*,[^{}]*\}")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+OTHER_FOLDER = re.compile(
+    r"\bGIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|OBJECT_DIRECTORY|NAMESPACE)="
+    r"|\benv(?:\s+(?:(?:-[uP]|--unset)\s+\S+|-(?![uP]\s|-unset\s)\S+|\w+=\S*))*\s+(?:-\w*C|--chdir)"
+)
+
+
+class HiddenByBraces(ValueError):
+    def __init__(self, calls):
+        super().__init__("brace expansion")
+        self.words = "\n".join(re.sub(r"[\n;|&]", " ", " ".join([call.program, *call.arguments])) for call in calls)
 
 
 class ProgramCall(NamedTuple):
@@ -50,6 +60,9 @@ class GitCall(NamedTuple):
     # Without the `cd` commands before the call: the hook cannot know whether they ran.
     own_directories: Tuple[str, ...] = ()
     is_fed_by_xargs: bool = False
+    # The programs that the same command runs before, such as "cd" or "git fetch".
+    earlier: Tuple[str, ...] = ()
+    is_folder_hidden: bool = False
 
 
 def _has_line(lines, text):
@@ -101,29 +114,45 @@ def program_calls(command):
     """Raises ValueError when the quoting cannot be parsed."""
     kept, expanded = _split_heredocs(command)
     code, substituted = lift_expansions(kept.replace("\\\n", ""))
+    commands = split_commands(code)
+    for inner in substituted + substitutions_in_text(expanded):
+        yield from program_calls(inner)
     directories = []
-    for shell_words in filter(None, map(without_redirections, split_commands(code))):
+    for shell_words in filter(None, map(without_redirections, commands)):
         words = list(map(with_literal_braces, shell_words))
         directories.extend(_entered_folder(words))
         has_braces = any(map(BRACE_EXPANSION.search, _skip_prefixes(shell_words)))
         for call in _program_calls_in(words):
             yield call._replace(directories=directories + call.directories, has_braces=has_braces or call.has_braces)
-    for inner in substituted + substitutions_in_text(expanded):
-        yield from program_calls(inner)
 
 
 def git_calls(command):
-    """Raises ValueError when the quoting cannot be parsed or a brace expansion hides the git words."""
+    """Raises ValueError when the quoting cannot be parsed.
+
+    Raises HiddenByBraces, after the other calls, when a brace expansion hides the words of a git call.
+    """
+    earlier, hidden = [], []
+    is_folder_hidden = OTHER_FOLDER.search(command) is not None
     for call in program_calls(command):
-        if call.has_braces and (call.program == "git" or BRACE_EXPANSION.search(call.program)):
-            raise ValueError("brace expansion")
         parsed = _parse_git(call.arguments) if call.program == "git" else None
-        if parsed:
+        if call.has_braces and (call.program == "git" or BRACE_EXPANSION.search(call.program)):
+            hidden.append(call)
+        elif parsed:
             yield parsed._replace(
                 directories=call.directories + parsed.directories,
                 own_directories=tuple(parsed.directories),
                 is_fed_by_xargs=call.is_fed_by_xargs,
+                earlier=tuple(earlier),
+                is_folder_hidden=is_folder_hidden,
             )
+        earlier.append("git " + parsed.subcommand if parsed else call.program)
+    if hidden:
+        raise HiddenByBraces(hidden)
+
+
+def unreadable_words(error, command):
+    """The part of the command that `git_calls` could not read."""
+    return error.words if isinstance(error, HiddenByBraces) else command.replace("\\\n", " ")
 
 
 def _inside_quotes(text):
