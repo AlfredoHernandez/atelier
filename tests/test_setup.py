@@ -19,12 +19,12 @@ RISKY_COMMAND = {
     ".claude/settings.json": {
         "hook_event_name": "PreToolUse",
         "tool_name": "Bash",
-        "tool_input": {"command": "git reset --hard"},
+        "tool_input": {"command": "git add -A"},
     },
     ".cursor/hooks.json": {
         "hook_event_name": "beforeShellExecution",
         "cursor_version": "1",
-        "command": "git reset --hard",
+        "command": "git add -A",
     },
 }
 
@@ -105,7 +105,7 @@ class SetupTests(WorkspaceTestCase):
                 )
 
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('"ask"', result.stdout)
+                self.assertIn('"deny"', result.stdout)
 
     def test_installed_hooks_do_nothing_if_the_workspace_moved(self):
         self.setup_workspace()

@@ -14,9 +14,9 @@ check_hook_configs() {
 }
 
 check_hook_runner() {
-  local probe='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git reset --hard"}}'
+  local probe='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git add -A"}}'
   case "$(echo "$probe" | python3 "$ATELIER_ROOT/hooks/run.py" 2>/dev/null || true)" in
-    *'"ask"'*) ;;
+    *'"deny"'*) ;;
     *) report "hooks/run.py does not respond as expected" ;;
   esac
 }
