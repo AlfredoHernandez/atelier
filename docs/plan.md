@@ -175,8 +175,8 @@ Adding a project is a script (`add-project.sh`), not a skill.
 
 | Hook | What it does | Phase |
 |---|---|---|
-| Safe git | Asks before `reset --hard` and `clean -f`. Always rejects `push --force`, `git add -A` and `clean -x` in the Atelier folder | 2 |
-| Publishing | Asks for permission before a `git push` that is not of a task branch (ADR 0009) | 3 |
+| Safe git | Asks before a `reset --hard` or `clean -f` that loses work. Always rejects `push --force`, `git add -A` and `clean -x` in the Atelier folder | 2 |
+| Publishing | Asks for permission before a `git push` that leaves the computer and is not of a task branch (ADR 0009) | 3 |
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
 | No admin merge | Rejects `gh pr merge --admin` (ADR 0011) | 5 |

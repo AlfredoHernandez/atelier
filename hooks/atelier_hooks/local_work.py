@@ -2,10 +2,10 @@ import re
 
 from .decision import ask, deny, strictest
 from .flags import has_flag
+from .folders import IF_FULL, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
 from .repository import UnknownRepository
 from .shell import git_calls
 
-OTHER_FOLDER_OPTIONS = ("--git-dir", "--work-tree", "--namespace")
 NEW_BRANCH = re.compile(r"-[A-Za-z]*[bBcC]|--orphan|--create|--force-create")
 NEW_BRANCH_WITH_NAME = re.compile(r"-[bBcC].+")
 SOURCE = re.compile(r"-[A-Za-z]*s|--source")
@@ -22,7 +22,6 @@ UNPARSEABLE_LOSS = re.compile(
     r")"
 )
 
-IF_FULL = "If it is already like that, git did not answer in time: ask the user."
 NO_WHOLE_FOLDER = deny(
     "Atelier: nothing ran. This command can discard uncommitted changes or new files that are not from this task. "
     "Look at `git status` first, then name each file, in a command of its own: "
@@ -32,14 +31,6 @@ NAME_THE_BRANCH = deny(
     "Atelier: nothing ran. The hook cannot see which branches this deletes, or in which folder, so it cannot check "
     "that their commits are somewhere else. Write the folder and the names in full, in a command of its own: "
     "`git -C <absolute-path> branch -D <branch>...`. " + IF_FULL
-)
-NAME_THE_FOLDER = deny(
-    "Atelier: nothing ran. The hook cannot see in which folder this runs, so it cannot check what it would lose. "
-    "Write the folder in full, in a command of its own: `git -C <absolute-path> ...`. " + IF_FULL
-)
-RUN_IT_ALONE = deny(
-    "Atelier: nothing ran. The hook cannot read this command, and it has a git command that can lose work. "
-    "Run that one in a command of its own, with no braces: `git -C <absolute-path> ...`."
 )
 
 
@@ -52,32 +43,13 @@ LOST_STASH = _permission("git stash drop", "deletes saved changes")
 LOST_COMMITS = _permission("git branch -D", "deletes commits that are not in another branch or on the remote")
 
 
-class Folders:
-    """The folder where a call runs, and the start folder when a `cd` before the call may not have run."""
-
-    def __init__(self, call, repository_in):
-        is_elsewhere = any(option.split("=", 1)[0] in OTHER_FOLDER_OPTIONS for option in call.options)
-        self._target = UnknownRepository() if is_elsewhere else repository_in(list(call.directories))
-        has_cd = list(call.own_directories) != list(call.directories)
-        self._start = repository_in(list(call.own_directories)) if has_cd else None
-
-    def loses(self, question):
-        """True and False are about the folder of the call. None: the hook cannot tell."""
-        answer = question(self._target)
-        if answer is False and self._start and question(self._start) is not False:
-            return None
-        return answer
-
-    def is_file(self, path):
-        return self._target.is_file(path)
-
-    def can_hold_files(self, path):
-        return not self.is_file(path) and (
-            path.startswith(":")
-            or path.rsplit("/", 1)[-1] in ("", ".", "..")
-            or GLOB.search(path) is not None
-            or any(folder.is_folder(path) for folder in (self._target, self._start) if folder)
-        )
+def _can_hold_files(folders, path):
+    return not folders.is_file(path) and (
+        path.startswith(":")
+        or path.rsplit("/", 1)[-1] in ("", ".", "..")
+        or GLOB.search(path) is not None
+        or folders.is_folder(path)
+    )
 
 
 def _operands(arguments, option_with_value):
@@ -100,15 +72,15 @@ def _reads_paths_from_a_file(arguments):
 
 def _check_paths(folders, source, paths):
     are_known = bool(paths) and all(folders.is_file(path) or not VARIABLE.search(path) for path in paths)
-    if are_known and not any(map(folders.can_hold_files, paths)):
+    if are_known and not any(_can_hold_files(folders, path) for path in paths):
         return None
     known_paths = paths if are_known else []
-    is_safe = folders.loses(lambda folder: folder.loses_changes(source, known_paths)) is False
+    is_safe = folders.answer(lambda folder: folder.loses_changes(source, known_paths)) is False
     return None if is_safe else NO_WHOLE_FOLDER
 
 
 def _check_forced_switch(folders, target):
-    loses = folders.loses(lambda folder: folder.loses_changes(target, []))
+    loses = folders.answer(lambda folder: folder.loses_changes(target, []))
     return {True: FORCED_SWITCH, None: NAME_THE_FOLDER, False: None}[loses]
 
 
@@ -120,7 +92,7 @@ def _check_checkout(arguments, folders):
         return _check_paths(folders, words[0] if words else "", paths)
     is_new_branch = any(NEW_BRANCH.fullmatch(word) or NEW_BRANCH_WITH_NAME.fullmatch(word) for word in arguments)
     names_a_branch = is_new_branch or paths is not None
-    whole = [] if names_a_branch else [word for word in words if folders.can_hold_files(word)]
+    whole = [] if names_a_branch else [word for word in words if _can_hold_files(folders, word)]
     if whole:
         return _check_paths(folders, "" if words[0] in whole else words[0], whole)
     return _check_switch(arguments, folders)
@@ -153,7 +125,7 @@ def _check_restore(arguments, folders):
 def _check_stash(arguments, folders):
     if arguments[:1] not in (["drop"], ["clear"]):
         return None
-    return {True: LOST_STASH, None: NAME_THE_FOLDER, False: None}[folders.loses(lambda folder: folder.has_stash())]
+    return {True: LOST_STASH, None: NAME_THE_FOLDER, False: None}[folders.answer(lambda folder: folder.has_stash())]
 
 
 def _check_branch(arguments, folders):
@@ -163,7 +135,7 @@ def _check_branch(arguments, folders):
     branches = [argument for argument in arguments if not argument.startswith("-")]
     if not branches or any(VARIABLE.search(branch) or GLOB.search(branch) for branch in branches):
         return NAME_THE_BRANCH
-    loses = folders.loses(lambda folder: folder.loses_commits_without(branches))
+    loses = folders.answer(lambda folder: folder.loses_commits_without(branches))
     return {True: LOST_COMMITS, None: NAME_THE_BRANCH, False: None}[loses]
 
 

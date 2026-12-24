@@ -263,15 +263,15 @@ class LocalWorkTests(unittest.TestCase):
 
     def test_rejects_a_command_that_can_lose_work_and_cannot_be_parsed(self):
         for command in (
-            "mkdir {a,b} && git restore docs src",
-            "mkdir {a,b} && git checkout -- .",
-            "mkdir {a,b} && git checkout .",
-            "mkdir {a,b} && git checkout -f main",
-            "mkdir {a,b} && git switch --discard-changes main",
-            "mkdir {a,b} && git stash drop",
+            "git add {a,b} && git restore docs src",
+            "git add {a,b} && git checkout -- .",
+            "git add {a,b} && git checkout .",
+            "git add {a,b} && git checkout -f main",
+            "git add {a,b} && git switch --discard-changes main",
+            "git add {a,b} && git stash drop",
             "git branch -D {a,b}",
-            "mkdir {a,b} && git branch -df x",
-            "mkdir {a,b} && git branch --delete --force x",
+            "git add {a,b} && git branch -df x",
+            "git add {a,b} && git branch --delete --force x",
         ):
             self.assert_rejects_with("in a command of its own", command, lambda directories: CLEAN)
 
@@ -279,9 +279,9 @@ class LocalWorkTests(unittest.TestCase):
         self.assert_action(
             None,
             DIRTY,
-            "mkdir {a,b} && git checkout main && rm -f x",
-            "mkdir {a,b}; git branch --list | grep -D skip x",
-            "mkdir {a,b}\ngit checkout main\ncp -f a .",
+            "git add {a,b} && git checkout main && rm -f x",
+            "git add {a,b}; git branch --list | grep -D skip x",
+            "git add {a,b}\ngit checkout main\ncp -f a .",
         )
 
     def test_the_strictest_answer_wins(self):

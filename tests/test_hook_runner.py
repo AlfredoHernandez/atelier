@@ -41,6 +41,11 @@ class RunnerTestCase(WorkspaceTestCase):
         subprocess.run(["git", "init", "-q", "-b", "main", demo], env=self.env, check=True)
         subprocess.run(["git", "-C", demo, "commit", "-q", "--allow-empty", "-m", "Initial"], env=self.env, check=True)
         subprocess.run(["git", "-C", demo, "branch", "feature/x"], env=self.env, check=True)
+        self.add_real_remote(demo)
+
+    def add_real_remote(self, folder):
+        address = "https://example.invalid/demo.git"
+        subprocess.run(["git", "-C", folder, "remote", "add", "origin", address], env=self.env, check=True)
 
     def output(self, payload):
         result = self.run_hook(payload)
@@ -72,8 +77,20 @@ class ClaudeRunnerTests(RunnerTestCase):
     def test_stays_silent_for_a_safe_command(self):
         self.assertIsNone(self.pre("Bash", {"command": "ls"}))
 
-    def test_asks_for_risky_git(self):
-        self.assertEqual(self.decision(self.pre("Bash", {"command": "git reset --hard"})), "ask")
+    def test_asks_for_risky_git_that_loses_work(self):
+        self.make_demo_repository()
+        command = {"command": "git -C repositories/demo reset --hard"}
+        self.assertIsNone(self.pre("Bash", command))
+
+        subprocess.run(["git", "-C", str(self.demo), "add", "AGENTS.md"], env=self.env, check=True)
+
+        self.assertEqual(self.decision(self.pre("Bash", command)), "ask")
+
+    def test_lets_a_test_repository_in_the_temporary_folder_lose_work(self):
+        self.git("init", "-q", str(self.tmp / "test"))
+        (self.tmp / "test/new").write_text("new")
+
+        self.assertIsNone(self.pre("Bash", {"command": "git clean -fdx"}, cwd=str(self.tmp / "test")))
 
     def test_rejects_a_forced_push(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "deny")
@@ -83,12 +100,12 @@ class ClaudeRunnerTests(RunnerTestCase):
             with self.subTest(command=command):
                 self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "deny")
 
-    def test_asks_before_a_clean_of_ignored_files_in_a_project_or_outside(self):
-        inside_project = self.pre("Bash", {"command": "git -C repositories/demo clean -fdx"})
-        outside = self.pre("Bash", {"command": "git clean -fdx"}, cwd=str(self.tmp))
+    def test_asks_before_a_clean_of_ignored_files_in_a_project(self):
+        self.make_demo_repository()
 
-        self.assertEqual(self.decision(inside_project), "ask")
-        self.assertEqual(self.decision(outside), "ask")
+        output = self.pre("Bash", {"command": "git -C repositories/demo clean -fdx"})
+
+        self.assertEqual(self.decision(output), "ask")
 
     def test_looks_in_the_repository_before_a_command_that_can_lose_work(self):
         self.make_demo_repository()
@@ -119,7 +136,9 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIsNone(self.pre("ScheduleWakeup", {"stop": True}))
 
     def test_asks_before_publishing(self):
-        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push"})), "ask")
+        self.make_demo_repository()
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git -C repositories/demo push"})), "ask")
 
     def test_lets_the_task_branch_and_its_pr_go_out_without_asking(self):
         self.make_demo_repository()
@@ -313,6 +332,7 @@ class ClaudeRunnerTests(RunnerTestCase):
         root = str(self.root)
         subprocess.run(["git", "init", "-q", "-b", "main", root], env=self.env, check=True)
         subprocess.run(["git", "-C", root, "commit", "-q", "--allow-empty", "-m", "Initial"], env=self.env, check=True)
+        self.add_real_remote(root)
         for arguments in (["branch", "release/1.2.4"], ["tag", "v1.2.3"]):
             subprocess.run(["git", "-C", root, *arguments], env=self.env, check=True)
 
@@ -448,13 +468,17 @@ class CursorRunnerTests(RunnerTestCase):
         self.assertEqual(self.output(self.payload("sessionStart")), {})
 
     def test_asks_for_risky_git(self):
-        output = self.shell("git reset --hard")
+        self.make_demo_repository()
+
+        output = self.shell("git clean -f", cwd=str(self.demo))
 
         self.assertEqual(output["permission"], "ask")
         self.assertEqual(output["user_message"], output["agent_message"])
 
     def test_asks_before_publishing(self):
-        self.assertEqual(self.shell("git push")["permission"], "ask")
+        self.make_demo_repository()
+
+        self.assertEqual(self.shell("git push", cwd=str(self.demo))["permission"], "ask")
 
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.shell("gh pr merge 12 --admin")["permission"], "deny")

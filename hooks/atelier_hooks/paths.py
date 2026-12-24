@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 PROJECTS = "repositories"
 
@@ -24,6 +25,18 @@ def workspace_check(root, cwd):
         return not (parts[0] == PROJECTS and len(parts) > 1)
 
     return is_workspace_folder
+
+
+def temporary_check(root, folders=("/tmp", tempfile.gettempdir())):
+    """The check takes a real path. Nothing in Atelier is temporary, wherever Atelier is."""
+    root = os.path.realpath(root)
+    folders = [os.path.realpath(folder) for folder in folders]
+
+    def is_temporary(path):
+        in_a_temporary_folder = any(path != folder and is_inside(path, folder, str) for folder in folders)
+        return in_a_temporary_folder and not is_inside(path, root, str)
+
+    return is_temporary
 
 
 def is_inside(target, folder, fold):

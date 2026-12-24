@@ -11,13 +11,14 @@ class FakeRepository:
     def is_branch(self, name):
         return name in self.branches
 
+    def sends_elsewhere(self, destination):
+        return True
+
 
 class PublishingTests(unittest.TestCase):
-    repository = None
+    repository = FakeRepository(set())
 
     def check(self, command):
-        if self.repository is None:
-            return check_publishing(command)
         return check_publishing(command, lambda directories: self.repository)
 
     def with_repository(self, branches=("feature/x",)):
@@ -45,7 +46,15 @@ class PublishingTests(unittest.TestCase):
                 self.assertEqual(decision.action, "deny")
                 self.assertIn("push -u origin {}`".format(refspecs), decision.reason)
 
-    def test_asks_before_a_push_when_it_cannot_read_the_repository(self):
+    def assert_rejects(self, *commands):
+        for command in commands:
+            with self.subTest(command=command):
+                decision = self.check(command)
+
+                self.assertEqual(decision.action if decision else None, "deny")
+                self.assertIn("Write the push in full", decision.reason)
+
+    def test_asks_before_a_push_to_another_computer(self):
         self.assert_asks(
             "git push",
             "git push -u origin feature/x:refs/heads/feature/x",
@@ -71,8 +80,8 @@ class PublishingTests(unittest.TestCase):
             "env -u GIT_DIR A=1 nice git push origin main",
         )
 
-    def test_asks_before_a_push_that_braces_spell(self):
-        self.assert_asks("git pu{sh,ll} origin main", "git p{ull,ush}")
+    def test_rejects_a_push_that_braces_spell(self):
+        self.assert_rejects("git pu{sh,ll} origin main", "git p{ull,ush}")
         self.assert_allows("git add src/pu{sh,ll}.py", "mkdir pu{sh,ll}", "git {status,log}")
 
     def test_allows_creating_a_pr(self):
@@ -204,8 +213,8 @@ class PublishingTests(unittest.TestCase):
             "git push origin feature/x && git push origin --delete feature/x",
             "git push origin feature/x > /tmp/log main",
             "git push origin feature/x 2>/dev/null --delete",
-            "git push origin feature/x $(git push origin main)",
         )
+        self.assert_rejects("git push origin feature/x $(git push origin main)")
 
     def test_asks_before_pushing_main_when_a_substitution_or_a_redirection_splits_the_command(self):
         self.with_repository(branches=["main"])
@@ -253,17 +262,17 @@ class PublishingTests(unittest.TestCase):
             "git config remote.origin.push x && git push origin feature/x:refs/heads/feature/x",
         )
 
-    def test_asks_when_the_shell_could_change_the_refspec(self):
+    def test_rejects_a_refspec_that_the_shell_could_change(self):
         self.with_repository()
 
-        self.assert_asks(
+        self.assert_rejects(
             "git push origin feature/x:refs/heads/feature/x${IFS}main",
             "git push origin $(echo feature/x):refs/heads/feature/x",
             'git push origin "feature/$(date +%s)"',
         )
 
-    def test_asks_when_the_git_subcommand_is_a_variable(self):
-        self.assert_asks(
+    def test_rejects_a_git_subcommand_that_is_a_variable(self):
+        self.assert_rejects(
             "p=push; git $p origin main",
             "git `echo push` origin main",
             "p='push --delete'; git $p origin feature/x",
@@ -276,14 +285,13 @@ class PublishingTests(unittest.TestCase):
         self.assert_asks(
             "git push origin feature/x:refs/heads/feature/x#x main",
             "git push origin feature/x:refs/heads/feature/x#x +main",
-            "git push origin feature/{x,y}:refs/heads/feature/{x,y}",
-            "git {push,origin} main",
             "git --attr-source HEAD push origin main",
             "git status # x\ngit push origin main",
             "git status#x; git push origin main",
             "echo '<<EOF'\ngit push origin main\nEOF",
             'echo "<<EOF"\ngit push origin main\nEOF',
         )
+        self.assert_rejects("git push origin feature/{x,y}:refs/heads/feature/{x,y}", "git {push,origin} main")
 
     def test_a_push_option_is_not_a_dry_run(self):
         self.assert_asks("git push -on origin main", "git push -o n origin main")
@@ -353,8 +361,9 @@ class PublishingTests(unittest.TestCase):
         self.assert_asks(
             "git -c push.followTags=true push origin feature/x",
             "git -c remote.origin.url=https://example.invalid/r.git push origin feature/x",
-            "git --git-dir=../other/.git push origin feature/x",
-            "git --work-tree ../other push origin feature/x",
+        )
+        self.assert_rejects(
+            "git --git-dir=../other/.git push origin feature/x", "git --work-tree ../other push origin feature/x"
         )
 
     def test_corrects_a_task_branch_push_with_something_before_git(self):
@@ -407,14 +416,14 @@ class PublishingTests(unittest.TestCase):
             "ls # gh pr create",
         )
 
-    def test_asks_when_a_publishing_command_cannot_be_parsed(self):
-        self.assert_asks('git push origin "unclosed')
+    def test_rejects_a_publishing_command_that_cannot_be_parsed(self):
+        self.assert_rejects('git push origin "unclosed', 'git \\\n push origin "unclosed')
 
     def test_allows_other_commands_that_cannot_be_parsed(self):
         self.assert_allows('git status "unclosed', 'gh pr view "unclosed', 'gh pr create --title "unclosed')
 
     def test_explains_which_command_needs_permission(self):
-        self.assertIn("git push", check_publishing("git push").reason)
+        self.assertIn("'git push'", self.check("git push").reason)
 
 
 if __name__ == "__main__":

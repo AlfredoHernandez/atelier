@@ -3,7 +3,13 @@ import re
 import shlex
 from typing import List, NamedTuple, Tuple
 
-from .expansions import SUBSTITUTION_WORD, lift_expansions, substitutions_in_text, without_redirections
+from .expansions import (
+    SUBSTITUTION_WORD,
+    lift_expansions,
+    substitutions_in_text,
+    with_literal_braces,
+    without_redirections,
+)
 
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh"}
@@ -33,6 +39,7 @@ class ProgramCall(NamedTuple):
     program: str
     arguments: List[str]
     is_fed_by_xargs: bool = False
+    has_braces: bool = False
 
 
 class GitCall(NamedTuple):
@@ -95,10 +102,12 @@ def program_calls(command):
     kept, expanded = _split_heredocs(command)
     code, substituted = lift_expansions(kept.replace("\\\n", ""))
     directories = []
-    for words in filter(None, map(without_redirections, split_commands(code))):
+    for shell_words in filter(None, map(without_redirections, split_commands(code))):
+        words = list(map(with_literal_braces, shell_words))
         directories.extend(_entered_folder(words))
+        has_braces = any(map(BRACE_EXPANSION.search, _skip_prefixes(shell_words)))
         for call in _program_calls_in(words):
-            yield call._replace(directories=directories + call.directories)
+            yield call._replace(directories=directories + call.directories, has_braces=has_braces or call.has_braces)
     for inner in substituted + substitutions_in_text(expanded):
         yield from program_calls(inner)
 
@@ -106,7 +115,7 @@ def program_calls(command):
 def git_calls(command):
     """Raises ValueError when the quoting cannot be parsed or a brace expansion hides the git words."""
     for call in program_calls(command):
-        if any(BRACE_EXPANSION.search(word) for word in call.arguments):
+        if call.has_braces and (call.program == "git" or BRACE_EXPANSION.search(call.program)):
             raise ValueError("brace expansion")
         parsed = _parse_git(call.arguments) if call.program == "git" else None
         if parsed:

@@ -27,6 +27,9 @@ class FakeRepository:
     def is_top_level(self):
         return True
 
+    def sends_elsewhere(self, destination):
+        return True
+
 
 class ReleasePermissionTests(unittest.TestCase):
     def setUp(self):
@@ -51,6 +54,9 @@ class ReleasePermissionTests(unittest.TestCase):
 
     def assert_allows(self, command, **context):
         self.assertIsNone(self.check(command, **context))
+
+    def assert_rejects(self, command):
+        self.assertEqual(self.check(command).action, "deny")
 
     def assert_asks(self, command, **context):
         with self.subTest(command=command, **context):
@@ -163,7 +169,7 @@ class ReleasePermissionTests(unittest.TestCase):
         ]:
             self.assert_asks("git -C repositories/demo push origin " + refspec)
         self.assert_asks("git -C repositories/demo push fork release/1.2.4:refs/heads/release/1.2.4")
-        self.assert_asks("git --git-dir repositories/other/.git -C repositories/demo push origin release/1.2.4:refs/heads/release/1.2.4")
+        self.assert_rejects("git --git-dir repositories/other/.git -C repositories/demo push origin release/1.2.4:refs/heads/release/1.2.4")
         self.assert_asks("git -c push.followTags=true -C repositories/demo push origin release/1.2.4:refs/heads/release/1.2.4")
 
     def test_asks_when_the_push_is_not_alone(self):
@@ -176,10 +182,10 @@ class ReleasePermissionTests(unittest.TestCase):
             "GIT_DIR=repositories/other/.git " + BRANCH_PUSH,
             "sudo " + BRANCH_PUSH,
             "env " + BRANCH_PUSH,
-            "xargs " + BRANCH_PUSH,
             BRANCH_PUSH + "\ngit push origin main",
         ]:
             self.assert_asks(command)
+        self.assert_rejects("xargs " + BRANCH_PUSH)
 
     def test_asks_when_the_branch_or_the_tag_does_not_exist(self):
         self.ask_for_release("release demo 3.0.0")

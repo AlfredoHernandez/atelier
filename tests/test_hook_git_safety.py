@@ -1,7 +1,19 @@
 import unittest
 
 import hooks_support  # noqa: F401
-from atelier_hooks.git_safety import check_git_safety
+from atelier_hooks import git_safety
+
+
+class RepositoryWithWork:
+    def loses_work_in_reset(self, target):
+        return True
+
+    def loses_files_in_clean(self, arguments):
+        return True
+
+
+def check_git_safety(command, **options):
+    return git_safety.check_git_safety(command, repository_in=lambda directories: RepositoryWithWork(), **options)
 
 
 class GitSafetyTests(unittest.TestCase):
@@ -32,8 +44,8 @@ class GitSafetyTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(check_git_safety(command))
 
-    def test_asks_before_a_forced_push_that_a_word_hides(self):
-        self.assert_asks("git {push,--force} origin main")
+    def test_rejects_a_forced_push_that_a_word_hides(self):
+        self.assert_rejects("git {push,--force} origin main")
 
     def test_rejects_a_forced_push(self):
         self.assert_rejects(
@@ -144,8 +156,8 @@ class GitSafetyTests(unittest.TestCase):
     def test_the_rejection_wins_over_a_question_in_the_same_command(self):
         self.assert_rejects("git reset --hard && git add -A", "git add -A && git reset --hard")
 
-    def test_asks_when_adding_everything_cannot_be_parsed(self):
-        self.assert_asks(
+    def test_rejects_adding_everything_when_it_cannot_be_parsed(self):
+        self.assert_rejects(
             'git add -A "unclosed',
             "git add -A src/{a,b}",
             "mkdir {a,b} && git add -Av",
@@ -163,7 +175,6 @@ class GitSafetyTests(unittest.TestCase):
         self.assert_stops(
             "git -C repositories/demo push --force",
             "git -c core.x=1 --no-pager reset --hard",
-            "git --git-dir /tmp/x --work-tree /tmp/y clean -f",
             "/usr/bin/git reset --hard",
             "GIT_TRACE=1 git push -f",
             "sudo git clean -f",
@@ -176,7 +187,6 @@ class GitSafetyTests(unittest.TestCase):
             "ls; git reset --hard",
             "ls\ngit clean -f",
             "(cd x && git reset --hard)",
-            "echo hi | xargs git reset --hard",
             "if true; then git push -f; fi",
             'bash -c "git push --force"',
             "zsh -lc 'ls && git reset --hard'",
@@ -287,7 +297,7 @@ class GitSafetyTests(unittest.TestCase):
         self.assert_allows("ls # then; git reset --hard", "ls;# $(git reset --hard)")
 
     def test_finds_git_behind_xargs_options_with_a_value(self):
-        self.assert_asks("ls | xargs -n 1 git reset --hard", "ls | xargs -I {} git -C {} reset --hard")
+        self.assert_rejects("ls | xargs -n 1 git reset --hard", "ls | xargs -I {} git -C {} reset --hard")
 
     def test_ignores_escaped_substitutions(self):
         self.assert_allows(
@@ -328,8 +338,8 @@ class GitSafetyTests(unittest.TestCase):
             "cat <<'END OF'\ntext\nEND OF\ngit push --force",
         )
 
-    def test_asks_when_a_risky_command_cannot_be_parsed(self):
-        self.assert_asks('git push --force "unclosed')
+    def test_rejects_a_risky_command_that_cannot_be_parsed(self):
+        self.assert_rejects('git push --force "unclosed', 'git reset \\\n --hard "unclosed', 'git clean -fd "unclosed')
 
     def test_explains_which_command_needs_permission(self):
         self.assertIn("git reset --hard", check_git_safety("git reset --hard").reason)
