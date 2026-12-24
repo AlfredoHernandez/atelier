@@ -19,7 +19,7 @@ OPTION_WITH_VALUE = re.compile(r"-[A-Za-np-z]*o|--pu[a-z-]*")
 OTHER_DESTINATION_OPTIONS = ("--repo", "--receive-pack", "--exec", "--recurse-submodules")
 CHANGES_THE_REMOTE = re.compile(r"(?:remote|url|branch|push|include\w*)\.|--config-env", re.IGNORECASE)
 OTHER_CONFIG = re.compile(r"\bGIT_CONFIG(?!_NOSYSTEM|_GLOBAL=/dev/null|_SYSTEM=/dev/null)")
-HARMLESS_BEFORE_PUSH = HARMLESS_BEFORE | {"git add", "git commit", "git tag", "git switch"}
+HARMLESS_BEFORE_PUSH = HARMLESS_BEFORE | {"git add", "git commit", "git fetch", "git push", "git switch", "git tag"}
 
 PUSH_IN_FULL = deny(
     "Atelier: nothing ran. The hook cannot see what this command pushes, or where. Write the push in full, with no "

@@ -66,7 +66,11 @@ UNPARSEABLE_RISK = re.compile(
 
 
 CLEAN_OPTIONS = {"--", "--force", "--quiet", "--interactive", "--dry-run", "--exclude"}
-HARMLESS_FOR_LOST_WORK = HARMLESS_BEFORE | {"git clean"}
+HARMLESS_FOR_LOST_WORK = {
+    "reset": HARMLESS_BEFORE | {"git clean"},
+    "clean": HARMLESS_BEFORE | {"git clean", "git fetch"},
+}
+CAN_REPLACE_A_FOLDER = {"git worktree", "ln", "mv"}
 
 RUN_IT_AFTER_THE_REST = deny(
     "Atelier: nothing ran. An earlier part of this command can change what the git command would lose, and the hook looks "
@@ -102,6 +106,12 @@ def _loses_work(call, repository):
     return repository.loses_files_in_clean(list(filter(None, map(_without_quiet, call.arguments))))
 
 
+def _can_change_before(call, repository):
+    if HARMLESS_FOR_LOST_WORK[call.subcommand].issuperset(call.earlier):
+        return False
+    return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not repository.is_disposable()
+
+
 def _check_call(call, in_workspace, repository_in):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
     if not (is_risky and is_risky(call.arguments)):
@@ -116,7 +126,7 @@ def _check_call(call, in_workspace, repository_in):
         return NAME_THE_FOLDER
     folders = Folders(call, repository_in)
     loses = folders.answer(lambda repository: _loses_work(call, repository))
-    if loses is False and not HARMLESS_FOR_LOST_WORK.issuperset(call.earlier) and not folders.target.is_disposable():
+    if loses is False and _can_change_before(call, folders.target):
         return RUN_IT_AFTER_THE_REST
     return {True: decision, None: NAME_THE_FOLDER, False: None}[loses]
 

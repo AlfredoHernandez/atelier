@@ -224,8 +224,8 @@ class PublishingTests(unittest.TestCase):
             "git -C $(git rev-parse --show-toplevel) push origin main",
             "2>/dev/null git push origin main",
             "git 2>/dev/null push origin main",
-            'echo "$(git -C $(pwd) push origin main)"',
         )
+        self.assert_rejects('echo "$(git -C $(pwd) push origin main)"')
 
     def test_corrects_a_task_branch_push_after_a_commit_whose_message_has_an_apostrophe(self):
         self.with_repository()

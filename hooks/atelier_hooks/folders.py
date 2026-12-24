@@ -1,12 +1,12 @@
 from .decision import deny
 from .repository import UnknownRepository
 
-OTHER_FOLDER_OPTIONS = ("--git-dir", "--work-tree", "--namespace")
+OTHER_FOLDER_OPTIONS = ("--git-dir", "--work-tree", "--namespace", "core.worktree")
 
-# Programs that change nothing that another git command could lose. Any other one, such as a script, may change it.
+# Programs that change nothing that another git command could lose. `git fetch` is not one: it moves the target of a reset.
 HARMLESS_BEFORE = frozenset(
     "cd echo printf true : pwd ls cat head tail grep rg wc sort sleep test [ date mkdir mktemp export set for done fi".split()
-    + ["git " + name for name in "fetch status log diff show rev-parse rev-list ls-files ls-remote merge-base".split()]
+    + ["git " + name for name in "status log diff show rev-parse rev-list ls-files ls-remote merge-base".split()]
 )
 
 IF_FULL = "If it is already like that, git does not know that name or did not answer in time: ask the user."
@@ -25,7 +25,7 @@ class Folders:
     """The folder where a call runs, and the start folder when a `cd` before the call may not have run."""
 
     def __init__(self, call, repository_in):
-        is_elsewhere = any(option.split("=", 1)[0] in OTHER_FOLDER_OPTIONS for option in call.options)
+        is_elsewhere = any(option.split("=", 1)[0].lower() in OTHER_FOLDER_OPTIONS for option in call.options)
         is_unknown = is_elsewhere or call.is_folder_hidden
         self.target = UnknownRepository() if is_unknown else repository_in(list(call.directories))
         has_cd = list(call.own_directories) != list(call.directories)

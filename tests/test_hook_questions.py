@@ -48,8 +48,10 @@ class PushQuestionTests(QuestionTests):
             "git push -o ci.skip origin main",
             "git push {} main".format(self.tmp / "other.git"),
             "git push ../other.git main",
+            "git push .. main",
             "git push file://{} main".format(self.tmp / "other.git"),
             "git commit -qam x && git push -q",
+            "git fetch && git push origin main && git push origin v1",
             cwd=self.test_repository,
         )
         self.assert_action(None, check_publishing, "git -C {} push".format(self.test_repository))
@@ -142,6 +144,8 @@ class PushQuestionTests(QuestionTests):
             "gh repo fork --remote && git push origin main",
             "rm -rf x && git clone {} x && git push origin main".format(REAL_REMOTE),
             "python3 publish.py; git push origin main",
+            "cd ../real && out=$(git push origin main 2>&1); echo $out",
+            "./test; git push origin main",
             "env -C ../real git push origin main",
             "GIT_CONFIG_GLOBAL=x git push origin main",
             cwd=self.test_repository,
@@ -314,6 +318,8 @@ class LostWorkQuestionTests(QuestionTests):
             "env -i -C ../other git clean -fd",
             "env -u HOME -C ../other git clean -fd",
             "GIT_DIR=../other/.git GIT_WORK_TREE=../other git reset --hard",
+            "git -c core.workTree=../other reset --hard",
+            "git clean -f log{1..2}.txt",
             "git clean -f ~/new",
             "git clean -f --qui",
             cwd=self.real,
@@ -335,16 +341,30 @@ class LostWorkQuestionTests(QuestionTests):
             "git reset -q && git clean -fd",
             "git branch -D saved && git reset --hard HEAD",
             "python3 x.py; git clean -fd",
+            "bin/test && git clean -fd",
+            "git fetch -q && git reset --hard origin/main",
             cwd=self.real,
         )
         self.assert_action(
             None,
             check_git_safety,
-            "git fetch -q origin && git status && git reset --hard origin/main",
-            "git clean -fd && git reset --hard",
+            "git fetch -q origin && git status && git clean -fd",
+            "git status && git reset --hard origin/main",
+            "/bin/echo x && git clean -fd && git reset --hard",
             "git reset --hard && python3 x.py",
             cwd=self.real,
         )
+
+    def test_rejects_a_command_whose_output_the_shell_keeps(self):
+        self.assert_action(
+            "deny",
+            check_git_safety,
+            "cd ../other && out=$(git reset --hard 2>&1)",
+            'cd ../other && echo "$(git clean -fd)"',
+            "cat <<EOF\n$(git reset --hard)\nEOF",
+            cwd=self.real,
+        )
+        self.assert_action("deny", check_local_work, "cd ../other && out=$(git checkout -f main)", cwd=self.real)
 
     def test_a_reset_to_a_revision_with_braces_is_checked(self):
         self.assert_action(None, check_git_safety, "git reset --hard @{u}", "git reset --hard 'HEAD@{0}'", cwd=self.real)
@@ -366,8 +386,20 @@ class LostWorkQuestionTests(QuestionTests):
 
         (folder / "new").write_text("mine")
         self.git("-C", str(folder), "add", "new")
+        (folder / "inner").mkdir()
 
         self.assert_action("ask", check_git_safety, "git reset --hard", cwd=folder)
+        self.assert_action("ask", check_git_safety, "git reset --hard", cwd=folder / "inner")
+
+    def test_the_first_reset_to_a_remote_asks_if_it_overwrites_a_file(self):
+        folder = self.tmp / "connected"
+        self.git("init", "-q", str(folder))
+        self.git("-C", str(folder), "fetch", "-q", str(self.test_repository), "main:refs/remotes/origin/main")
+        self.assert_action(None, check_git_safety, "git reset --hard origin/main", cwd=folder)
+
+        (folder / "a").write_text("mine")
+
+        self.assert_action("ask", check_git_safety, "git reset --hard origin/main", cwd=folder)
 
     def test_a_tag_with_the_name_of_the_branch_does_not_hide_its_commits(self):
         in_real = ["-C", str(self.real)]
@@ -407,6 +439,15 @@ class TemporaryRepositoryTests(QuestionTests):
 
     def test_an_earlier_part_of_the_command_does_not_matter_there(self):
         self.assert_action(None, check_git_safety, "python3 x.py; git switch x; git reset --hard", cwd=self.temporary)
+
+    def test_rejects_a_folder_there_that_the_command_replaces(self):
+        self.assert_action(
+            "deny",
+            check_git_safety,
+            "rm -rf {1} && git -C {0} worktree add {1} x && git -C {1} reset --hard".format(self.real, self.temporary),
+            "rm -rf {1} && ln -s {0} {1} && git -C {1} reset --hard".format(self.real, self.temporary),
+            "rm -rf {1} && mv {0} {1} && git -C {1} clean -fd".format(self.real, self.temporary),
+        )
 
     def test_rejects_a_folder_there_that_does_not_exist_yet(self):
         new = self.tmp / "temporary/new"

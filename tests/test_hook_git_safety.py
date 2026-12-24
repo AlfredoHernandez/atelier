@@ -190,8 +190,8 @@ class GitSafetyTests(unittest.TestCase):
             "if true; then git push -f; fi",
             'bash -c "git push --force"',
             "zsh -lc 'ls && git reset --hard'",
-            'echo "$(git clean -f)"',
         )
+        self.assert_rejects('echo "$(git clean -f)"')
 
     def test_joins_lines_continued_with_a_backslash(self):
         self.assert_stops(
@@ -215,7 +215,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_finds_git_inside_nested_substitutions(self):
-        self.assert_asks(
+        self.assert_rejects(
             'echo "$(git -C $(pwd) reset --hard)"',
             'echo "$(echo "$(git clean -f)")"',
             'echo "it\'s $(git reset --hard) isn\'t"',
@@ -243,7 +243,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_finds_git_that_an_unquoted_heredoc_runs(self):
-        self.assert_asks(
+        self.assert_rejects(
             "cat <<EOF\nUse `git reset --hard`\nEOF",
             'git commit -m "$(cat <<EOF\nAsk before `git reset --hard` (it loses work)\nEOF\n)"',
             'git commit -m "$(cat <<EOF\nAt $(git clean -f)\nEOF\n)"',
@@ -286,7 +286,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_reads_quotes_in_the_substitutions_of_an_unquoted_heredoc(self):
-        self.assert_asks(
+        self.assert_rejects(
             'cat <<EOF\n$(git -C "/a b" reset --hard)\nEOF',
             'cat <<EOF\n{\\"a\\": \\"$(git reset --hard)\\"}\nEOF',
             'cat <<EOF\nan "open quote $(git reset --hard)\nEOF',

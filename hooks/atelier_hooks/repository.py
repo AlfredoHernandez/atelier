@@ -170,9 +170,10 @@ class GitRepository:
 
     @_none_when_unknown
     def loses_work_in_reset(self, target):
-        if self._output("rev-parse", "--verify", "--quiet", "HEAD") is None:
-            return self._output("ls-files", "--cached") != ""
         commit = self._output("rev-parse", "--verify", "--quiet", target + "^{commit}")
+        has_commits = self._output("rev-parse", "--verify", "--quiet", "HEAD") is not None
+        if not has_commits:
+            return self.loses_changes(target if commit else "", [])
         if commit is None:
             return None
         loses_changes = self.loses_changes(target, [])
@@ -198,7 +199,7 @@ class GitRepository:
             if any(self._is_elsewhere(name, remotes) for name in destinations):
                 return True
             # Another name with no slash can be a group of remotes.
-            are_known = destinations and all(name in remotes or name == "." or "/" in name for name in destinations)
+            are_known = destinations and all(name in remotes or name in (".", "..") or "/" in name for name in destinations)
             return False if are_known else None
         except GitDidNotFinish:
             return None
