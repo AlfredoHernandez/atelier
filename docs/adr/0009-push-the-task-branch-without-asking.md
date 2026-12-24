@@ -1,6 +1,8 @@
 # 0009. Push the task branch without asking
 
-Date: 2026-12-13. Status: accepted. Changes part of [0003](0003-hooks.md).
+Date: 2026-12-13. Status: accepted for the hook and for automatic sessions. Changes part of [0003](0003-hooks.md).
+
+Changed on 2026-12-24: a supervised session asks in the chat before it pushes the task branch and opens its PR. The user wants a supervised session to ask before each step that leaves the computer, and an automatic one to decide alone. So "without asking" below is about the hook, which does not know the mode, and about automatic sessions and unattended mode.
 
 ## Context
 
@@ -8,7 +10,7 @@ The publishing hook asked before every `git push` and every `gh pr create`, and 
 
 ## Decision
 
-A push of the task branch and the creation of its PR need no permission.
+The hook does not ask for a push of the task branch nor for the creation of its PR.
 
 - The publishing hook stays silent only when the whole shell command is `git [-C <dir>] push [-u|--set-upstream] origin <branch>:refs/heads/<branch>...`, and each branch exists locally (`git show-ref`, in the folder git runs in) and starts with `feature/`, `fix/`, `chore/` or `docs/`, the names that `atelier-start-task` creates.
 - The destination is written in full because git config, such as `push.default=upstream` or `remote.origin.push`, can send a push with no destination to another branch, `main` included.
@@ -17,7 +19,8 @@ A push of the task branch and the creation of its PR need no permission.
 - Added on 2026-12-19: when every push in the command only sends task branches to their own name on `origin`, but is not written in full and alone, the hook answers `deny` with the form to use. The agent runs it again without the user. Before, it asked: in three real pushes, the only difference was something such as `2>&1 | tail` after the push or a command before it, and two of those commands took 9 and 17 minutes with a question open.
 - It never answers `deny` when the agent has no better form to try, so that it does not retry in a loop: a push in full whose path needs quotes, or whose branch does not exist locally, still asks.
 - `gh pr create` and `gh pr new` no longer ask.
-- `atelier-finish-feature` pushes with `git -C <path> push -u origin <branch>:refs/heads/<branch>` and opens the PR without asking, once the tests pass and the review is done. It still asks if a test failed and the user chose to go on, if the tests ran with changes that are not in the PR, if the user or their rules ask to see the PR first, and before it changes the text of an open PR.
+- `atelier-finish-feature` pushes with `git -C <path> push -u origin <branch>:refs/heads/<branch>` and opens the PR once the tests pass and the review is done. Since 2026-12-24, a supervised session asks first, in one question that also covers the text of an open PR. An automatic session does not ask, unless the user asked in the chat to see the PR first.
+- Since 2026-12-24, the message of that `deny` says that a supervised session needs the user's yes to the push. Before, it said that the push "needs no permission", which an agent could take as the user's yes.
 - `atelier-release` still asks: a push of a release branch may publish the app, and the hook asks for it. Changed on 2026-12-23: [ADR 0013](0013-release-on-request.md) says when neither asks.
 
 ## Discarded

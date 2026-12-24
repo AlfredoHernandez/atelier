@@ -2,7 +2,7 @@
 
 ## How a code change works
 
-Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](hooks.md) are checked by a program.
+Ask for a change in a project in your own words, without naming skills. `AGENTS.md` asks the agent to create the branch, write the tests first, commit each change, and format, test and review. Asking for a change also asks for its commits. Then it pushes the task branch and opens the PR: a supervised session asks you first, an automatic one does not. The PR text ends with the version of Atelier that made it, taken from Atelier's git tags, such as `v0.1.0`, or `v0.1.0-3-gabc1234` for 3 commits after that tag. These are instructions: the agent may not follow all of them. Only the [hooks](hooks.md) are checked by a program.
 
 ## Which tests run
 
@@ -29,13 +29,16 @@ flowchart TD
     branch --> tests[Write the tests first,<br/>then the code]
     tests --> commit[Commit each change]
     commit --> finish[Format, test and review,<br/>then fix the findings]
-    finish --> pr[Push the branch<br/>and open the PR]
-    pr --> mode{Mode?}
+    finish --> mode{Mode?}
 
-    mode -- Supervised --> question[Agent asks whether<br/>to start babysit]
+    mode -- Supervised --> askpush{Agent asks whether<br/>to push and open the PR}
+    askpush -- No --> local([The commits stay<br/>on your computer])
+    askpush -- Yes --> pr[Push the branch<br/>and open the PR]
+    pr --> question[Agent asks whether<br/>to start babysit]
     question --> you[You decide: babysit,<br/>more changes or merge it yourself]
 
-    mode -- Automatic --> wait[Wait for the PR checks]
+    mode -- Automatic --> autopr[Push the branch<br/>and open the PR]
+    autopr --> wait[Wait for the PR checks]
     wait --> babysit[babysit fixes failing checks,<br/>comments and conflicts]
     babysit --> ready{Checks pass and<br/>no changes asked?}
     ready -- Yes --> merge([babysit merges the PR])
@@ -43,7 +46,7 @@ flowchart TD
     ready -- "No, nothing left to fix<br/>or 3 runs done" --> open([PR stays open,<br/>the report says why])
 ```
 
-At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised asks as the rules in [AGENTS.md](../AGENTS.md) say. Automatic works alone on its task branch and PR: it also amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. It answers by itself the questions about how to do its task, and lists each decision and why in its report. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software without asking, releases without your request, or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
+At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised commits on the task branch without asking, and asks before what leaves your computer or cannot be undone easily: the push and the PR in one question, publishing screenshots, `babysit`, a merge, a release and deleting a branch. In a run where nobody answers, such as `-p` mode or a scheduled task, the work stops with the commits on your computer. Automatic works alone on its task branch and PR: it pushes and opens the PR, amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. It answers by itself the questions about how to do its task, and lists each decision and why in its report. `babysit` merges the PR when its checks pass and no review asks for changes. Neither mode force pushes, merges anything else without your request, installs software without asking, releases without your request, or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
 
 ## Skills
 
@@ -52,7 +55,7 @@ At the start of each session, the agent asks whether it is automatic or supervis
 - `atelier-build`: builds a project and fixes compile errors.
 - `atelier-test`: runs the fast tests first. The slow ones, only before the PR.
 - `atelier-format`: formats only the changed files.
-- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR. If nobody tried the change in the running app, it proposes to check it with `atelier-verify-feature`. It never merges the PR itself: in an automatic session, `babysit` merges it once it is ready.
+- `atelier-finish-feature`: formats, tests and reviews, then pushes the task branch and opens the PR, with your permission in a supervised session. If nobody tried the change in the running app, it proposes to check it with `atelier-verify-feature`. It never merges the PR itself: in an automatic session, `babysit` merges it once it is ready.
 - `atelier-device`: picks a simulator or emulator that is already installed. It asks before it creates one.
 - `atelier-verify-feature`: walks through a feature on a simulator or emulator and writes a pass or fail report with screenshots. It changes no code. When it checks an open PR, it can publish the report in the PR's **Artifacts** tab, with the same extension, permissions and `PR artifacts` field as `atelier-record-demo`.
 - `atelier-compare-platforms`: compares one feature in the iOS and Android apps of one product, row by row: screens, texts and translations, states, rules, data, flags, analytics and accessibility. It lists each difference with the file and line in each app. It changes no code.

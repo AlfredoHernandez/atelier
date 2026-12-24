@@ -104,6 +104,6 @@ If the user already asked for the implementation, continue with it, and do not s
    If a recent change brought it, `git -C <path> bisect` finds the commit. It switches commits: keep the script that shows the bug in the temporary folder, use it only with no uncommitted changes, and end with `git -C <path> bisect reset`. Before you install an older build, follow step 2 of `atelier-verify-feature`.
 2. Write the tests first, as "Code" and the platform rule say, and run them with `atelier-test`. Then write the code. Edit files with the file edit tools.
 3. Commit each logical change with `atelier-commit`. The user's request for the change is already their request to commit it: do not ask first, except in the cases that step 3 of that section lists.
-4. End with `atelier-finish-feature`, which pushes the branch and opens its PR, or pushes new commits to an open one.
+4. End with `atelier-finish-feature`, which pushes the branch and opens its PR, or pushes new commits to an open one. In a supervised session, it asks first.
 
 Otherwise, wait.

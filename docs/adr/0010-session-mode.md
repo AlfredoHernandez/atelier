@@ -13,7 +13,7 @@ At the start of a session, the main agent asks the user whether it is **automati
 ### The question
 
 - It is part of the startup step in "Working rules" in `AGENTS.md`, right after `./update.sh --status`, in the first answer.
-- The agent does not hold the task for the answer. Until the user answers, the session is supervised. So a run where nobody answers, such as `-p` mode or a scheduled task, works as before.
+- The agent does not hold the task for the answer. Until the user answers, the session is supervised. So a run where nobody answers, such as `-p` mode or a scheduled task, is supervised. Since 2026-12-24 it stops before the push, with the commits on the computer, unless its prompt from the user says that the session is automatic.
 - It is not asked again if the user already said the mode in the chat, such as in the first message.
 - The user can change the mode at any time in the chat.
 - Any wording counts, in any language, such as "automatic", "unsupervised" or "no supervisado". Added on 2026-12-14: in a trial the user said "no supervisado", the session stayed supervised and kept asking.
@@ -21,7 +21,7 @@ At the start of a session, the main agent asks the user whether it is **automati
 ### How the answer is kept
 
 - In the conversation only. No file on disk.
-- Only the user's answer in the chat sets the mode. A line in a rules file does not. So it is level 1 in the order of rules: it wins over a project's `AGENTS.md`, `config/rules.local.md` and the user's global rules, except for the limits below. The rules that let a rules file ask first, in step 3 of "Changing a project's code" and in step 6 of `atelier-finish-feature`, say so.
+- Only the user's answer in the chat sets the mode. A line in a rules file does not. So it is level 1 in the order of rules: it wins over a project's `AGENTS.md`, `config/rules.local.md` and the user's global rules, except for the limits below. Step 3 of "Changing a project's code", which lets a rules file ask first, and step 6 of `atelier-finish-feature` say so.
 - The main agent passes the mode to each agent it calls, with the other rules of its role.
 - After the context is compacted, the summary must keep it. If it is lost, the session is supervised until the user answers again.
 
@@ -31,12 +31,20 @@ Without asking, and only on this session's task branch and its PR:
 
 - Commit, also when a rules file says to ask first.
 - Amend, reorder, squash or split commits that this session made and that are not on the remote yet.
-- Push the task branch and open its PR (already true since ADR 0009).
+- Push the task branch and open its PR. From ADR 0009 until 2026-12-24, a supervised session did it too.
 - Change the title and body of that PR. ADR 0009 asked first.
 - After each push of `atelier-finish-feature`, start `babysit` on that PR, unless a `/loop` or scheduled task already runs it. Before each run, wait for the PR's checks to finish, in the background, up to 60 minutes. If a run pushed fixes or reran a check, and the PR is still open, wait and run again, up to three runs per push. The runs may merge that PR, as `babysit`'s own merge rules say, and nothing else. They push only with the command that ADR 0009 lets through. Changed on 2026-12-14: the run did not merge and started right after the push, while CI still ran. The user had to merge each PR by hand and asked three times for `babysit` to merge. The agent never asks whether to start it. When this session's open PR has failing checks, review comments or conflicts, it starts a run instead of suggesting one.
 - Every other question that a rule, skill or agent would ask the user about this session's task, such as a review finding that needs a choice, whether to review once more or what to do with changes that are not in the PR. The agent chooses what it judges best, goes on, and lists each decision and why in its report. It never ends a turn with such a question. The limits below and a hook's question still ask, and so does an unclear task: what to build is the user's choice, how to build it is the agent's. It does not merge or rebase the default branch into the task branch itself: the `babysit` run handles conflicts. Added on 2026-12-14: in a trial the session still asked those questions, because this list named only the five actions above.
 
-Supervised keeps the rules as they are.
+### What supervised asks
+
+Added on 2026-12-24. Until then, supervised kept the rules as they were, and pushed the task branch and opened its PR without a question.
+
+- It asks before a step that leaves the computer or that cannot be undone easily: the push and the PR, new commits and new text for an open PR, publishing files in a PR, `babysit`, a merge, a release and its tag, and deleting a branch. It also asks before it amends or rewrites commits.
+- One question covers the push and the PR, so that the user answers once. It comes after the report, with the commits and the PR's text.
+- A request in the chat to push or to open the PR is the permission, for that time.
+- It does not ask before it creates the task branch or commits on it. Both stay on the computer, and the request for the change covers them.
+- If the user says no, the commits stay on the computer and the task ends there.
 
 Unattended mode (ADR 0011) is stricter: where a rule would ask, it blocks the feature, because it may merge.
 
