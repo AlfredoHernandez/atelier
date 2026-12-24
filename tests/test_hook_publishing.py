@@ -152,6 +152,14 @@ class PublishingTests(unittest.TestCase):
 
         self.assertIsNotNone(self.check("git push -u origin feature/x:refs/heads/feature/x\r"))
 
+    def test_a_correction_does_not_give_the_permission_of_the_user(self):
+        self.with_repository()
+
+        reason = self.check("git push -u origin feature/x 2>&1 | tail").reason
+
+        self.assertNotIn("needs no permission", reason)
+        self.assertIn("In a supervised session, only after the user said yes to the push", reason)
+
     def test_a_correction_keeps_the_order_of_the_commands(self):
         self.with_repository()
 
