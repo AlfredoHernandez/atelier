@@ -29,6 +29,7 @@ def _file_event(kind, tool_input, cwd, **context):
 
 class ClaudeAdapter:
     EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+    SCHEDULING_TOOLS = {"ScheduleWakeup", "CronCreate"}
 
     def parse(self, payload):
         name, tool = payload.get("hook_event_name"), payload.get("tool_name")
@@ -36,6 +37,8 @@ class ClaudeAdapter:
         context = {"session": payload.get("session_id", ""), "agent": payload.get("agent_id", ""), "hook": name or ""}
         if name == "PreToolUse" and tool == "Bash":
             return Event("shell", cwd=cwd, command=tool_input.get("command", ""), **context)
+        if name == "PreToolUse" and tool in self.SCHEDULING_TOOLS:
+            return Event("schedule", text=tool_input.get("prompt") or "", **context)
         if name == "PreToolUse" and tool in self.EDIT_TOOLS:
             return _file_event("edit", tool_input, cwd, tool=tool, **context)
         if name == "PostToolUse" and tool == "Read":

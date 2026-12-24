@@ -159,6 +159,38 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.read_registry(), [])
 
+    def test_registers_nothing_when_the_remote_has_no_default_branch(self):
+        remote = self.make_remote("demo")
+        commit = self.git("-C", remote, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "On no branch")
+        self.git("-C", remote, "update-ref", "--no-deref", "HEAD", commit)
+
+        result = self.add(remote)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("default branch", result.stderr)
+        self.assertEqual(self.read_registry(), [])
+        self.assertFalse((self.root / "repositories/demo").exists())
+
+    def test_registers_nothing_when_the_default_branch_of_the_remote_is_gone(self):
+        remote = self.make_remote("demo", branch="develop")
+        self.git("-C", remote, "symbolic-ref", "HEAD", "refs/heads/gone")
+
+        result = self.add(remote)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("default branch", result.stderr)
+        self.assertEqual(self.read_registry(), [])
+        self.assertFalse((self.root / "repositories/demo").exists())
+
+    def test_registers_an_empty_remote_with_the_branch_that_it_names(self):
+        remote = self.tmp / "remotes" / "empty.git"
+        self.git("init", "-q", "--bare", "-b", "trunk", str(remote))
+
+        result = self.add(str(remote))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_registry()[0]["default_branch"], "trunk")
+
     def test_fails_with_usage_without_a_remote(self):
         for args in [[], ["--name", "demo"], ["one", "two"], ["one", "--name"]]:
             with self.subTest(args=args):

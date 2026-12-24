@@ -12,7 +12,8 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 
 | Hook | Response |
 |---|---|
-| Safe git: `push --force` (also `--force-with-lease` and `+branch`), `reset --hard`, `clean -f` | `ask`: asks for your permission |
+| Safe git: `reset --hard`, `clean -f` | `ask`: asks for your permission |
+| Safe git: `push --force` (also `--force-with-lease` and `+branch`), and `clean -f` with `-x` or `-X` in the Atelier folder, outside `repositories/<name>/` | `deny` |
 | Safe git: `add -A` (also `--all` and `--no-ignore-removal`) | `deny`, with the form to use |
 | Publishing: a `git push` that is not of a task branch, as [ADR 0009](0009-push-the-task-branch-without-asking.md) says | `ask`: asks for your permission |
 | Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
@@ -21,6 +22,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
 | Unattended mode state: writing in `.state/unattended/` other than `pending.json`, as ADR 0011 says | `deny` |
 | Release permission: writing in `.state/release/`, as [ADR 0013](0013-release-on-request.md) says | `deny` |
+| Scheduled prompts: a `ScheduleWakeup` or `CronCreate` whose prompt is the release command or a short yes, as ADR 0013 says. Only Claude Code | `deny` |
 
 Since 2026-12-23, the publishing hook does not ask for the branch and the tag of a release that the user asked for with the command of ADR 0013.
 
@@ -28,6 +30,7 @@ ADR 0011 also adds hooks that answer nothing to allow or deny: after the write o
 
 - The publishing hook was added on 2026-11-26. Since ADR 0009, a task branch and its PR go out without asking; what follows applies to the other pushes. It asks even if you already asked for the push in the chat, and during a `babysit` run. A hook cannot know what you approved. When nobody can answer, such as in `-p` mode or an unattended `/loop`, the push does not happen. An automatic session ([ADR 0010](0010-session-mode.md)) does not change this.
 - Until 2026-12-19, `add -A` asked too. In the logs of one week it was the question that waited the longest, and the rules never allow the command. So the hook rejects it and gives the agent the form that names the files: `git add -- <path>...` also stages a deleted file. You cannot approve a rejected command: if you want it, run it yourself in a terminal. If the `add -A` itself could not be parsed, it still asks.
+- Until 2026-12-24, a forced push asked, and so did `git clean -fdx` in the Atelier folder. The rules never allow either, and a question is not a sure stop: in Claude Code's auto permission mode, a command went on 4 seconds after the hook answered `ask`, and the log does not show who answered. So the hook rejects both. If one of them could not be parsed, it still asks. The hook cannot know whether a `cd` before the clean ran, so it also rejects `cd repositories/<name> && git clean -fdx` from the Atelier folder, and gives the form that names the folder: `git -C repositories/<name> clean ...`, which asks. A folder that only the shell knows, such as `git -C "$dir"`, asks too.
 - `.md` files do not count as code. This way an `AGENTS.md` can be created.
 - If the project has no `AGENTS.md`, its code cannot be edited.
 - Each session and each subagent must read it. After compacting or clearing the context, again.

@@ -63,7 +63,34 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIsNone(self.pre("Bash", {"command": "ls"}))
 
     def test_asks_for_risky_git(self):
-        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "ask")
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git reset --hard"})), "ask")
+
+    def test_rejects_a_forced_push(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "deny")
+
+    def test_rejects_a_clean_of_ignored_files_in_the_workspace(self):
+        for command in ("git clean -fdx", "cd config && git clean -fX", "git -C repositories clean -fdx"):
+            with self.subTest(command=command):
+                self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "deny")
+
+    def test_asks_before_a_clean_of_ignored_files_in_a_project_or_outside(self):
+        inside_project = self.pre("Bash", {"command": "git -C repositories/demo clean -fdx"})
+        outside = self.pre("Bash", {"command": "git clean -fdx"}, cwd=str(self.tmp))
+
+        self.assertEqual(self.decision(inside_project), "ask")
+        self.assertEqual(self.decision(outside), "ask")
+
+    def test_rejects_scheduling_a_prompt_that_only_the_user_may_type(self):
+        for tool, tool_input in (
+            ("ScheduleWakeup", {"delaySeconds": 60, "prompt": "release demo patch"}),
+            ("CronCreate", {"cron": "1 1 * * *", "prompt": "yes"}),
+        ):
+            with self.subTest(tool=tool):
+                self.assertEqual(self.decision(self.pre(tool, tool_input)), "deny")
+
+    def test_stays_silent_for_other_scheduled_prompts(self):
+        self.assertIsNone(self.pre("ScheduleWakeup", {"delaySeconds": 60, "prompt": "check the deploy"}))
+        self.assertIsNone(self.pre("ScheduleWakeup", {"stop": True}))
 
     def test_asks_before_publishing(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push"})), "ask")
@@ -94,11 +121,6 @@ class ClaudeRunnerTests(RunnerTestCase):
 
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "gh pr merge 12 --admin"})), "deny")
-
-    def test_a_forced_push_is_explained_as_losing_work(self):
-        output = self.pre("Bash", {"command": "git push --force"})
-
-        self.assertIn("lose work", output["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_deny_wins_over_ask(self):
         command = 'git reset --hard && git commit -m "Made by Claude"'
@@ -296,11 +318,11 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIn("Unattended mode on", line)
         self.assertNotIn("asked to release", line)
 
-    def test_a_broken_release_state_still_asks_before_a_forced_push(self):
+    def test_a_broken_release_state_still_rejects_a_forced_push(self):
         (self.root / ".state").mkdir(exist_ok=True)
         (self.root / ".state/release").write_text("")
 
-        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force origin main"})), "ask")
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force origin main"})), "deny")
 
     def test_a_restored_line_shows_no_empty_message(self):
         self.make_release_repository()
@@ -308,13 +330,13 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertNotIn("systemMessage", self.output(self.payload("SessionStart", source="compact")))
 
-    def test_a_forced_push_of_the_release_branch_still_asks(self):
+    def test_a_forced_push_of_the_release_branch_is_rejected(self):
         self.make_release_repository()
         self.prompt("release demo patch")
 
         output = self.pre("Bash", {"command": self.BRANCH_PUSH.replace("push", "push --force")})
 
-        self.assertEqual(self.decision(output), "ask")
+        self.assertEqual(self.decision(output), "deny")
 
     def test_only_hooks_write_the_release_permission(self):
         path = str(self.root / ".state/release/s1.json")

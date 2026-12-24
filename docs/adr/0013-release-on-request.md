@@ -25,6 +25,8 @@ The hook cannot know the mode, nor what the user approved. So it reads the user'
 
 Claude Code runs the hook on the user's message also for a subagent's report, a message from another session and a scheduled task, and its documentation, read on 2026-12-23, names no field that tells them apart. In the logs, a report always arrives with text around it, so it is never the command alone. A looser match, such as any message that says "release", would let a report give the permission.
 
+A scheduled task is different: its prompt arrives alone, as written. In a test on 2026-12-24, the agent scheduled `release nosuchproject patch` with `ScheduleWakeup`, and the hook read it as the user's command. So the agent could give itself the permission, and answer the yes of [ADR 0011](0011-unattended-mode.md) too. Since then a hook rejects a `ScheduleWakeup` or `CronCreate` whose prompt is the release command or a short yes. It does not cover text typed into the terminal by another program.
+
 ## Discarded
 
 - A request file that the agent writes and the user confirms, as in unattended mode. It adds the question that this ADR removes. The command already names the project and the version.
@@ -33,7 +35,7 @@ Claude Code runs the hook on the user's message also for a subagent's report, a 
 
 ## Limits
 
-- A scheduled task or a `/loop` whose whole text is the command gives the permission.
+- A scheduled task or a `/loop` whose whole text is the command gives the permission, when it is not created with `ScheduleWakeup` or `CronCreate`, such as a cloud task or text that another program types into the terminal.
 - `.state/release/` now makes a hook softer, which the state of unattended mode does not. The file tools cannot write there, but a shell command can. A hook filters mistakes; it is not a security barrier.
 - The hook does not check which commit the tag or the branch points to.
 - A push of the release branch may start an upload to a store. The command covers it, and also a second push of the same branch in those 4 hours, which may upload again.

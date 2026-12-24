@@ -1,5 +1,7 @@
 import os
 
+PROJECTS = "repositories"
+
 
 def _ignores_case(path):
     return os.path.exists(path.upper()) and os.path.exists(path.lower())
@@ -7,6 +9,21 @@ def _ignores_case(path):
 
 def case_folder(root):
     return str.lower if _ignores_case(root) else str
+
+
+def workspace_check(root, cwd):
+    """The check takes the directories that lead to a folder from `cwd`, each relative to the one before."""
+    root = os.path.realpath(root)
+    fold = case_folder(root)
+
+    def is_workspace_folder(directories):
+        target = os.path.realpath(os.path.join(cwd or ".", *map(os.path.expanduser, directories)))
+        if not is_inside(target, root, fold):
+            return False
+        parts = os.path.relpath(fold(target), fold(root)).split(os.sep)
+        return not (parts[0] == PROJECTS and len(parts) > 1)
+
+    return is_workspace_folder
 
 
 def is_inside(target, folder, fold):

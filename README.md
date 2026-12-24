@@ -10,7 +10,7 @@ Status: before version 1.0, still being tried on real tasks. See [Working on Ate
 
 - **One flow for every change.** The agent creates a branch, writes the tests first, makes small commits, reviews the code and opens the PR.
 - **Skills for common jobs.** Build, test, format, check CI, record a demo, compare the iOS and Android apps, and release.
-- **Safety hooks.** Scripts that ask before risky git commands, such as a forced push, and block a few others.
+- **Safety hooks.** Scripts that ask before risky git commands, such as `git reset --hard`, and block a few others, such as a forced push.
 - **Your own rules.** Change the defaults in files that git ignores, so updates keep them.
 
 ## Quick start

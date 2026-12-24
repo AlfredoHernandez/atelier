@@ -5,9 +5,11 @@ from .agents_gate import AgentsGate
 from .attribution import check_attribution
 from .decision import joined, strictest
 from .git_safety import check_git_safety
+from .paths import workspace_check
 from .publishing import check_publishing
 from .release import ReleasePermission
 from .repository import git_repository_in
+from .scheduling import check_scheduled_prompt
 from .unattended import UnattendedMode
 
 
@@ -15,13 +17,13 @@ def _local_now():
     return datetime.now().astimezone()
 
 
-def _check_command(event, release):
+def _check_command(event, release, root):
     def release_covers(call):
         return release.covers(event.session, event.agent, event.cwd, call)
 
     return strictest(
         [
-            check_git_safety(event.command),
+            check_git_safety(event.command, workspace_check(root, event.cwd)),
             check_publishing(event.command, git_repository_in(event.cwd), release_covers),
             check_attribution(event.command, event.cwd),
             check_admin_merge(event.command),
@@ -32,7 +34,9 @@ def _check_command(event, release):
 def evaluate(event, root):
     release = ReleasePermission(root, _local_now)
     if event.kind == "shell":
-        return _check_command(event, release)
+        return _check_command(event, release, root)
+    if event.kind == "schedule":
+        return check_scheduled_prompt(event.text)
     gate, unattended = AgentsGate(root), UnattendedMode(root, _local_now)
     if event.kind == "edit":
         states = [state.check_edit(event.path, event.tool) for state in (unattended, release)]

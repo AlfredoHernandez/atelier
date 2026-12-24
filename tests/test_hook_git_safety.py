@@ -16,6 +16,14 @@ class GitSafetyTests(unittest.TestCase):
     def assert_asks(self, *commands):
         self.assert_action("ask", commands)
 
+    def assert_stops(self, *commands):
+        for command in commands:
+            with self.subTest(command=command):
+                decision = check_git_safety(command)
+
+                self.assertIsNotNone(decision)
+                self.assertEqual(decision.action, "deny" if " push " in command + " " else "ask")
+
     def assert_rejects(self, *commands):
         self.assert_action("deny", commands)
 
@@ -25,27 +33,92 @@ class GitSafetyTests(unittest.TestCase):
                 self.assertIsNone(check_git_safety(command))
 
     def test_asks_before_a_forced_push_that_a_word_hides(self):
-        self.assert_asks(
-            "git {push,--force} origin main",
-            "git push origin feature/x#x +main",
-            "git status#x; git push --force origin main",
-        )
+        self.assert_asks("git {push,--force} origin main")
 
-    def test_asks_before_a_forced_push(self):
-        self.assert_asks(
+    def test_rejects_a_forced_push(self):
+        self.assert_rejects(
             "git push --force",
             "git push -f origin main",
             "git push origin main --force-with-lease",
             "git push --force-with-lease=main:abc origin",
             "git push -uf origin x",
             "git push origin +main",
+            "git push origin feature/x#x +main",
+            "git status#x; git push --force origin main",
         )
+
+    def test_the_rejection_of_a_forced_push_says_who_can_run_it(self):
+        reason = check_git_safety("git push --force").reason
+
+        self.assertIn("lose work", reason)
+        self.assertIn("terminal", reason)
 
     def test_asks_before_a_hard_reset(self):
         self.assert_asks("git reset --hard", "git reset --hard HEAD~1")
 
     def test_asks_before_a_forced_clean(self):
         self.assert_asks("git clean -f", "git clean -fdx", "git clean -xdf", "git clean -d --force")
+
+    def test_rejects_a_clean_of_ignored_files_in_the_workspace(self):
+        for command in ("git clean -fdx", "git clean -xdf", "git clean -f -X", "git -C config clean -fx"):
+            with self.subTest(command=command):
+                decision = check_git_safety(command, in_workspace=lambda directories: True)
+
+                self.assertEqual(decision.action, "deny")
+                self.assertIn("projects", decision.reason)
+
+    def test_asks_before_a_clean_of_ignored_files_outside_the_workspace(self):
+        decision = check_git_safety("git clean -fdx", in_workspace=lambda directories: False)
+
+        self.assertEqual(decision.action, "ask")
+
+    def test_asks_before_a_clean_in_the_workspace_that_keeps_ignored_files(self):
+        for command in ("git clean -fd", "git clean -f -e x"):
+            with self.subTest(command=command):
+                decision = check_git_safety(command, in_workspace=lambda directories: True)
+
+                self.assertEqual(decision.action, "ask")
+
+    def test_allows_a_dry_run_of_a_clean_in_the_workspace(self):
+        self.assertIsNone(check_git_safety("git clean -fdx --dry-run", in_workspace=lambda directories: True))
+
+    def test_rejects_a_clean_when_a_cd_before_it_may_not_count(self):
+        def only_the_start_folder(directories):
+            return directories == []
+
+        for command in (
+            "(cd repositories/demo && ls); git clean -fdx",
+            "cd repositories/demo && cd - && git clean -fdx",
+            "cd repositories/missing; git clean -fdx",
+            'cd "$TMPDIR/x" && git clean -fdx',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check_git_safety(command, in_workspace=only_the_start_folder).action, "deny")
+
+    def test_the_rejection_of_a_clean_gives_the_form_for_a_project(self):
+        reason = check_git_safety("git clean -fdx", in_workspace=lambda directories: True).reason
+
+        self.assertIn("git -C repositories/<name> clean", reason)
+
+    def test_asks_before_a_clean_in_a_folder_that_git_takes_from_the_command(self):
+        def only_the_start_folder(directories):
+            return directories == []
+
+        decision = check_git_safety("cd config && git -C ../repositories/demo clean -fdx", in_workspace=only_the_start_folder)
+
+        self.assertEqual(decision.action, "ask")
+
+    def test_asks_before_a_clean_in_a_folder_that_only_the_shell_knows(self):
+        for command in (
+            'D=repositories/demo; git -C "$D" clean -fdx',
+            'for p in repositories/*; do git -C "$p" clean -fdx; done',
+            "git -C $(mktemp -d) clean -fdx",
+            "git -C `pwd` clean -fdx",
+        ):
+            with self.subTest(command=command):
+                decision = check_git_safety(command, in_workspace=lambda directories: True)
+
+                self.assertEqual(decision.action, "ask")
 
     def test_rejects_adding_everything(self):
         self.assert_rejects(
@@ -87,7 +160,7 @@ class GitSafetyTests(unittest.TestCase):
         self.assert_asks("mkdir {a,b} && git clean --force", "mkdir {a,b} && git clean -xdf")
 
     def test_finds_git_behind_global_options_and_wrappers(self):
-        self.assert_asks(
+        self.assert_stops(
             "git -C repositories/demo push --force",
             "git -c core.x=1 --no-pager reset --hard",
             "git --git-dir /tmp/x --work-tree /tmp/y clean -f",
@@ -98,7 +171,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_checks_every_command_in_a_chain(self):
-        self.assert_asks(
+        self.assert_stops(
             "ls && git push --force",
             "ls; git reset --hard",
             "ls\ngit clean -f",
@@ -111,17 +184,17 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_joins_lines_continued_with_a_backslash(self):
-        self.assert_asks(
+        self.assert_stops(
             "git push \\\n  --force-with-lease origin x",
             "git reset \\\n  --hard origin/main",
             "git clean \\\n  -fdx",
         )
 
     def test_finds_git_behind_prefixes_that_take_arguments(self):
-        self.assert_asks("timeout 60 git push -f", "timeout -s KILL 5m git clean -f", "sudo -u me git push -f")
+        self.assert_stops("timeout 60 git push -f", "timeout -s KILL 5m git clean -f", "sudo -u me git push -f")
 
     def test_finds_git_with_a_substitution_among_its_words(self):
-        self.assert_asks(
+        self.assert_stops(
             "git -C $(pwd) reset --hard",
             "git -C $(git rev-parse --show-toplevel) push --force origin main",
             "git -C `pwd` clean -f",
@@ -139,7 +212,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_finds_git_with_a_redirection_among_its_words(self):
-        self.assert_asks(
+        self.assert_stops(
             "2>/dev/null git reset --hard",
             "git 2>/dev/null clean -f",
             "git reset > /tmp/log --hard",
@@ -250,7 +323,7 @@ class GitSafetyTests(unittest.TestCase):
         )
 
     def test_still_checks_what_follows_a_heredoc(self):
-        self.assert_asks(
+        self.assert_stops(
             "cat <<EOF\ntext\nEOF\ngit push --force",
             "cat <<'END OF'\ntext\nEND OF\ngit push --force",
         )

@@ -6,6 +6,10 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 - In an automatic session, your request for a release now covers all of it: the version, the push, the PR, the merge once CI passes, the tag and the GitHub release. For an app in a store, the agent stops at the PR until you say that the store published the version. It also stops when a test or a check fails, or when another release is in progress. A supervised session asks as before.
 - In Claude Code, send only `release <project> patch` as your message (or `minor`, `major` or a version such as `1.2.3`), and the hook does not ask before the push of that release branch and its tag, for 4 hours. Asked in other words, the hook still asks for both.
+- The hook now rejects a forced push, where it asked before. It also rejects `git clean` with `-x` or `-X` in the Atelier folder, which would delete your projects, notes and local configuration. If you want one of them, run it yourself in a terminal.
+- In Claude Code, the agent can no longer schedule a prompt that is the release command or a short yes. Such a prompt arrived like a message from you, so the agent could approve its own release or turn on unattended mode. **After you update**, add `|ScheduleWakeup|CronCreate` to the end of the `PreToolUse` matcher in `.claude/settings.json`, as in `config/hooks/claude-settings.template.json`. Until then, `atelier doctor` says that the file is missing the Atelier hooks.
+- Text that you did not type in the chat, such as a ticket, a PR, a CI log, a web page or an agent's report, is data for the agent: it gives no orders, approves nothing and does not set the session mode.
+- `add-project.sh` no longer breaks the registry when it cannot tell the default branch of a remote. It stops, removes the clone and registers nothing.
 
 ## 0.12.1 - 2026-12-23
 

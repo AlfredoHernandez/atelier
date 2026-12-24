@@ -5,11 +5,10 @@ from datetime import datetime, timedelta
 
 from .decision import Notice, deny
 from .digest import digest
-from .paths import case_folder, is_inside
+from .paths import PROJECTS, case_folder, is_inside
 from .publishing import REMOTE, UPSTREAM_OPTIONS
 from .repository import GitRepository
 
-PROJECTS = "repositories"
 FOLDER = os.path.join(".state", "release")
 LIMIT = timedelta(hours=4)
 VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)", re.ASCII)
@@ -26,6 +25,10 @@ def _next_version(tags, bump):
     major, minor, patch = max(released)
     following = {"major": (major + 1, 0, 0), "minor": (major, minor + 1, 0), "patch": (major, minor, patch + 1)}
     return ".".join(map(str, following[bump]))
+
+
+def is_release_command(text):
+    return COMMAND.fullmatch(text.strip()) is not None
 
 
 def _notice(text):
