@@ -3,7 +3,14 @@
 A hook is a script that runs on its own. `setup.sh` installs them in Atelier, without touching your user settings.
 
 - Asks for permission before `git reset --hard` and `clean -f`.
-- Rejects a forced push, and a `git clean` with `-x` or `-X` in the Atelier folder, which would delete your projects, notes and local configuration. The rules never allow them, and a question is not a sure stop: your tool's permission mode may answer it for you. If you want one, run it yourself in a terminal.
+- Looks in the repository before a command that can lose work that is only on your computer, and says nothing when there is nothing to lose:
+  - Asks before `git branch -D` when the branch has commits that are not on the remote or in another branch. A branch that was squash-merged does not ask.
+  - Asks before a forced switch, such as `git checkout -f` or `git switch --discard-changes`, that would discard changes without a commit or overwrite a new file.
+  - Asks before `git stash drop` and `git stash clear` when there are saved changes.
+  - Rejects `git restore .`, `git checkout -- .` and other forms that discard a whole folder, when that folder has changes without a commit. It tells the agent to name each file.
+  - Rejects a command that it cannot check, such as `git branch -D "$name"`, and gives the form that it can. The agent writes it again without you.
+- Asks for permission before the edit tools change `hooks/`, `.claude/settings.json`, `.claude/settings.local.json` or `.cursor/hooks.json` in the Atelier folder. In Cursor, it rejects the change. The clone of Atelier in `repositories/` is a project like any other. It also rejects a write in `.state/agents-read/`, where the hooks note which `AGENTS.md` each session has read.
+- Rejects a forced push, and a `git clean` with `-x` or `-X` in the Atelier folder, which would delete your projects, notes and local configuration. The rules never allow them. If you want one, run it yourself in a terminal.
 - Rejects `git add -A`, and tells the agent to name the files instead. If you want to add everything, run it yourself in a terminal.
 - Asks for permission before a `git push` that is not a lone `git push [-u] origin <branch>:refs/heads/<branch>` of a local `feature/`, `fix/`, `chore/` or `docs/` branch. That push and `gh pr create` go out without the hook asking; your tool's own permission settings may still ask. The hook does not know the session's mode: in a supervised session, the agent asks you in the chat, which is a rule and not a check. If the agent writes that push another way, such as with `2>&1 | tail` after it, the hook rejects it with the right form, and the agent runs it again without you. See [ADR 0009](adr/0009-push-the-task-branch-without-asking.md). It does not see every way to publish.
 - In Claude Code, does not ask for the push of a release that you asked for: when your whole message is `release <project> patch` (or `minor`, `major` or a version such as `1.2.3`), that release branch and its tag go out without the hook asking, for 4 hours in that session. See [ADR 0013](adr/0013-release-on-request.md).

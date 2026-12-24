@@ -38,7 +38,7 @@ ADD_BY_PATH = deny(
     "Name each file, with no -A or --all: `git add -- <path>...`. It also stages a deleted file."
 )
 
-# A question is not a sure stop: the tool's own permission mode may answer it. The rules never allow these two.
+# The rules never allow these two, so a question would only make someone wait.
 NO_FORCED_PUSH = deny(
     "Atelier: nothing ran. A forced push can lose work that is on the remote, and the rules never allow it. "
     "Merge the base branch instead of rewriting commits. If the user wants it, they run it in a terminal."

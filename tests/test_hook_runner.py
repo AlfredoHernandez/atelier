@@ -6,6 +6,16 @@ import unittest
 from support import WorkspaceTestCase
 
 
+PROTECTED_FILES = (
+    "hooks/run.py",
+    "hooks/atelier_hooks/policies.py",
+    "hooks/new.py",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".cursor/hooks.json",
+)
+
+
 class RunnerTestCase(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
@@ -79,6 +89,22 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.decision(inside_project), "ask")
         self.assertEqual(self.decision(outside), "ask")
+
+    def test_looks_in_the_repository_before_a_command_that_can_lose_work(self):
+        self.make_demo_repository()
+        discard, delete = "git -C repositories/demo restore .", "git -C repositories/demo branch -D feature/x"
+
+        self.assertIsNone(self.pre("Bash", {"command": discard}))
+        self.assertIsNone(self.pre("Bash", {"command": delete}))
+
+        demo = ["git", "-C", str(self.demo)]
+        subprocess.run([*demo, "add", "AGENTS.md"], env=self.env, check=True)
+        subprocess.run([*demo, "switch", "-q", "feature/x"], env=self.env, check=True)
+        subprocess.run([*demo, "commit", "-q", "-m", "Only here"], env=self.env, check=True)
+        (self.demo / "AGENTS.md").write_text("changed")
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": discard})), "deny")
+        self.assertEqual(self.decision(self.pre("Bash", {"command": delete})), "ask")
 
     def test_rejects_scheduling_a_prompt_that_only_the_user_may_type(self):
         for tool, tool_input in (
@@ -343,6 +369,52 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.decision(self.pre("Write", {"file_path": path})), "deny")
 
+    def test_only_hooks_write_which_agents_files_were_read(self):
+        path = str(self.root / ".state/agents-read/s1/a1/demo")
+
+        self.assertEqual(self.decision(self.pre("Write", {"file_path": path})), "deny")
+
+    def test_asks_before_changing_the_hooks_or_their_settings(self):
+        for path in PROTECTED_FILES:
+            with self.subTest(path=path):
+                self.assertEqual(self.decision(self.pre("Edit", {"file_path": str(self.root / path)})), "ask")
+
+    def test_asks_before_changing_settings_that_are_a_link_to_another_folder(self):
+        elsewhere = self.tmp / "dotfiles.json"
+        elsewhere.write_text("{}")
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude/settings.json").symlink_to(elsewhere)
+
+        output = self.pre("Write", {"file_path": str(self.root / ".claude/settings.json")})
+
+        self.assertEqual(self.decision(output) if output else None, "ask")
+
+    def test_asks_before_changing_settings_in_a_folder_that_is_a_link(self):
+        (self.tmp / "dotfiles").mkdir()
+        (self.root / ".claude").symlink_to(self.tmp / "dotfiles")
+
+        for path in (self.root / ".claude/settings.json", self.tmp / "dotfiles/settings.json"):
+            with self.subTest(path=path.parent.name):
+                output = self.pre("Write", {"file_path": str(path)})
+
+                self.assertEqual(self.decision(output) if output else None, "ask")
+
+    def test_lets_the_other_files_of_the_workspace_and_a_clone_of_atelier_change(self):
+        (self.root / "repositories/atelier").mkdir()
+        agents = self.root / "repositories/atelier/AGENTS.md"
+        agents.write_text("# atelier")
+        self.assertIsNone(self.output(self.payload("PostToolUse", "Read", {"file_path": str(agents)})))
+
+        for path in (
+            "repositories/atelier/hooks/run.py",
+            "repositories/atelier/.claude/settings.json",
+            "config/hooks/claude-settings.template.json",
+            ".claude/notes.json",
+            "hooks-notes.txt",
+        ):
+            with self.subTest(path=path):
+                self.assertIsNone(self.pre("Write", {"file_path": str(self.root / path)}))
+
     def test_resolves_relative_paths_from_the_working_folder(self):
         output = self.pre("Edit", {"file_path": "App.swift"}, cwd=str(self.demo))
 
@@ -413,6 +485,15 @@ class CursorRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.tool("preToolUse", "Write", {"file_path": path})["permission"], "deny")
         self.assertEqual(self.tool("preToolUse", "Delete", {"path": path}), {})
+
+    def test_rejects_changing_the_hooks_because_a_question_does_not_stop_an_edit(self):
+        for path in PROTECTED_FILES:
+            for tool in ("Write", "Delete"):
+                with self.subTest(path=path, tool=tool):
+                    output = self.tool("preToolUse", tool, {"file_path": str(self.root / path)})
+
+                    self.assertEqual(output["permission"] if output else None, "deny")
+                    self.assertIn("the user makes this change", output["agent_message"])
 
     def test_reading_the_agents_file_unlocks_edits_until_compaction(self):
         self.tool("postToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")})
