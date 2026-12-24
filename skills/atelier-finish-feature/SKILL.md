@@ -57,7 +57,7 @@ Commit what changed with `atelier-commit`. Do not continue with a failing test. 
 
 ## 4. Review
 
-Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, with the comment rules in "Code", and its limits: it edits no files and posts nothing to GitHub. Ask it to report each comment that breaks those rules, whatever its strictness.
+Ask the `code-review` role to review the branch against `origin/<default_branch>`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path, the goal of the task and the rules that apply, with the comment rules in "Code", and its limits: it edits no files and posts nothing to GitHub. Ask it to report each comment that breaks those rules, whatever its strictness. Give it the results of the tests, and tell it not to run tests or the app on a simulator or emulator, unless you give it a device as step 4 of `atelier-device` says.
 
 - Check each finding in the code before you act on it. Fix the real ones. For a bug, write a failing test first.
 - If a finding needs a choice by the user, such as a change in design or in what the app does, ask. In an automatic session, make the choice yourself, and say in the PR and the report what you chose and why. In unattended mode, follow "When a feature is blocked" in ADR 0011 instead.
@@ -192,6 +192,10 @@ In a supervised session, do not start the `babysit` role on your own. After the 
 - Do not ask when a `/loop` or scheduled task that you know of in this session already runs `babysit` on this PR.
 
 Only the user's answer in the chat, or an automatic session, starts it. To start it, also in an automatic session, give it the repo path and the PR number, and the rules of its role, as "Roles" in Atelier's `AGENTS.md` asks. Give it too the `Fast tests`, `Slow tests`, `Checks` and `CI` of the project's `## Project commands`, and say that the project's rules are in its `AGENTS.md`. They replace what its file looks for in `CLAUDE.md`, such as the checks to run in a repo without CI. A test that did not run is not a pass: tell it not to merge then, if the repo has no CI. Slow tests still follow "Ask before a run that removes the app" in `atelier-test`: pass it that section when the project has them.
+
+If the project's tests use a simulator or emulator, a run would use the one in the command, which may be busy. Reserve and boot one before the run, and give it to the run, as "Ask before a run that removes the app" in `atelier-test` says.
+
+Release the devices of this session with step 7 of `atelier-device` when nothing needs them any more: after the last `babysit` run, before you end your turn with a report or a question, and also when you stop early.
 
 ## After the merge
 

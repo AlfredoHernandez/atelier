@@ -36,7 +36,7 @@ Verify the code the user means: an open PR, a merged one, or the default branch.
    - A merged PR: `git -C <path> fetch origin`, then `git -C <path> switch --detach <mergeCommit>`.
 4. Say which commit you built.
 
-Pick the device with the `atelier-device` skill. Its rules about the user's data on the device apply here too.
+Reserve and boot the device with the `atelier-device` skill. Release it at the end, in step 5. Its rules about the user's data on the device apply here too. If a case needs data that is only on the user's device, such as a real account, and that device is busy, mark the case "not verified" with that reason.
 
 Build and install for that device:
 
@@ -80,7 +80,7 @@ Save every screenshot in `memories/knowledge/<project>/verify-<name>/`, where `<
 
 ## 5. Finish and report
 
-Switch the project back to the branch you noted in step 2.
+Switch the project back to the branch you noted in step 2, and release the device, unless another step of the task still needs it.
 
 Write the report in `memories/knowledge/<project>/verify-<name>/report.md`, and show it to the user. For an open PR, then do step 6. The report has:
 

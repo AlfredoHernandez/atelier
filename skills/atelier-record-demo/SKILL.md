@@ -72,7 +72,7 @@ GitHub takes images and GIFs up to 10 MB, and videos up to 10 MB, or 100 MB on a
 
 ## 6. Finish and report
 
-Put the status bar back: `xcrun simctl status_bar <udid> clear`, or on Android `adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command exit`, then the old value of `sysui_demo_allowed`. If it was `null`, use `adb -s <serial> shell settings delete global sysui_demo_allowed`. Set back every other value you changed. Switch the project back to the branch you noted.
+Put the status bar back: `xcrun simctl status_bar <udid> clear`, or on Android `adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command exit`, then the old value of `sysui_demo_allowed`. If it was `null`, use `adb -s <serial> shell settings delete global sysui_demo_allowed`. Set back every other value you changed. Switch the project back to the branch you noted. Then release the device, as step 7 of `atelier-device` says, unless another step of the task still needs it, such as the shots after the change.
 
 Report, after step 7 if the PR is already open:
 
