@@ -12,7 +12,9 @@ Create the ticket of a task in the project's tracker, or rewrite one when the us
 Create none in these cases:
 
 - `Tickets` is `none`, or the tracker's connector is missing. Go on with the task and say so in the report.
-- The task has a ticket: the one that the user gave, or the one of the task branch that you stay on. A new request on that branch uses the ticket of its task. It creates no second one.
+- The task has a ticket: the one that the user gave, the one of the task branch that you stay on, the one in the task's plan, or the one of a branch or an open PR that already has this work. Look for the last two before you create one: in `memories/knowledge/<project>/`, with `git -C <path> branch --all` and with `(cd <path> && gh pr list)`. A new request on a task branch uses the ticket of its task. All the parts of a plan or of a split use one ticket. It creates no second one.
+
+A ticket that the user asks for in the chat is always a new one, also on a task branch. If it cannot be created, say why, give its text in the chat and stop.
 
 ## 2. Find where it goes
 
@@ -20,8 +22,9 @@ The `Tickets` line names the place after the tracker and a comma, with the track
 
 If nothing names the place:
 
-- Supervised session: ask once where to create it, and show the line to write in the project's `AGENTS.md`.
-- Automatic session and unattended mode: create no ticket, go on with the task and say so in the report.
+- Supervised session, except for a release: ask once where to create it, and show the line to write in the project's `AGENTS.md`.
+- Automatic session, unattended mode and a release: create no ticket, go on with the task and say so in the report.
+- A run where nobody can answer, such as `-p` mode or a scheduled task: ask nothing, here and in step 3. Create no ticket here, and choose yourself there.
 
 Never guess the place from old branches, PRs or tickets.
 
@@ -34,7 +37,7 @@ The questions are the choices that step 2 of [plan.md](plan.md) lists. `Ticket r
 - Supervised session with `yes`: ask in rounds of up to four, first the ones that the others depend on, each with the answer that you recommend and why. Stop when the questions left would not change the ticket, or when the user says so. A simple ticket, such as a bug with clear steps, gets no questions.
 - Supervised session with `no`: ask nothing. Choose yourself.
 - Automatic session, with `yes` or `no`: ask nothing about the ticket. Choose yourself. Ask only when you cannot tell what the user wants built.
-- Unattended mode: never ask. Choose yourself, and create the ticket.
+- Unattended mode: never ask. Choose yourself, and create the ticket. For a large task, [plan.md](plan.md) comes first and wins: a question that blocks the feature there still blocks it, and then there is no ticket.
 - A release: no questions.
 
 When a large task also needs a plan, the questions of both are the same: ask them once.
@@ -53,10 +56,10 @@ Leave out "Problem", "Out of scope" or "Decisions" when it would be empty. Write
 
 ## 5. Show the link
 
-Right after you create the ticket, before you create the branch or change a file, write its ID, its title and its link to the user, as text in the chat, in every session mode. Do not wait for an answer: go on with the task. If the tracker gives no link, write the ID and say that there is no link. The report of `atelier-start-task` and your final report have the link too.
+Right after you create the ticket, before you create the branch or change a file, write its ID, its title and its link to the user, as text in the chat, in every session mode. Do not wait for an answer: go on with the task. If the tracker gives no link, write the ID and say that there is no link. The report of `atelier-start-task` and your final report have the link too. If the task has a plan, write the ID in its `Ticket` line.
 
 If the tracker refuses to create it, say so in the report and go on with no ticket.
 
 ## 6. Refine a ticket that exists
 
-Only when the user asks, such as "refine ABC-5". Read the ticket, follow steps 3 and 4, and replace its text. Keep what it already decided, unless the user changes it. Then show its link. Without that request, never change the text of a ticket that already exists.
+Only when the user asks, such as "refine ABC-5". Read the ticket, follow steps 3 and 4, and replace its text. Keep what it already decided, unless the user changes it, and keep its links and images. Then show its link. Without that request, never change the text of a ticket that already exists.

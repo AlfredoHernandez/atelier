@@ -1,6 +1,6 @@
 ---
 name: atelier-start-task
-description: Before coding, plans a large task, picks an Atelier project and creates the task branch. Use it when the user wants to plan or start a feature, a fix or a ticket.
+description: Before coding, plans a large task, picks an Atelier project and creates the task branch. Use it when the user wants to plan or start a feature or fix, or write a ticket.
 ---
 
 # Start task
@@ -10,6 +10,10 @@ Get the project ready to start. This skill ends with the branch created: it writ
 You need to know what the task is: a description or a ticket. If it is missing, ask.
 
 If a step fails or you cannot continue, stop and explain why. Do not fix it by discarding, stashing or rewriting work.
+
+## Before step 1: only a ticket
+
+When the user asks only for a ticket, or to refine one, do steps 1 and 2, follow [ticket.md](ticket.md) and stop there: create no branch, and do not switch or pull.
 
 ## Before step 1: one task of a longer list
 
@@ -53,7 +57,7 @@ Only if `Tickets` names a tracker, such as `linear`, `plane` or `jira`, and the 
 
 Without the connector or with `Tickets: none`, use the user's description and continue. If the tracker's connector is missing, say so in the report.
 
-If `Tickets` names a tracker and the user gave no ticket, the task gets one in "When the task has no ticket" below.
+If `Tickets` names a tracker and the task has no ticket, as step 1 of [ticket.md](ticket.md) says, the task gets one in "When the task has no ticket" below.
 
 ## 5. Update the default branch
 
@@ -72,9 +76,7 @@ When the user asks for a plan, or the task looks large, read all of [plan.md](pl
 
 ### When the task has no ticket
 
-When `Tickets` names a tracker and the task has no ticket, read all of [ticket.md](ticket.md) and create its ticket before step 6, so that the branch name has its ID. Do it for every task that ends in a PR, also a small one, and after the plan of a large one. Not for a plan alone, and not when you stay on the branch of a task: its ticket is the ticket of the new request too.
-
-When the user asks only for a ticket, or to refine one, follow [ticket.md](ticket.md) and stop there: create no branch.
+When `Tickets` names a tracker and the task has no ticket, as its step 1 says, read all of [ticket.md](ticket.md) and create its ticket before step 6, so that the branch name has its ID. Do it for every task that ends in a PR, also a small one, and after the plan of a large one. Not for a plan alone, and not when you stay on the branch of a task: its ticket is the ticket of the new request too.
 
 ## 6. Create the branch
 

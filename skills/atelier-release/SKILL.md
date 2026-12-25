@@ -61,7 +61,7 @@ git -C <path> status --short --branch
 
 If it says `ahead`, stop and ask: those unpushed commits would ship with no review.
 
-If the project's `Tickets` names a tracker and the user gave no ticket for the release, create its ticket as `ticket.md` in the `atelier-start-task` skill says, with no questions. Its title is `Release <version>`. Set it to in progress with the rules of "Change the ticket's status" in that skill.
+If the project's `Tickets` names a tracker and the user gave no ticket for the release, create its ticket as `ticket.md` in the `atelier-start-task` skill says, with no questions. Its title is `Release <version>`. Put its ID and link in the PR's body, so that a later session finds it. Set it to in progress with the rules of "Change the ticket's status" in that skill.
 
 Then `git -C <path> switch -c release/<version>`.
 

@@ -207,7 +207,7 @@ Only when the user says the PR was merged, when GitHub shows that the PR of this
 3. If there are uncommitted changes, show them and ask.
 4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
 5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run that this session started merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
-6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan or the branch name. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.
+6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan, the branch name or the PR's text. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.
 
 ## Next task
 
