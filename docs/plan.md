@@ -127,7 +127,8 @@ Each project declares its own values. This keeps the skills generic.
 - Skip tests for: <git glob pathspecs> | none (optional: files that no test or build reads, such as docs; a change only to them runs no tests)
 - Module tests: <command with `<module>`> | none (optional: the fast tests of one module; while working, they run for the changed modules and every module that uses them)
 - Format: <command, changed files only>
-- Tickets: <tracker, such as linear, plane or jira> | none (with a tracker, the agent changes the status of the ticket of its task: in progress when it starts, done when its PR merges)
+- Tickets: <tracker, such as linear, plane or jira>, <place> | none (with a tracker, the agent changes the status of the ticket of its task: in progress when it starts, done when its PR merges; the place says where it creates the ticket of a task that has none, in the tracker's own word, such as `plane, project ABC` or `linear, team Mobile`, and without it a supervised session asks and the others create none)
+- Ticket review: yes | no (optional: with `no`, a supervised session asks nothing before it creates a ticket, and writes its own choices in it; without the line it is `yes`)
 - CI: github-actions | xcode-cloud | none
 - Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
 - PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens or the report of a check on a device in the PR; without the line it is `yes`, and any other value counts as `no`)
@@ -139,7 +140,7 @@ Each project declares its own values. This keeps the skills generic.
 
 | Skill | What it does | Uses |
 |---|---|---|
-| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a ticket, whose status it changes, or just a description. Plans a large task first | git, a tracker optional |
+| `atelier-start-task` | Picks the project from the registry, reads its `AGENTS.md` and creates the branch. With a ticket, whose status it changes, or just a description: then it creates the ticket, after asking what is open. Plans a large task first | git, a tracker optional |
 | `atelier-commit` | Atomic commits (one logical change per commit) | `git-commit-messages` role |
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
@@ -169,7 +170,7 @@ To clean up branches or review PRs, use your rules and the `babysit` role first.
 
 Adding a project is a script (`add-project.sh`), not a skill.
 
-**Target:** fewer than 15 skills of our own. To stay under it, planning a large task and explaining a PR, added on 2026-12-19 at the user's request, are parts of `atelier-start-task` and `atelier-ci-check`, and not new skills.
+**Target:** fewer than 15 skills of our own. To stay under it, planning a large task and explaining a PR, added on 2026-12-19 at the user's request, are parts of `atelier-start-task` and `atelier-ci-check`, and not new skills. So is writing a ticket, added on 2026-12-25.
 
 ## 8. Hooks
 
@@ -209,7 +210,7 @@ Adding a project is a script (`add-project.sh`), not a skill.
 
 | Integration | How it is used | If it is not available |
 |---|---|---|
-| Tracker, such as Linear, Plane or Jira | MCP connector (MCP: a standard way to connect tools to the agent), when the project's `Tickets` names it. Reads the ticket, and sets its status when the task starts and when its PR merges | `feature/<description>` branch and PR without ID |
+| Tracker, such as Linear, Plane or Jira | MCP connector (MCP: a standard way to connect tools to the agent), when the project's `Tickets` names it. Reads the ticket, or creates it when the task has none, and sets its status when the task starts and when its PR merges | `feature/<description>` branch and PR without ID |
 | Figma | MCP connector | Use a screenshot or a description |
 | CodeGraph | If the project has `.codegraph/`: agents read code through it, and `atelier-remove-dead-code` lists callers with it. `doctor.sh` and `add-project.sh` show how to index a project; only the user decides to | Normal search |
 | Firebase | Only in projects that use it | Ignored |

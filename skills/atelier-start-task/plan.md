@@ -19,6 +19,8 @@ List the choices that change what the app does. Look for the ones that a request
 
 Ask them in rounds of up to four, first the ones that the others depend on. For each one, give the answer that you recommend and why. Use short sentences, and explain technical terms. Stop when the questions left would not change the plan, or when the user says so.
 
+If the task also gets a new ticket, as [ticket.md](ticket.md) says, ask once, and use the answers for the ticket and for the plan. In a supervised session, `Ticket review: no` in the project's `## Project commands` turns off the questions of the ticket, not the ones of this plan.
+
 - Supervised session: ask also about a choice of design that is hard to undo, such as a new module, a library or a format that is saved.
 - Automatic session: ask only when you cannot tell what the user wants built, and ask it all before you start. Choose the rest yourself, also the details of the list above, and write each choice in the plan and in your report.
 - Unattended mode: do not ask. A question that a supervised session would ask here, and that the confirmed queue does not answer, blocks the feature, as "When a feature is blocked" in ADR 0011 says. There is no branch yet, so open no PR: write the question in the report.

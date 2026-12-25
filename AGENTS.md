@@ -76,7 +76,7 @@ Whoever calls a role finds who does it:
 
 - `repositories/<name>/`: projects. Each one is a separate git repo. Atelier ignores them.
 - `config/repositories.local.json`: project registry (`name`, `remote`, `path`, `default_branch`).
-- `agents/`: one agent file per role.
+- `agents/`: one agent per role.
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
 - `skills/`: Atelier's own skills. When you follow a skill, an agent's file or a rules file yourself, read all of it, with no line limit. If you get a part, read on.
@@ -97,7 +97,7 @@ Whoever calls a role finds who does it:
 
 - Confirm the repo before a git command. For a project use `git -C repositories/<name>`.
 - A change to Atelier and a change to a project never go in the same commit.
-- Do not use symlinks to folders outside Atelier.
+- No symlinks to folders outside Atelier.
 
 ## Changing Atelier
 
@@ -118,6 +118,6 @@ For Atelier's clone. Not defaults for other projects.
 - Slow tests: none
 - Skip tests for: `README.md`, `docs/**`
 - Format: none
-- Tickets: plane
+- Tickets: plane, project ATL
 - CI: github-actions
 - Checks: `python3 scripts/check-markdown-links.py .`

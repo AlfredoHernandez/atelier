@@ -4,6 +4,11 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The agent now creates the ticket of a task that has none, before its branch, in a project whose `Tickets` names a tracker. It does so for every task that ends in a PR, also a release, and without asking whether to create it. It shows you the ticket's link before it starts to work. You can also ask for a ticket alone, or to refine one, such as "refine ABC-5".
+- **Say where new tickets go.** Add the place to the `Tickets` line of each project's `AGENTS.md`, such as `Tickets: plane, project ABC` or `Tickets: linear, team Mobile`. Without it, a supervised session asks you once, and an automatic session or unattended mode creates no ticket. `./scripts/doctor.sh` warns about each project that lacks it. Reading a ticket and changing its status work as before.
+- Every ticket that the agent writes has the same parts: Goal, Problem, a "Done when" list that a person or a test can check, Out of scope, and Decisions with who made each one. It is in English unless the project's rules name another language.
+- In a supervised session, the agent reads the code and then asks you what the request leaves open, before it creates the ticket: rounds of up to four questions, each with the answer that it recommends. A simple ticket gets no questions. To turn them off for a project, add `Ticket review: no` to its `## Project commands`: the agent then chooses alone and marks each choice as its own. An automatic session and unattended mode never ask these questions.
+
 ## 0.14.0 - 2026-12-25
 
 - An automatic session now goes through a list of tasks without asking between them. Give it the tasks, or ask it to work through a plan or a group of tickets: each task gets its own branch and PR, and a task that cannot go on is skipped, with its question at the end. If you ask for one task of a longer list, the session does only that one, and asks whether to go on with the rest, at the start or at the end. To wait less, name all the tasks in your first message.

@@ -159,6 +159,7 @@ Say the PR URL, what ran and its result, what the review found and what you fixe
 - What the format did, also when the project has no format command.
 - The link of the artifact with the recorded files. If they were not published, their paths, the reason and the table of `atelier-record-demo`, so that the user can drag them into the PR. If nothing was recorded, `Media: missing` with the reason as the report's first line, as step 5 says.
 - The gaps in the tests, as in step 5.
+- The link of the ticket, if this task created it, and each choice that you wrote in it as made by the agent.
 - What the check on a device showed, or that nobody tried the change in the running app.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 
@@ -206,7 +207,7 @@ Only when the user says the PR was merged, when GitHub shows that the PR of this
 3. If there are uncommitted changes, show them and ask.
 4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
 5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run that this session started merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
-6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan or the branch name. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.
+6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan, the branch name or the PR's text. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.
 
 ## Next task
 

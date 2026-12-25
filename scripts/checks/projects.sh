@@ -17,7 +17,30 @@ check_project() {
   fi
   [ "$(git -C "$folder" config --get remote.origin.url || true)" = "$remote" ] ||
     report "$name: the origin remote does not match the registry"
-  [ -f "$folder/AGENTS.md" ] || warn "$name has no AGENTS.md"
+  if [ ! -f "$folder/AGENTS.md" ]; then
+    warn "$name has no AGENTS.md"
+    return
+  fi
+  check_tickets_place "$name" "$folder/AGENTS.md"
+}
+
+project_command() {
+  awk -v field="- $1: " '
+    /^## / { inside = ($0 == "## Project commands") }
+    inside && index($0, field) == 1 { value = substr($0, length(field) + 1); sub(/[[:space:]]+$/, "", value); print value; exit }
+  ' "$2"
+}
+
+check_tickets_place() {
+  local name="$1" tickets
+  tickets="$(project_command Tickets "$2")"
+  case "$tickets" in
+    '' | none | *,*[![:space:]]*) ;;
+    *)
+      tickets="${tickets%%,*}"
+      warn "$name: 'Tickets: $tickets' does not say where new tickets go, so a supervised session asks and the others create none; write it as 'Tickets: $tickets, project ABC' or 'Tickets: $tickets, team Mobile'"
+      ;;
+  esac
 }
 
 check_unique_names() {
