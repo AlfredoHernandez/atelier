@@ -74,6 +74,16 @@ class DoctorTests(DoctorFixture):
 
         self.assertNotIn("Tickets", self.assert_healthy().stderr)
 
+    def test_warns_when_the_place_after_the_tracker_is_empty(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n\n## Project commands\n\n- Tickets: plane, \n"})
+
+        self.assertIn("Tickets: plane, project ABC", self.assert_healthy().stderr)
+
+    def test_does_not_warn_about_no_tracker_with_a_space_after_it(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n\n## Project commands\n\n- Tickets: none \n"})
+
+        self.assertNotIn("Tickets", self.assert_healthy().stderr)
+
     def test_reads_the_tickets_line_only_in_the_project_commands(self):
         self.add_project(files={"AGENTS.md": "# Demo\n\n## Notes\n\n- Tickets: plane\n"})
 
