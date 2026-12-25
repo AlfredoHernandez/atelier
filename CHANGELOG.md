@@ -4,6 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- An automatic session now goes through a list of tasks without asking between them. Give it the tasks, or ask it to work through a plan or a group of tickets: each task gets its own branch and PR, and a task that cannot go on is skipped, with its question at the end. If you ask for one task of a longer list, the session does only that one, and asks once whether to go on with the rest.
 - The docs have a new page, [Architecture](docs/architecture.md), with a diagram of the parts of Atelier.
 - Two sessions no longer use the same simulator or emulator. Before a session runs tests or an app on a device, it reserves it. If the device is running or another session has it, the session does not wait and does not touch it: it uses another free one of the same model and system, or creates one from what is installed, without asking. The new ones are named `Atelier <model> <code>`, and the session deletes them at the end. It never deletes yours. A device that you started yourself counts as busy: to use that one, tell the agent.
 - Android tests that can uninstall the app now run without a question on an emulator that Atelier creates for them, which has none of your data. Unattended mode does the same, so it needs the name of your emulator only if the tests must run there.

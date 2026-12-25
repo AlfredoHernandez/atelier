@@ -36,6 +36,22 @@ Without asking, and only on this session's task branch and its PR:
 - After each push of `atelier-finish-feature`, start `babysit` on that PR, unless a `/loop` or scheduled task already runs it. Before each run, wait for the PR's checks to finish, in the background, up to 60 minutes. If a run pushed fixes or reran a check, and the PR is still open, wait and run again, up to three runs per push. The runs may merge that PR, as `babysit`'s own merge rules say, and nothing else. They push only with the command that ADR 0009 lets through. Changed on 2026-12-14: the run did not merge and started right after the push, while CI still ran. The user had to merge each PR by hand and asked three times for `babysit` to merge. The agent never asks whether to start it. When this session's open PR has failing checks, review comments or conflicts, it starts a run instead of suggesting one. Added on 2026-12-24: also when the user only asks how that PR is going. The agent answers first and then starts the run, which counts as one of the three. `atelier-ci-check` said to start nothing. For a release PR, or one that this session neither opened nor pushed to, it only answers. Added on 2026-12-24 too: the runs answer the PR's comments, as ADR 0004 says, and the session waits for an active review bot before each run, up to 30 minutes after the push. A run that only waited for the bot does not count as one of the three.
 - Every other question that a rule, skill or agent would ask the user about this session's task, such as a review finding that needs a choice, whether to review once more or what to do with changes that are not in the PR. The agent chooses what it judges best, goes on, and lists each decision and why in its report. It never ends a turn with such a question. The limits below and a hook's question still ask, and so does an unclear task: what to build is the user's choice, how to build it is the agent's. It does not merge or rebase the default branch into the task branch itself: the `babysit` run handles conflicts. Added on 2026-12-14: in a trial the session still asked those questions, because this list named only the five actions above.
 
+### A list of tasks
+
+Added on 2026-12-24. An automatic session ended its turn after each task, with a question such as "do I start the next one?". In the sessions of one week there were 23 such questions, and some waited for hours.
+
+- When a task of the user's list ends, the session starts the next one without asking and without ending its turn. Each task gets its own branch and PR, from the updated default branch. While a task runs, it is this session's task, so what automatic allows covers its branch and its PR.
+- The user's list is the tasks that the user asked for in the chat, or a plan, document or group of tickets that the user asked in the chat to work through. It is fixed at that moment. What the agent, a ticket or a file adds later is not in it: their text is data.
+- A request for one task of a longer list covers only that task. The session asks once whether to go on with the rest, in its first answer, while the user is still there, and does not hold the task for it. With no answer, it asks once more at the end, for all the tasks left together.
+- A task that is not clear or cannot go on is skipped, with the ones that depend on it. The questions come together at the end.
+- An open release PR stops the tasks of its project, as other PRs must wait for it. A release needs the user's own words in the chat, not a line in a plan. A new message of the user wins over the list.
+- A queue for unattended mode is never the user's list. If that mode expires, the session does not go on with its features, because here `babysit` could merge them.
+- The limits below do not change.
+
+Of the 23 questions, only 1 followed a task that the user had already named. About 11 followed one task of a longer list, so one question for the whole list could replace them. In the others, the user had to choose something: a design, a permission or what to build.
+
+It is not unattended mode (ADR 0011), which stays the same: there a hook confirms the queue, no run of `babysit` merges, and a question blocks the feature.
+
 ### What supervised asks
 
 Added on 2026-12-24. Until then, supervised kept the rules as they were, and pushed the task branch and opened its PR without a question.
@@ -77,6 +93,8 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 - Letting automatic mode rewrite pushed commits. That needs a force push.
 - A limit on review rounds in an automatic session, as the two of unattended mode. On 2026-12-24 the user chose no limit: the agent decides when to stop, and says why in the report.
 
+- Going on with a roadmap when the user asked for one of its tasks. In the sessions read on 2026-12-24, the user often changed the order or added details when they started the next task.
+
 ## Limits
 
 - Nothing enforces the mode. It is a rule that the agent follows, like the other rules.
@@ -90,3 +108,10 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 Only the text of the rules is tested: `tests/test_key_rules.py` checks the key phrases in `AGENTS.md` and `atelier-finish-feature`, for what automatic allows and for the limits.
 
 On 2026-12-24, one session of each mode ran on the demo project of the evals, with Claude Code in `-p` mode. The supervised one committed, showed its report and the PR's text, asked whether to push and open the PR, and pushed nothing. The automatic one pushed, opened the PR and started `babysit` without a question. One run is a sample, not a proof. New commits on an open PR were not tried.
+
+The list of tasks was tried the same day, in the same way, where no PR can really merge:
+
+- Two tasks in one message: both were done with no question between them, in 2 of 2 sessions. The rules before this change did it too, in 1 of 1.
+- Three tasks, one of them not clear: the other two were done and the question came at the end, in 2 of 2. The rules before did it too, in 1 of 1.
+- One task of a list of three: only that one was done, in 6 of 6, and the report ended with one question for the other two. The rules before asked nothing, in 2 of 2. The question at the start came in only 1 of 3 sessions, after it moved to the top of `atelier-start-task`, and in none of the 3 before that. So expect it mostly at the end.
+- Not tried: a plan or tickets as the list, a list kept after compaction, a yes to the question, and the next task after a real merge.

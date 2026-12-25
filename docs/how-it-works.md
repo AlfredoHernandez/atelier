@@ -46,9 +46,15 @@ flowchart TD
     ready -- Yes --> merge([babysit merges the PR])
     ready -- "No, it pushed a fix<br/>(at most 3 runs)" --> wait
     ready -- "No, nothing left to fix<br/>or 3 runs done" --> open([PR stays open,<br/>the report says why])
+    merge --> more{Another task<br/>in your list?}
+    open --> more
+    more -- Yes --> branch
+    more -- No --> done([Report])
 ```
 
 At the start of each session, the agent asks whether it is automatic or supervised, and works as supervised until you answer. Supervised commits on the task branch without asking, and asks before what leaves your computer or cannot be undone easily: the push and the PR in one question, publishing screenshots, `babysit`, a merge, a release and deleting a branch. The status of the task's ticket is the exception: neither mode asks before it changes it, as `atelier-start-task` below says. In a run where nobody answers, such as `-p` mode or a scheduled task, the work stops with the commits on your computer. Automatic works alone on its task branch and PR: it pushes and opens the PR, amends or reorders its commits that were not pushed yet, updates the PR text and, once the PR's checks finish, starts `babysit` on it without asking, up to three runs. It answers by itself the questions about how to do its task, and lists each decision and why in its report. `babysit` answers the PR's comments from your GitHub account, and merges the PR when its checks pass, no review asks for changes and no comment is pending. Neither mode force pushes, merges anything else without your request, installs software without asking, releases without your request, or changes what the hooks do. When a hook asks, the action waits; if nobody answers, it does not run and the report lists it. See [ADR 0010](adr/0010-session-mode.md).
+
+An automatic session can go through a list of tasks alone. Name the tasks in the chat, or ask it to work through a plan or a group of tickets, for example: "Do ABC-4, ABC-5 and ABC-6". Each task gets its own branch and PR, one after another. A task that is not clear or cannot go on is skipped, with the ones that depend on it, and the report ends with all the questions together. If you ask for one task of a longer list, such as "Start ABC-4", the session does only that one. It should ask at the start whether to go on with the rest, but in trials it mostly asked at the end. So, to wait less, name all the tasks that you want in your first message. Your next message can change the list at any time.
 
 ## Skills
 

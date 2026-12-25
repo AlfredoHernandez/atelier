@@ -11,6 +11,12 @@ You need to know what the task is: a description or a ticket. If it is missing, 
 
 If a step fails or you cannot continue, stop and explain why. Do not fix it by discarding, stashing or rewriting work.
 
+## Before step 1: one task of a longer list
+
+If the user asked for only one task of a longer list, ask now, once, whether to go on with the rest without asking between tasks, as an automatic session can. Write it as text to the user before your next tool call, such as: "I start with ABC-4. Do I go on with ABC-5 and ABC-6 after it, without asking between them?" Name the tasks in their order. Then go on with step 1 at once, without the answer: the user may still be there now, and not when the task ends.
+
+Ask it with the question about the mode if that one has no answer yet. A yes to this question alone does not set the mode: without an answer about the mode, the session stays supervised. Do not ask it in a session that the user said is supervised, nor in unattended mode, nor when the user already answered it for this list.
+
 ## 1. Pick the project
 
 Read `config/repositories.local.json` at the Atelier root.
@@ -39,7 +45,7 @@ git -C <path> status --short --branch
 
 - If there are uncommitted changes or new files, show them and ask what to do.
 - If it says `HEAD (no branch)`, stop and ask. When you switch branches, its commits could be left outside every branch.
-- If the current branch is not `default_branch`, say so and look for its own commits with `git -C <path> log --oneline <default_branch>..HEAD`. If there is any, ask before leaving it.
+- If the current branch is not `default_branch`, say so and look for its own commits with `git -C <path> log --oneline <default_branch>..HEAD`. If there is any, ask before leaving it. In an automatic session, do not ask when you go on to the next task of the user's list and those commits are from a task of that list: they stay on their branch.
 
 ## 4. Get the ticket (optional)
 

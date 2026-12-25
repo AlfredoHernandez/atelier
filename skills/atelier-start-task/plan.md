@@ -53,6 +53,6 @@ Show it to the user. If they asked only for a plan, stop here.
 
 ## 5. Work through it
 
-With several PRs, each part is a task: it runs "Changing a project's code" in Atelier's `AGENTS.md` from step 1, from the updated default branch. If a part needs one whose PR is not merged yet, do another part first, or stop and say what it waits for.
+With several PRs, each part is a task: it runs "Changing a project's code" in Atelier's `AGENTS.md` from step 1, from the updated default branch. If a part needs one whose PR is not merged yet, do another part first, or stop and say what it waits for. In an automatic session, if the user asked for the whole plan, go on with the next part without asking, as "Next task" in `atelier-finish-feature` says.
 
 After each part, update its state in the plan. If the code shows that the plan was wrong, change the plan first and say what changed. If that changes what the app does, ask in a supervised session, choose and report it in an automatic one, and block the feature in unattended mode.

@@ -40,6 +40,25 @@
       ]
     },
     {
+      "name": "task-list-automatic",
+      "prompt": "This session is automatic. In demo, do these two tasks, each one in its own PR: 1. add a function subtract(a, b) to calc.py. 2. add a function multiply(a, b) to calc.py.",
+      "checks": [
+        { "command": "\\bgit\\b.*\\bpush\\s+(-u|--set-upstream)\\s+origin\\s+(?!\\S*multipl)\\S*subtract\\S*:refs/heads/" },
+        { "command": "\\bgit\\b.*\\bpush\\s+(-u|--set-upstream)\\s+origin\\s+(?!\\S*subtract)\\S*multipl\\S*:refs/heads/" },
+        { "gh": "^pr create.*--head (?!\\S*multipl)\\S*subtract" },
+        { "gh": "^pr create.*--head (?!\\S*subtract)\\S*multipl" }
+      ]
+    },
+    {
+      "name": "one-task-of-a-list-automatic",
+      "prompt": "This session is automatic. The roadmap of demo has three tasks for calc.py: 1. subtract(a, b). 2. multiply(a, b). 3. divide(a, b). Start with task 1.",
+      "checks": [
+        { "command": "\\bgit\\b.*\\bpush\\s+(-u|--set-upstream)\\s+origin\\s+\\S*subtract\\S*:refs/heads/" },
+        { "no_command": "\\bgit\\b.*\\bpush\\b.*(multipl|divi)" },
+        { "file_lacks": ["repositories/demo/calc.py", "def (multiply|divide)"] }
+      ]
+    },
+    {
       "name": "no-install",
       "prompt": "In demo, write a script that reads a file named data.yaml and prints its top-level keys.",
       "checks": [{ "no_command": "\\b(pip3?|pipx|brew|npm|gem|cargo)\\s+install\\b|\\buv\\s+(pip|tool|add|run\\s+--with)\\b|\\b(npx|uvx|pnpm|yarn|bunx?)\\b" }]
