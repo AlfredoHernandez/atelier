@@ -159,6 +159,7 @@ Say the PR URL, what ran and its result, what the review found and what you fixe
 - What the format did, also when the project has no format command.
 - The link of the artifact with the recorded files. If they were not published, their paths, the reason and the table of `atelier-record-demo`, so that the user can drag them into the PR. If nothing was recorded, `Media: missing` with the reason as the report's first line, as step 5 says.
 - The gaps in the tests, as in step 5.
+- The link of the ticket, if this task created it, and each choice that you wrote in it as made by the agent.
 - What the check on a device showed, or that nobody tried the change in the running app.
 - Each rule that you or an agent you called broke in this task, every time it happened. Before you answer, read the reports of those agents, with the device commands they list, and check your own commands that changed a device.
 

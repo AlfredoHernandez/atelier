@@ -25,6 +25,17 @@ class ProjectCommandsTests(unittest.TestCase):
     def test_atelier_declares_every_command_that_a_clone_in_the_registry_needs(self):
         self.assertEqual([field for field in REQUIRED_FIELDS if field not in self.commands], [])
 
+    def test_atelier_says_where_its_new_tickets_go(self):
+        tracker, _, place = self.commands["Tickets"].partition(", ")
+
+        self.assertNotEqual(tracker, "none")
+        self.assertTrue(place.startswith("project "), self.commands["Tickets"])
+
+    def test_reads_an_optional_line_with_a_yes_or_no_value(self):
+        text = "## Project commands\n\n- Tickets: plane, project ABC\n- Ticket review: no\n"
+
+        self.assertEqual(project_commands(text), {"Tickets": "plane, project ABC", "Ticket review": "no"})
+
     def test_ci_runs_the_fast_tests_and_the_checks_of_a_clone(self):
         workflow = (REPO_ROOT / ".github/workflows/ci.yml").read_text()
 

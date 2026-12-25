@@ -59,7 +59,11 @@ git -C <path> pull --ff-only
 git -C <path> status --short --branch
 ```
 
-If it says `ahead`, stop and ask: those unpushed commits would ship with no review. Then `git -C <path> switch -c release/<version>`.
+If it says `ahead`, stop and ask: those unpushed commits would ship with no review.
+
+If the project's `Tickets` names a tracker and the user gave no ticket for the release, create its ticket as `ticket.md` in the `atelier-start-task` skill says, with no questions. Its title is `Release <version>`. Set it to in progress with the rules of "Change the ticket's status" in that skill.
+
+Then `git -C <path> switch -c release/<version>`.
 
 Ask the `release-notes` role for the user-facing changes from the last tag to `HEAD`. "Roles" in Atelier's `AGENTS.md` says how to find who does it. Give it the repo path and the format of `CHANGELOG.md`. Its limit: it edits no files.
 
