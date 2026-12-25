@@ -45,8 +45,8 @@ class DoctorFixture(WorkspaceTestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn(text, result.stderr)
 
-    def add_project(self, files=None):
-        result = self.run_script("add-project.sh", self.make_remote(files=files))
+    def add_project(self, files=None, name="demo"):
+        result = self.run_script("add-project.sh", self.make_remote(name=name, files=files))
         self.assertEqual(result.returncode, 0, result.stderr)
 
 class DoctorTests(DoctorFixture):
@@ -62,6 +62,22 @@ class DoctorTests(DoctorFixture):
         self.add_project()
 
         self.assertIn("AGENTS.md", self.assert_healthy().stderr)
+
+    def test_warns_when_a_project_names_a_tracker_but_not_where_its_tickets_go(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n\n## Project commands\n\n- Tickets: plane\n"})
+
+        self.assertIn("Tickets: plane, project ABC", self.assert_healthy().stderr)
+
+    def test_does_not_warn_about_tickets_when_the_line_names_a_place_or_no_tracker(self):
+        for name, value in {"placed": "plane, project ABC", "team": "linear, team Mobile", "untracked": "none"}.items():
+            self.add_project(files={"AGENTS.md": f"# Demo\n\n## Project commands\n\n- Tickets: {value}\n"}, name=name)
+
+        self.assertNotIn("Tickets", self.assert_healthy().stderr)
+
+    def test_reads_the_tickets_line_only_in_the_project_commands(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n\n## Notes\n\n- Tickets: plane\n"})
+
+        self.assertNotIn("Tickets", self.assert_healthy().stderr)
 
     def test_warns_when_a_swift_project_does_not_format_on_commit(self):
         self.add_project(files={"AGENTS.md": "# Demo\n", "App.swift": "let a = 1\n"})
