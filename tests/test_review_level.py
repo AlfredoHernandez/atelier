@@ -80,7 +80,7 @@ class ReviewLevelTests(WorkspaceTestCase):
 
         self.assert_level(self.run_script(SCRIPT, str(self.project), "main"), "balanced")
 
-    def test_counts_a_deleted_file_and_the_old_path_of_a_moved_one(self):
+    def test_counts_the_old_path_of_a_moved_file(self):
         self.commit({"hooks/run.py": "old\n"})
         commands = ["Strict review for: `hooks/**`"]
         self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- " + commands[0] + "\n"})
@@ -104,6 +104,21 @@ class ReviewLevelTests(WorkspaceTestCase):
 
         self.assertEqual(result.returncode, 2, result.stdout)
         self.assertIn("'maximum'", result.stderr)
+
+    def test_fails_on_a_list_with_a_note_after_its_patterns(self):
+        result = self.level_of(["hooks/run.py"], ["Strict review for: `hooks/**` (they run on every command)"])
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("Strict review for", result.stderr)
+
+    def test_fails_on_an_agents_file_that_is_not_text(self):
+        self.commit({"AGENTS.md": "# Demo\n"})
+        (self.project / "AGENTS.md").write_bytes(b"## Project commands\n\n- Review: \xff\n")
+
+        result = self.run_script(SCRIPT, str(self.project), "main")
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("review-level:", result.stderr)
 
     def test_fails_without_a_project_and_a_base(self):
         result = self.run_script(SCRIPT, str(self.project))
