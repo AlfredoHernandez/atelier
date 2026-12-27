@@ -131,6 +131,10 @@ Each project declares its own values. This keeps the skills generic.
 - Ticket review: yes | no (optional: with `no`, a supervised session asks nothing before it creates a ticket, and writes its own choices in it; without the line it is `yes`)
 - CI: github-actions | xcode-cloud | none
 - Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
+- Review: light | balanced | strict (optional: how strict the code review of this project is; without the line it is `balanced`)
+- Light review for: <git glob pathspecs> | none (optional: files whose changes get a `light` review, such as docs)
+- Balanced review for: <git glob pathspecs> | none (optional)
+- Strict review for: <git glob pathspecs> | none (optional: files whose changes always get a `strict` review, such as hooks, payments or saved data; when the files of a branch ask for different levels, the highest wins)
 - PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens or the report of a check on a device in the PR; without the line it is `yes`, and any other value counts as `no`)
 ```
 
