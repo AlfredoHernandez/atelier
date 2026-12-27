@@ -33,6 +33,12 @@ python3 scripts/check-debug-leftovers.py repositories/<name> origin/main
 
 `atelier-finish-feature` runs both before the review.
 
+To see how strict the review of a project's branch will be, and which files and lines of its `AGENTS.md` decide it:
+
+```bash
+python3 scripts/review-level.py repositories/<name> origin/main
+```
+
 ## Finding what stops the agent
 
 ```bash
