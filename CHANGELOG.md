@@ -4,7 +4,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- The publishing hook now also lets the push of a task branch named `feat/...` go out without a question, like `feature/`, `fix/`, `chore/` and `docs/`. Before, an agent that wrote `feat/` made the hook ask, also in an automatic session.
+## 0.17.1 - 2026-12-28
+
+- The publishing hook now also lets the push of a task branch named `feat/...` go out without a question, like `feature/`, `fix/`, `chore/` and `docs/`. Before, an agent that wrote `feat/` made the hook ask, also in an automatic session. A push of a `feat/...` branch written another way, such as with `| tail` after it, is now rejected with the right form, so the agent can run it again.
 
 ## 0.17.0 - 2026-12-28
 
