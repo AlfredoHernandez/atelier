@@ -17,7 +17,8 @@ class CheckError(Exception):
 
 def project_folder(argument):
     registered = ROOT / "repositories" / argument
-    for folder in (Path(argument), registered):
+    is_a_name = os.sep not in argument and argument not in (os.curdir, os.pardir)
+    for folder in (registered, Path(argument)) if is_a_name else (Path(argument),):
         if folder.is_dir():
             return folder.resolve()
     raise CheckError(f"no project '{argument}': give a name in repositories/ or the path of a folder")

@@ -83,13 +83,13 @@ class CheckProjectCommandsTests(WorkspaceTestCase):
         self.assertEqual(self.findings(), ["AGENTS.md has no '## Project commands' section"])
 
     def test_reports_a_field_that_no_tool_reads(self):
-        self.write_agents(**{"Fast test": "none", "Lint": "none"})
+        self.write_agents(**{"Fast test": "none", "Light Review For": "`docs/**`"})
 
         self.assertEqual(
             self.findings(),
             [
-                "unknown field 'Fast test': no tool reads it. Fix its name, or write it as a note under the list",
-                "unknown field 'Lint': no tool reads it. Fix its name, or write it as a note under the list",
+                "unknown field 'Fast test': no tool reads it. Is it 'Fast tests'?",
+                "unknown field 'Light Review For': no tool reads it. Is it 'Light review for'?",
             ],
         )
 
@@ -157,18 +157,67 @@ class CheckProjectCommandsTests(WorkspaceTestCase):
 
         self.assertEqual(self.check().returncode, 0)
 
+    def test_a_line_under_the_fields_that_is_like_no_field_is_a_note(self):
+        self.write_agents(after="- Simulator: iPhone 18 Pro\n- Lint: runs before each push\n- Run: `open Demo.app`\n")
+
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_accepts_a_choice_in_backticks(self):
+        self.write_agents(**{"Review": "`strict`", "CI": "`none`", "PR artifacts": "`no`"})
+
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_does_not_look_for_a_program_named_like_a_word_of_the_shell(self):
+        self.write_agents(
+            **{
+                "Build": "`. ./env.sh && no-such-tool-of-atelier`",
+                "Fast tests": "`pushd app && no-such-tool-of-atelier`",
+                "Format": "`unset CI && no-such-tool-of-atelier`",
+                "Checks": "`popd && no-such-tool-of-atelier`",
+            }
+        )
+
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_finds_a_registered_project_before_a_folder_of_the_same_name(self):
+        self.write_agents()
+        (self.tmp / "demo").mkdir()
+
+        result = self.check("demo")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("repositories/demo/AGENTS.md", result.stdout)
+
+    def test_an_argument_with_a_slash_is_a_path(self):
+        self.write_agents()
+        (self.tmp / "demo").mkdir()
+
+        result = self.check("./demo")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("has no AGENTS.md", result.stderr)
+
+    def test_a_name_that_no_project_has_is_a_path(self):
+        local = self.tmp / "local"
+        local.mkdir()
+        (local / "AGENTS.md").write_text(agents_text(FIELDS))
+
+        self.assertEqual(self.check("local").returncode, 0)
+
+    def add_android_build(self, path="app/build.gradle.kts"):
+        (self.project / path).parent.mkdir(exist_ok=True)
+        (self.project / path).write_text('plugins {\n    id("com.android.application")\n}\n')
+
     def test_reports_a_platform_that_the_repo_does_not_show(self):
         cases = {
             "ios": ([], "Platform is ios, but the repo shows no Xcode project and no Swift package"),
-            "macos": (["gradlew"], "Platform is macos, but the repo shows a Gradle build: is it android?"),
+            "macos": (["app/build.gradle.kts"], "Platform is macos, but the repo shows an Android build: is it android?"),
             "android": (["Package.swift"], "Platform is android, but the repo shows Swift code: is it ios or macos?"),
-            "none": (["app/build.gradle.kts"], "Platform is none, but the repo shows a Gradle build: is it android?"),
         }
         for platform, (files, finding) in cases.items():
             with self.subTest(platform=platform):
                 for path in files:
-                    (self.project / path).parent.mkdir(exist_ok=True)
-                    (self.project / path).write_text("")
+                    self.add_android_build(path)
                 self.write_agents(Platform=platform)
 
                 self.assertEqual(self.findings(), [finding])
@@ -176,10 +225,23 @@ class CheckProjectCommandsTests(WorkspaceTestCase):
                 for path in files:
                     (self.project / path).unlink()
 
+    def test_a_gradle_build_that_names_no_android_plugin_is_not_android(self):
+        (self.project / "gradlew").write_text("")
+        (self.project / "build.gradle.kts").write_text("plugins {\n    kotlin(\"jvm\")\n}\n")
+        self.write_agents(Platform="android")
+
+        self.assertEqual(self.findings(), ["Platform is android, but the repo shows no Android build"])
+
+    def test_never_reports_a_platform_of_none(self):
+        self.add_android_build()
+        (self.project / "Package.swift").write_text("")
+        self.write_agents(Platform="none")
+
+        self.assertEqual(self.check().returncode, 0)
+
     def test_accepts_a_platform_that_the_repo_shows(self):
         (self.project / "App.xcodeproj").mkdir()
-        (self.project / "android").mkdir()
-        (self.project / "android/gradlew").write_text("")
+        self.add_android_build("android/build.gradle")
         for platform in ("ios", "macos", "android"):
             with self.subTest(platform=platform):
                 self.write_agents(Platform=platform)

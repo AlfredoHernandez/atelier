@@ -22,14 +22,17 @@ class DraftAgentsTests(WorkspaceTestCase):
         self.project.mkdir(parents=True)
         self.agents = self.project / "AGENTS.md"
 
-    def add(self, *paths):
+    def add(self, *paths, text=""):
         for path in paths:
             target = self.project / path
             if path.endswith("/"):
                 target.mkdir(parents=True)
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text("")
+                target.write_text(text)
+
+    def add_android_build(self, path):
+        self.add(path, text='plugins {\n    id("com.android.application")\n}\n')
 
     def draft(self):
         return self.run_script("draft-agents.py", str(self.project))
@@ -76,7 +79,8 @@ class DraftAgentsTests(WorkspaceTestCase):
         )
 
     def test_guesses_the_commands_of_a_gradle_project_with_its_wrapper(self):
-        self.add("gradlew", "app/build.gradle.kts")
+        self.add("gradlew")
+        self.add_android_build("app/build.gradle.kts")
 
         self.assertEqual(
             self.drafted(),
@@ -89,19 +93,62 @@ class DraftAgentsTests(WorkspaceTestCase):
         )
 
     def test_a_gradle_project_with_no_wrapper_uses_the_installed_gradle(self):
-        self.add("build.gradle")
+        self.add_android_build("build.gradle")
 
         self.assertEqual(self.drafted()["Build"], "`gradle assembleDebug`")
 
-    def test_swift_wins_in_a_repo_that_shows_both(self):
+    def test_finds_the_android_plugin_in_the_version_catalog(self):
+        self.add("gradlew", "settings.gradle.kts", "app/build.gradle.kts")
+        self.add("gradle/libs.versions.toml", text='[plugins]\nandroid = { id = "com.android.application" }\n')
+
+        self.assertEqual(self.drafted()["Platform"], "android")
+
+    def test_a_gradle_project_that_names_no_android_plugin_is_not_an_android_app(self):
+        self.add("gradlew", "build.gradle.kts", "settings.gradle.kts")
+
+        self.assertEqual(
+            self.drafted(),
+            {**NOTHING_FOUND, "Build": "`./gradlew assemble`", "Fast tests": "`./gradlew test`"},
+        )
+
+    def test_swift_wins_in_a_repo_that_shows_both_in_its_folder(self):
         self.add("Package.swift", "gradlew")
 
         self.assertEqual(self.drafted()["Platform"], "ios")
+
+    def test_what_the_top_folder_shows_wins_over_a_folder_below(self):
+        self.add("gradlew", "iosApp/iosApp.xcodeproj/")
+        self.add_android_build("composeApp/build.gradle.kts")
+
+        self.assertEqual(
+            self.drafted(),
+            {
+                **NOTHING_FOUND,
+                "Platform": "android",
+                "Build": "`./gradlew assembleDebug`",
+                "Fast tests": "`./gradlew testDebugUnitTest`",
+            },
+        )
+
+    def test_names_xcode_cloud_when_the_repo_has_its_scripts_and_no_workflow(self):
+        for folder in ("ci_scripts/", "App/ci_scripts/"):
+            with self.subTest(folder=folder):
+                self.add(folder)
+
+                self.assertEqual(self.drafted()["CI"], "xcode-cloud")
+
+                self.agents.unlink()
+                (self.project / folder).rmdir()
 
     def test_finds_a_project_one_folder_down_but_guesses_no_command_for_it(self):
         self.add("app/Demo.xcodeproj/")
 
         self.assertEqual(self.drafted(), {**NOTHING_FOUND, "Platform": "ios"})
+
+    def test_an_android_build_one_folder_down_gives_only_the_platform(self):
+        self.add_android_build("android/build.gradle")
+
+        self.assertEqual(self.drafted(), {**NOTHING_FOUND, "Platform": "android"})
 
     def test_names_github_actions_when_the_repo_has_a_workflow(self):
         for workflow, ci in {"ci.yml": "github-actions", "ci.yaml": "github-actions", "notes.md": "none"}.items():
@@ -125,13 +172,43 @@ class DraftAgentsTests(WorkspaceTestCase):
             "It guessed Platform, Build, Fast tests and CI from the files in this repo.",
             text,
         )
-        self.assertIn("Check each line, fix it and delete this note.", text)
         self.assertIn("docs/project-commands.md", text)
+
+    def test_the_note_says_which_fields_are_not_known(self):
+        self.add("Package.swift")
+        self.drafted()
+
+        self.assertIn(
+            "It does not know Slow tests, Format, Tickets and CI: "
+            "there, `none` means not known, not that the project has none.",
+            self.agents.read_text(),
+        )
 
     def test_the_note_of_a_repo_that_shows_nothing_names_no_guess(self):
         self.drafted()
 
-        self.assertNotIn("It guessed", self.agents.read_text())
+        text = self.agents.read_text()
+        self.assertNotIn("It guessed", text)
+        self.assertIn("It does not know Platform, Build, Fast tests, Slow tests, Format, Tickets and CI:", text)
+
+    def test_the_note_says_that_the_file_is_new_and_to_commit_it(self):
+        self.drafted()
+
+        self.assertIn(
+            "This file is new and git does not track it: check each line, fix it, delete this note "
+            "and commit the file in the project.",
+            self.agents.read_text(),
+        )
+
+    def test_the_note_ends_by_telling_an_agent_to_ask_the_user_first(self):
+        self.drafted()
+
+        self.assertTrue(
+            self.agents.read_text().endswith(
+                "An agent that reads this note shows these lines to the user "
+                "and asks them to confirm before it uses any of them.\n"
+            )
+        )
 
     def test_the_check_accepts_the_draft_and_reports_only_its_note(self):
         self.add("README.md")

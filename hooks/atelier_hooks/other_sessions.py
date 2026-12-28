@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import re
@@ -21,28 +22,37 @@ def _ago(seconds):
     return "1 minute ago" if minutes == 1 else "{} minutes ago".format(minutes)
 
 
-def _context_key(session, agent):
-    return "{}/{}".format(digest(session), digest(agent))
-
-
-def _valid_marks(marks):
-    if not isinstance(marks, dict):
-        return {}
-    are_valid = (
-        isinstance(mark, dict) and isinstance(mark.get("time"), (int, float)) and isinstance(mark.get("branch", ""), str)
-        for mark in marks.values()
-    )
-    return marks if all(are_valid) else {}
+def _valid_mark(mark):
+    is_valid = isinstance(mark, dict) and isinstance(mark.get("time"), (int, float)) and isinstance(mark.get("branch", ""), str)
+    return mark if is_valid else None
 
 
 def _valid_told(told):
     return told if isinstance(told, dict) and all(isinstance(time, (int, float)) for time in told.values()) else {}
 
 
-class OtherSessions:
-    """Notes which session last worked in each project's checkout, and tells another session about it once.
+def _read(path):
+    """Something that cannot be read counts as nothing."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            state = json.load(file)
+    except (OSError, ValueError):
+        state = {}
+    state = state if isinstance(state, dict) else {}
+    return {"mark": _valid_mark(state.get("mark")), "told": _valid_told(state.get("told"))}
 
-    It only tells: it never rejects an edit. An agent that a session called is part of that session.
+
+def _names_in(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+class OtherSessions:
+    """It only tells: it never rejects an edit. An agent that a session called is part of that session.
+
+    Each session writes only its own file, so two sessions that save at the same time lose nothing.
     """
 
     def __init__(self, root, now):
@@ -66,30 +76,30 @@ class OtherSessions:
         return joined([self._visit(project, session, agent, works=False) for project in projects])
 
     def reset(self, session):
-        own = digest(session) + "/"
+        own = digest(session)
         for project in self._projects_with_state():
-            state = self._load(project)
-            kept = {key: time for key, time in state["told"].items() if not key.startswith(own)}
-            if kept != state["told"]:
-                self._save(project, dict(state, told=kept))
+            mine = self._recent(project).get(own)
+            if mine and mine["told"]:
+                self._save(project, own, dict(mine, told={}))
 
     def forget_stale(self):
         for project in self._projects_with_state():
-            self._save(project, self._load(project))
+            self._recent(project)
 
     def _visit(self, project, session, agent, works):
         """With `agent` as None, the visit tells nothing."""
-        state = self._load(project)
+        states = self._recent(project)
         own = digest(session)
-        others = [mark for key, mark in state["marks"].items() if key != own]
+        mine = states.get(own, {"mark": None, "told": {}})
+        others = [state["mark"] for key, state in states.items() if key != own and state["mark"]]
         notice = None
-        if others and agent is not None and _context_key(session, agent) not in state["told"]:
-            state["told"][_context_key(session, agent)] = self._seconds()
+        if others and agent is not None and digest(agent) not in mine["told"]:
+            mine["told"][digest(agent)] = self._seconds()
             notice = self._notice(project, max(others, key=lambda mark: mark["time"]))
         if works:
-            state["marks"][own] = {"time": self._seconds(), "branch": self._branch(project)}
-        if works or notice or not state["marks"]:
-            self._save(project, state)
+            mine["mark"] = {"time": self._seconds(), "branch": self._branch(project)}
+        if works or notice:
+            self._save(project, own, mine)
         return notice
 
     def _notice(self, project, mark):
@@ -97,7 +107,7 @@ class OtherSessions:
         return Notice(
             "",
             "Atelier: another session worked on this checkout, {}/{}, {}{}. "
-            "Before you edit, check `git status` and the branch, and do not delete or overwrite changes "
+            "It may be closed now. Before you edit, check `git status` and the branch, and do not delete or overwrite changes "
             "that this task did not make. To work in parallel, ask the user about a worktree.".format(
                 PROJECTS, project, _ago(self._seconds() - mark["time"]), branch
             ),
@@ -106,39 +116,38 @@ class OtherSessions:
     def _seconds(self):
         return self._now().timestamp()
 
-    def _load(self, project):
-        """Without the marks that are no longer recent. Something that cannot be read counts as nothing."""
-        try:
-            with open(self._file(project), encoding="utf-8") as file:
-                state = json.load(file)
-        except (OSError, ValueError):
-            state = {}
-        state = state if isinstance(state, dict) else {}
+    def _recent(self, project):
+        """Each session's state, with no mark that is no longer recent.
+        When no session has a recent mark, it deletes the project's state: what a session was told ends with it."""
+        folder = os.path.join(self._folder, project)
+        names = [name for name in _names_in(folder) if name.endswith(".json")]
+        states = {name[: -len(".json")]: _read(os.path.join(folder, name)) for name in names}
         oldest = self._seconds() - RECENT.total_seconds()
-        marks = {key: mark for key, mark in _valid_marks(state.get("marks")).items() if mark["time"] > oldest}
-        return {"marks": marks, "told": _valid_told(state.get("told")) if marks else {}}
+        for state in states.values():
+            if state["mark"] and state["mark"]["time"] <= oldest:
+                state["mark"] = None
+        if any(state["mark"] for state in states.values()):
+            return states
+        self._delete(folder)
+        return {}
 
-    def _save(self, project, state):
-        path = self._file(project)
-        if not state["marks"]:
-            if os.path.lexists(path):
-                os.remove(path)
-            return
-        os.makedirs(self._folder, exist_ok=True)
+    def _delete(self, folder):
+        for name in _names_in(folder):
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(folder, name))
+        with contextlib.suppress(OSError):
+            os.rmdir(folder)
+
+    def _save(self, project, session_key, state):
+        path = os.path.join(self._folder, project, session_key + ".json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         temporary = "{}.{}.new".format(path, os.getpid())
         with open(temporary, "w", encoding="utf-8") as file:
             json.dump(state, file)
         os.replace(temporary, path)
 
-    def _file(self, project):
-        return os.path.join(self._folder, project + ".json")
-
     def _projects_with_state(self):
-        try:
-            names = os.listdir(self._folder)
-        except OSError:
-            return []
-        return [name[: -len(".json")] for name in names if name.endswith(".json")]
+        return [name for name in _names_in(self._folder) if os.path.isdir(os.path.join(self._folder, name))]
 
     def _project_of(self, path, least_parts):
         target = os.path.realpath(path)

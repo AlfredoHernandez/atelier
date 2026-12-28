@@ -87,14 +87,15 @@ atelier backup <folder>
 
 Without the `atelier` command, run `./scripts/backup.py <folder>`. Each run makes a new folder inside it, named with the time in UTC, such as `2030-01-10T091500Z`, and prints one line with what it copied and skipped.
 
-- It copies the text notes under `memories/knowledge/`: files that end in `.md`, `.txt`, `.json`, `.yml` or `.yaml`. It copies the files named `config/*.local.*`. Each file keeps its path.
-- It skips the folders of recorded media, named `demo-*` and `verify-*`, any file over 1 MB, links, and files and folders whose name starts with a dot, such as `.env`. It never copies `.state/` or `repositories/`: your projects are in their own remotes.
+- It copies the text notes under `memories/knowledge/`: files that end in `.md`, `.txt`, `.json`, `.yml` or `.yaml`. It copies the files named `config/*.local.*` that end in `.json`, `.md` or `.swiftformat`, the kinds that Atelier reads. Each file keeps its path.
+- It skips the folders of recorded media, any file over 1 MB, links, and files and folders whose name starts with a dot, such as `.env`. A folder of recorded media is one named `demo-*` or `verify-*` directly inside a project's folder, such as `memories/knowledge/<project>/demo-login/`. The notes of a project with such a name, such as `demo-app`, are copied. Any other kind of file in `config/`, such as a key, is skipped. It never copies `.state/` or `repositories/`: your projects are in their own remotes.
+- It stops and copies nothing when it cannot read a folder of notes. While it copies, the folder is named `<time>.unfinished`. If the copy stops halfway, that folder stays, the run fails, and it does not count as a backup: delete it.
 - Only you can read the copy: its folders have mode 700 and its files 600. A folder that was already there keeps its mode.
 - It refuses a folder inside Atelier. It also refuses a folder in a git repository that does not ignore it, where a commit could publish your notes.
 - It deletes nothing. Remove old copies yourself.
 - The copy is not encrypted. Notes can hold private facts, so choose a folder that you trust, such as an encrypted disk.
 
-`atelier doctor` warns when you have notes, projects in the registry or other local config, and no backup was made or the last one is more than 14 days old. The time and the folder of the last backup are in `.state/backup.json`.
+`atelier doctor` warns when you have notes, projects in the registry or other local config, and no backup was made or the last one is more than 14 days old. The two choices that `./setup.sh` can write again, `config/open.local.json` and `config/installed-agents.local.json`, do not count for the warning, but a backup copies them. The time and the folder of the last backup are in `.state/backup.json`.
 
 There is no restore command. To bring files back, copy them by hand from the newest folder to the same path in Atelier, for example:
 

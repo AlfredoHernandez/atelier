@@ -19,8 +19,8 @@ class DoctorBackupTests(DoctorFixture):
 
         self.assertEqual(
             self.assert_healthy().stderr,
-            "warning: your notes and local config have no backup: "
-            "run 'atelier backup <folder>', with a folder outside Atelier\n",
+            "warning: your notes and local config have no backup. "
+            "Run: atelier backup <folder>, with a folder outside Atelier\n",
         )
 
     def test_warns_when_the_last_backup_is_older_than_14_days(self):
@@ -29,8 +29,8 @@ class DoctorBackupTests(DoctorFixture):
 
         self.assertEqual(
             self.assert_healthy().stderr,
-            "warning: the last backup of your notes and local config is 15 days old: "
-            "run 'atelier backup /backups/atelier'\n",
+            "warning: the last backup of your notes and local config is 15 days old. "
+            "Run: atelier backup /backups/atelier\n",
         )
 
     def test_says_nothing_after_a_recent_backup(self):

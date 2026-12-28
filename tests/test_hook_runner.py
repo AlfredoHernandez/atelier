@@ -631,7 +631,7 @@ class CursorRunnerTests(RunnerTestCase):
         other.update(session_id="s2", conversation_id="s2")
 
         self.assertEqual(self.output(other), {})
-        self.assertTrue((self.root / ".state/checkout-sessions/demo.json").is_file())
+        self.assertTrue(list((self.root / ".state/checkout-sessions/demo").glob("*.json")))
 
     def test_reading_the_agents_file_unlocks_edits_until_compaction(self):
         self.tool("postToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")})

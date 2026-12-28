@@ -156,7 +156,7 @@ class PoliciesTests(unittest.TestCase):
     def test_the_end_of_a_session_deletes_the_stale_marks_of_every_project(self):
         self.read_agents("s1")
         self.edit("s1")
-        state = self.root / ".state/checkout-sessions/demo.json"
+        state = self.root / ".state/checkout-sessions/demo"
         self.assertTrue(state.exists())
 
         self.at(NOW + timedelta(hours=3), Event("end", session="s9"))

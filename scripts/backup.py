@@ -4,7 +4,9 @@ With --status, prints one line when a backup is due, for the workspace check.
 Exit 0: done, or nothing to copy. Exit 2: it could not run."""
 import fnmatch
 import json
+import math
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -17,16 +19,19 @@ NOTES = Path("memories/knowledge")
 CONFIG = Path("config")
 REGISTRY = CONFIG / "repositories.local.json"
 STATE = Path(".state/backup.json")
+SETUP_CHOICES = {CONFIG / "open.local.json", CONFIG / "installed-agents.local.json"}
 LOCAL_CONFIG = "*.local.*"
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".yml", ".yaml"}
+CONFIG_SUFFIXES = {".json", ".md", ".swiftformat"}
 MEDIA_FOLDERS = ("demo-*", "verify-*")
 MAX_BYTES = 1024 * 1024
+UNFINISHED = ".unfinished"
 MAX_AGE_DAYS = 14
 DAY = 24 * 60 * 60
 SKIP_REASONS = {
     "link": ("link", "links"),
     "media": ("in a media folder", "in media folders"),
-    "kind": ("not a text note", "not text notes"),
+    "kind": ("not a text file", "not text files"),
     "size": ("over 1 MB", "over 1 MB"),
 }
 
@@ -41,15 +46,20 @@ def now():
 
 
 def is_inside(path, folder):
-    return os.path.commonpath([path, folder]) == folder
+    """Compares the folders themselves: on a disk that ignores the letter case, the same one has many names."""
+    current = nearest_folder(path)
+    while not os.path.samefile(current, folder):
+        parent = os.path.dirname(current)
+        if parent == current:
+            return False
+        current = parent
+    return True
 
 
-def skip_reason(path, is_note):
+def skip_reason(path, suffixes):
     if path.is_symlink():
         return "link"
-    if is_note and (path.name.startswith(".") or path.suffix.lower() not in TEXT_SUFFIXES):
-        return "kind"
-    if not path.is_file():
+    if path.name.startswith(".") or path.suffix.lower() not in suffixes or not path.is_file():
         return "kind"
     return "size" if path.stat().st_size > MAX_BYTES else None
 
@@ -58,18 +68,22 @@ def is_media_folder(name):
     return any(fnmatch.fnmatch(name, pattern) for pattern in MEDIA_FOLDERS)
 
 
+def cannot_read(error):
+    raise BackupError(f"cannot read {error.filename}: {error.strerror}. Nothing was copied")
+
+
 def count_files(folder):
-    return sum(len(files) for _, _, files in os.walk(folder))
+    return sum(len(files) for _, _, files in os.walk(folder, onerror=cannot_read))
 
 
 def walk_notes(root, skipped):
-    for parent, folders, files in os.walk(root / NOTES):
+    for parent, folders, files in os.walk(root / NOTES, onerror=cannot_read):
         parent = Path(parent)
         kept = []
         for name in sorted(folders):
             if (parent / name).is_symlink():
                 skipped["link"] += 1
-            elif is_media_folder(name):
+            elif parent.parent == root / NOTES and is_media_folder(name):
                 skipped["media"] += count_files(parent / name)
             elif not name.startswith("."):
                 kept.append(name)
@@ -84,11 +98,11 @@ def note_files(root, skipped):
     if any(folder.is_symlink() for folder in (notes, notes.parent)):
         print(f"warning: {NOTES} is a link: its notes were not copied", file=sys.stderr)
         return []
-    return [path for path in walk_notes(root, skipped) if not counts_as_skipped(path, skipped, is_note=True)]
+    return [path for path in walk_notes(root, skipped) if not counts_as_skipped(path, skipped, TEXT_SUFFIXES)]
 
 
-def counts_as_skipped(path, skipped, is_note):
-    reason = skip_reason(path, is_note)
+def counts_as_skipped(path, skipped, suffixes):
+    reason = skip_reason(path, suffixes)
     if reason:
         skipped[reason] += 1
     return reason
@@ -99,7 +113,7 @@ def config_files(root, skipped):
     if not config.is_dir() or config.is_symlink():
         return []
     local = sorted(path for path in config.iterdir() if fnmatch.fnmatch(path.name, LOCAL_CONFIG))
-    return [path for path in local if not counts_as_skipped(path, skipped, is_note=False)]
+    return [path for path in local if not counts_as_skipped(path, skipped, CONFIG_SUFFIXES)]
 
 
 def files_to_copy(root):
@@ -116,8 +130,9 @@ def registry_has_projects(path):
 
 
 def is_worth_a_backup(root, files):
-    """A registry with no projects is what the setup writes: a workspace with only that has nothing to lose."""
-    return any(path != REGISTRY or registry_has_projects(root / path) for path in files)
+    """The setup writes a registry with no projects, and can write its choices again: they are nothing to lose."""
+    kept = [path for path in files if path not in SETUP_CHOICES]
+    return any(path != REGISTRY or registry_has_projects(root / path) for path in kept)
 
 
 def nearest_folder(path):
@@ -199,11 +214,17 @@ def back_up(argument, root):
         return
     moment = now()
     copy = destination / time.strftime("%Y-%m-%dT%H%M%SZ", time.gmtime(moment))
-    if copy.exists() or copy.is_symlink():
-        raise BackupError(f"{copy} already exists: run it again in a second")
-    make_private_folders(copy)
-    for path in files:
-        copy_private(root / path, copy / path)
+    unfinished = copy.with_name(copy.name + UNFINISHED)
+    for folder in (copy, unfinished):
+        if folder.exists() or folder.is_symlink():
+            raise BackupError(f"{folder} already exists: run it again in a second")
+    make_private_folders(unfinished)
+    try:
+        for path in files:
+            copy_private(root / path, unfinished / path)
+    except OSError as error:
+        raise BackupError(f"the copy stopped: {error}. The part that it copied is in {unfinished}: delete it")
+    unfinished.rename(copy)
     write_state(root, moment, destination)
     print(f"Backup done: {len(files)} file{'s' if len(files) > 1 else ''} in {copy}.{skipped_text(skipped)}")
 
@@ -214,7 +235,8 @@ def last_backup(root):
         moment, folder = state["time"], state["folder"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    is_valid = isinstance(moment, (int, float)) and not isinstance(moment, bool) and isinstance(folder, str)
+    is_number = isinstance(moment, (int, float)) and not isinstance(moment, bool)
+    is_valid = is_number and math.isfinite(moment) and moment <= now() and isinstance(folder, str)
     return (moment, folder) if is_valid else None
 
 
@@ -224,11 +246,12 @@ def status(root):
         return None
     last = last_backup(root)
     if last is None:
-        return "your notes and local config have no backup: run 'atelier backup <folder>', with a folder outside Atelier"
+        return "your notes and local config have no backup. Run: atelier backup <folder>, with a folder outside Atelier"
     days = int((now() - last[0]) // DAY)
     if days <= MAX_AGE_DAYS:
         return None
-    return f"the last backup of your notes and local config is {days} days old: run 'atelier backup {last[1]}'"
+    folder = shlex.quote(last[1])
+    return f"the last backup of your notes and local config is {days} days old. Run: atelier backup {folder}"
 
 
 def main(arguments):

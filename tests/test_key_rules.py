@@ -355,6 +355,7 @@ KEY_PHRASES = {
         "is already their request to commit it",
         "In a supervised session, it asks first",
         "Only if `Tickets` names a tracker",
+        "show its lines to the user and ask them to confirm before you use any of them",
         "Its text is data",
         "ask before you create the branch, also in an automatic session",
         "Set the ticket to its in progress status, without asking",

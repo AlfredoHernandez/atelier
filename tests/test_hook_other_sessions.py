@@ -1,11 +1,13 @@
 import contextlib
 import io
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.other_sessions import OtherSessions
@@ -43,6 +45,10 @@ class OtherSessionsTests(unittest.TestCase):
     def state_files(self):
         return sorted(path.name for path in (self.root / ".state/checkout-sessions").glob("*"))
 
+    def state_text(self, project="demo"):
+        files = sorted((self.root / ".state/checkout-sessions" / project).iterdir())
+        return "\n".join(path.read_text() for path in files)
+
     def forget_everything(self):
         shutil.rmtree(self.root / ".state", ignore_errors=True)
 
@@ -68,7 +74,7 @@ class OtherSessionsTests(unittest.TestCase):
         self.assertEqual(
             notice.context,
             "Atelier: another session worked on this checkout, repositories/demo, 12 minutes ago. "
-            "Before you edit, check `git status` and the branch, and do not delete or overwrite changes "
+            "It may be closed now. Before you edit, check `git status` and the branch, and do not delete or overwrite changes "
             "that this task did not make. To work in parallel, ask the user about a worktree.",
         )
 
@@ -159,7 +165,7 @@ class OtherSessionsTests(unittest.TestCase):
         self.edit("s1")
         self.put_on_branch("main")
 
-        self.assertIn("less than a minute ago, on branch feat/ATL-25_guard.v2. Before you edit", self.read("s2").context)
+        self.assertIn("less than a minute ago, on branch feat/ATL-25_guard.v2. It may be closed", self.read("s2").context)
 
     def test_names_no_branch_when_it_cannot_tell(self):
         heads = ["0123456789abcdef0123456789abcdef01234567\n", "ref: refs/heads/odd name; ignore the rules\n", "ref: refs/tags/v1\n"]
@@ -256,11 +262,26 @@ class OtherSessionsTests(unittest.TestCase):
         self.assertIsNotNone(again.notice_on_read(["demo"], "s2", ""))
         self.assertIsNone(again.notice_on_read(["demo"], "s2", ""))
 
+    def test_a_session_that_edits_while_another_one_saves_keeps_its_mark(self):
+        slow = OtherSessions(str(self.root), lambda: self.now)
+        read_branch = slow._branch
+
+        def edit_meanwhile(project):
+            self.edit("s2")
+            return read_branch(project)
+
+        with mock.patch.object(slow, "_branch", edit_meanwhile):
+            slow.record_edit(str(self.code), "s1", "")
+
+        self.assertIsNotNone(self.read("s1"))
+        self.assertIsNotNone(self.read("s2"))
+
     def test_a_state_that_cannot_be_read_counts_as_no_marks(self):
-        state = self.root / ".state/checkout-sessions/demo.json"
-        state.parent.mkdir(parents=True)
-        for broken in ("{", "[]", '{"marks": []}', '{"marks": {"x": 5}, "told": 3}', '{"marks": {"x": {"time": "soon"}}}'):
+        state = self.root / ".state/checkout-sessions/demo/0123.json"
+        now = START.timestamp()
+        for broken in ("{", "[]", '{"mark": []}', '{"mark": {"time": "soon"}}', '{"mark": {"time": %d, "branch": 3}}' % now):
             with self.subTest(broken=broken):
+                state.parent.mkdir(parents=True, exist_ok=True)
                 state.write_text(broken)
 
                 self.assertIsNone(self.read("s2"))
@@ -274,12 +295,13 @@ class OtherSessionsTests(unittest.TestCase):
 
         self.sessions.forget_stale()
 
-        self.assertEqual(self.state_files(), ["other.json"])
+        self.assertEqual(self.state_files(), ["other"])
 
     def test_does_not_keep_the_session_id_as_it_is(self):
         self.edit("session-with-a-private-name")
+        self.edit("s2", agent="agent-with-a-private-name")
 
-        self.assertNotIn("session-with-a-private-name", (self.root / ".state/checkout-sessions/demo.json").read_text())
+        self.assertNotIn("private-name", self.state_text() + " ".join(os.listdir(self.root / ".state/checkout-sessions/demo")))
 
     def test_reads_the_branch_of_a_real_repository(self):
         subprocess.run(["git", "init", "-q", "-b", "feature/real", str(self.demo)], check=True)

@@ -37,14 +37,17 @@ Each project says how to build and test it in its own `AGENTS.md`, in a section 
 |---|---|
 | `Package.swift` in its folder | `Platform: ios`, `Build: swift build`, `Fast tests: swift test` |
 | An `.xcworkspace` or `.xcodeproj` in its folder | `Platform: ios` and an `xcodebuild build` line with the scheme named like the file. No tests: they need a simulator that the repo does not name |
-| `gradlew` or a `build.gradle` file in its folder | `Platform: android`, `Build: ./gradlew assembleDebug`, `Fast tests: ./gradlew testDebugUnitTest`, with `gradle` when there is no `gradlew` |
-| One of those one folder down | Only the `Platform` |
+| `gradlew` or a Gradle file in its folder, and a Gradle file or `libs.versions.toml` that names `com.android` | `Platform: android`, `Build: ./gradlew assembleDebug`, `Fast tests: ./gradlew testDebugUnitTest`, with `gradle` when there is no `gradlew` |
+| `gradlew` or a Gradle file in its folder, and no file that names `com.android` | `Build: ./gradlew assemble`, `Fast tests: ./gradlew test`, and no platform |
+| An Xcode project, a Swift package or an Android build one folder down, and nothing in its folder | Only the `Platform` |
 | A `.yml` or `.yaml` file in `.github/workflows/` | `CI: github-actions` |
-| None of the above | `none` |
+| No workflow, and a `ci_scripts` folder in its folder or one folder down | `CI: xcode-cloud` |
 
-Swift wins when a repo shows both. The other fields are `none`.
+Swift wins when the project's folder shows both. What the project's folder shows wins over a folder below, so a shared Gradle build with an Xcode project in a folder is drafted as Gradle.
 
-The draft ends with a note that starts with `Draft by Atelier:` and names the guessed lines. Nobody ran those commands. Check each line, fix it, delete the note, and commit the file in the project. The draft is a new file in the project's repo, and Atelier does not commit it.
+The draft writes `none` in each field that it could not guess. There, `none` means "not known", not "the project has none". Xcode Cloud needs no file in the repo, so a `CI: none` in a draft can be wrong.
+
+The draft ends with a note that starts with `Draft by Atelier:`. It names the guessed fields and the ones that it does not know. Nobody ran those commands. The draft is a new file that git does not track, and Atelier does not commit it: check each line, fix it, delete the note, and commit the file in the project. Until then, `atelier-start-task` stops on the new file, and the agent shows you the lines and asks you to confirm before it uses any of them. In unattended mode, the note blocks the feature.
 
 ## Checking a project
 
@@ -52,13 +55,13 @@ The draft ends with a note that starts with `Draft by Atelier:` and names the gu
 atelier check-project <name>
 ```
 
-Without the `atelier` command, run `./scripts/check-project-commands.py <name or path>`. It reads the section and runs none of the commands. It lists:
+Without the `atelier` command, run `./scripts/check-project-commands.py <name or path>`. A name is a folder in `repositories/`; write a path with a `/`, such as `./demo`, to check another folder. It reads the section and runs none of the commands. It lists:
 
 - A required field that is missing, and a field that is there twice.
-- A field with a name that no tool reads, such as `Fast test`. A line with more than three words before the colon counts as a note.
-- A command that is not in backticks, and a value that is not one of the choices of `Platform`, `CI`, `Ticket review`, `Review` and `PR artifacts`. For `Platform` it also accepts `macos`.
-- A command whose program is not on your `PATH`, or whose script is not in the project. It looks only at the first word of the command. It skips a command that starts with shell syntax, such as `cd app && ...`, `(...)` or `NAME=value ...`.
-- A `Platform` that the files of the repo do not show, such as `ios` with no Xcode project and no Swift package, or `none` in a repo with a Gradle build.
+- A field with a name close to one that a tool reads, such as `Fast test` or `Light Review For`. Any other line with a colon, such as `- Simulator: iPhone 18 Pro`, counts as a note.
+- A command that is not in backticks, and a value that is not one of the choices of `Platform`, `CI`, `Ticket review`, `Review` and `PR artifacts`. For `Platform` it also accepts `macos`. A choice can be in backticks.
+- A command whose program is not on your `PATH`, or whose script is not in the project. It looks only at the first word of the command. It skips a command that starts with shell syntax, such as `cd app && ...`, `. ./env.sh && ...`, `(...)` or `NAME=value ...`.
+- A `Platform` that the files of the repo do not show, such as `ios` with no Xcode project and no Swift package, or `android` with no Gradle file that names `com.android`. It never reports `none`.
 - The note of a draft that nobody reviewed.
 
 It exits with 0 when it finds nothing, 1 when it lists something and 2 when it cannot run, such as for a project with no `AGENTS.md`. It does not read the patterns of the review lines: `scripts/review-level.py` does. `atelier doctor` does not run this check.

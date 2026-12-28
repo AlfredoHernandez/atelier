@@ -2,6 +2,7 @@ import json
 import os
 import stat
 import unittest
+from pathlib import Path
 
 from support import WorkspaceTestCase
 
@@ -80,8 +81,77 @@ class BackupTests(BackupFixture):
         self.assertEqual(
             result.stdout,
             f"Backup done: 2 files in {self.destination / STAMP}. "
-            "Skipped 4: 2 in media folders, 1 not a text note, 1 over 1 MB.\n",
+            "Skipped 4: 2 in media folders, 1 not a text file, 1 over 1 MB.\n",
         )
+
+    def test_copies_the_notes_of_a_project_named_like_a_media_folder(self):
+        self.write("memories/knowledge/demo-app/MEMORY.md")
+        self.write("memories/knowledge/verify-kit/plans/verify-later/plan.md")
+        self.write("memories/knowledge/verify-kit/verify-pay/report.md")
+
+        result = self.backup_done()
+
+        self.assertEqual(
+            self.copied(),
+            [
+                "config/repositories.local.json",
+                "memories/knowledge/demo-app/MEMORY.md",
+                "memories/knowledge/verify-kit/plans/verify-later/plan.md",
+            ],
+        )
+        self.assertIn("Skipped 1: 1 in a media folder.", result.stdout)
+
+    def test_copies_only_the_kinds_of_local_config_that_atelier_writes(self):
+        for name in ("roles.local.json", "rules.local.md", "swift.local.swiftformat"):
+            self.write("config/" + name)
+        for name in ("signing.local.p12", "roles.local.json.a1b2c3", ".secret.local.json", "notes.local.txt"):
+            self.write("config/" + name)
+
+        result = self.backup_done()
+
+        self.assertEqual(
+            self.copied(),
+            [
+                "config/repositories.local.json",
+                "config/roles.local.json",
+                "config/rules.local.md",
+                "config/swift.local.swiftformat",
+            ],
+        )
+        self.assertIn("Skipped 4: 4 not text files.", result.stdout)
+
+    def test_stops_when_a_folder_of_notes_cannot_be_read(self):
+        self.write("memories/knowledge/demo/MEMORY.md")
+        locked = self.write("memories/knowledge/other/plans/plan.md").parent
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o700)
+
+        result = self.backup()
+
+        self.assert_refused(result, "memories/knowledge/other/plans")
+        self.assertFalse(self.destination.exists())
+        self.assertFalse((self.root / ".state/backup.json").exists())
+
+    def test_a_copy_that_stops_halfway_does_not_look_finished(self):
+        self.write("memories/knowledge/demo/MEMORY.md")
+        locked = self.write("memories/knowledge/other/plan.md")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o600)
+
+        result = self.backup()
+
+        self.assert_refused(result, f"The part that it copied is in {self.destination / STAMP}.unfinished")
+        self.assertEqual(os.listdir(self.destination), [STAMP + ".unfinished"])
+        self.assertFalse((self.root / ".state/backup.json").exists())
+
+    def test_refuses_a_folder_inside_atelier_written_in_another_letter_case(self):
+        shouting = Path(str(self.root).upper())
+        if not shouting.exists():
+            self.skipTest("this disk tells upper case from lower case")
+        self.write("memories/knowledge/demo/MEMORY.md")
+
+        self.assert_refused(self.backup(str(shouting / "memories/knowledge/demo/backups")), "is inside Atelier")
+        self.assertFalse((self.root / "memories/knowledge/demo/backups").exists())
 
     def test_a_file_of_exactly_the_size_limit_is_copied(self):
         self.write("memories/knowledge/demo/MEMORY.md", "a" * (1024 * 1024))
@@ -236,7 +306,7 @@ class BackupStatusTests(BackupFixture):
 
         self.assertEqual(
             self.status(),
-            "your notes and local config have no backup: run 'atelier backup <folder>', with a folder outside Atelier\n",
+            "your notes and local config have no backup. Run: atelier backup <folder>, with a folder outside Atelier\n",
         )
 
     def test_a_project_in_the_registry_is_worth_a_backup(self):
@@ -268,8 +338,29 @@ class BackupStatusTests(BackupFixture):
 
         self.assertEqual(
             self.status(),
-            f"the last backup of your notes and local config is 15 days old: run 'atelier backup {self.destination}'\n",
+            f"the last backup of your notes and local config is 15 days old. Run: atelier backup {self.destination}\n",
         )
+
+    def test_quotes_a_folder_that_the_shell_would_split(self):
+        self.write("memories/knowledge/demo/MEMORY.md")
+        self.backup_done(str(self.tmp / "my backups"))
+        self.env["ATELIER_NOW"] = str(NOW + 15 * DAY)
+
+        self.assertIn(f"Run: atelier backup '{self.tmp}/my backups'\n", self.status())
+
+    def test_a_choice_that_the_setup_can_write_again_is_not_worth_a_backup(self):
+        self.write("config/open.local.json", '{"favorite": "claude"}')
+        self.write("config/installed-agents.local.json", "{}")
+
+        self.assertEqual(self.status(), "")
+
+    def test_a_state_with_a_time_that_cannot_be_is_no_backup(self):
+        self.write("memories/knowledge/demo/MEMORY.md")
+        for time in (str(NOW + 1), "NaN", "Infinity", "-Infinity", "true"):
+            with self.subTest(time=time):
+                self.write(".state/backup.json", '{"time": %s, "folder": "/x"}' % time)
+
+                self.assertIn("have no backup", self.status())
 
     def test_a_state_that_cannot_be_read_counts_as_no_backup(self):
         self.write("memories/knowledge/demo/MEMORY.md")

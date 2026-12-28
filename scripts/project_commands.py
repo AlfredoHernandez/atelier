@@ -1,5 +1,6 @@
 """Reads the ## Project commands section of a project's AGENTS.md, and what the files of a repo show about it.
 The format is in docs/project-commands.md."""
+import difflib
 import fnmatch
 import os
 import re
@@ -19,17 +20,21 @@ CHOICES = {
 }
 PATTERN_FIELDS = ["Skip tests for", "Light review for", "Balanced review for", "Strict review for"]
 KNOWN_FIELDS = set(REQUIRED_FIELDS + COMMAND_FIELDS + PATTERN_FIELDS + list(CHOICES))
-# A longer line that starts like a field is a sentence with a colon in it.
-MAX_WORDS_IN_A_NAME = 3
+CLOSE_NAME = 0.8
 DRAFT_NOTE = "Draft by Atelier:"
 GUIDE = "docs/project-commands.md"
 
 SWIFT_FILES = ("*.xcodeproj", "*.xcworkspace", "Package.swift")
 GRADLE_FILES = ("gradlew", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts")
+ANDROID_BUILD_FILES = (*GRADLE_FILES[1:], "libs.versions.toml")
+ANDROID_PLUGIN = "com.android"
+MAX_BUILD_FILE_BYTES = 512 * 1024
+XCODE_CLOUD_SCRIPTS = "ci_scripts"
 SWIFT_PLATFORMS = {"ios", "macos"}
-GRADLE_PLATFORMS = {"android"}
 NOT_A_PROGRAM = re.compile(r"^(?:[A-Za-z_][A-Za-z0-9_]*=|[^A-Za-z0-9_./~-])")
-SHELL_WORDS = frozenset("cd for if while until case test export set source eval exec time command echo printf".split())
+SHELL_WORDS = frozenset(
+    ". cd pushd popd for if while until case test export unset set source eval exec time command echo printf".split()
+)
 
 
 def section_lines(text):
@@ -38,11 +43,17 @@ def section_lines(text):
     return None if section is None else section.group(1).splitlines()
 
 
+def _known_field_like(name):
+    """None for a name that is like no field: a line of a list of notes under the fields."""
+    return next(iter(difflib.get_close_matches(name, sorted(KNOWN_FIELDS), n=1, cutoff=CLOSE_NAME)), None)
+
+
 def fields_in(lines):
-    """The (name, value) of each line written as a field, in their order. A name can be there twice."""
+    """The (name, value) of each line with the name of a field, or one close to it, in their order.
+    A name can be there twice."""
     found = (FIELD.match(line) for line in lines)
     fields = [(match.group(1), (match.group(2) or "").strip()) for match in found if match]
-    return [(name, value) for name, value in fields if len(name.split()) <= MAX_WORDS_IN_A_NAME]
+    return [(name, value) for name, value in fields if name in KNOWN_FIELDS or _known_field_like(name)]
 
 
 def _names_in(folder):
@@ -56,18 +67,38 @@ def _matches(name, patterns):
     return any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
 
 
-def _shows(project, patterns):
-    """In the project's folder or one folder down, where a monorepo keeps its app."""
-    top = _names_in(project)
-    folders = [name for name in top if not name.startswith(".") and os.path.isdir(os.path.join(project, name))]
-    below = (name for folder in folders if not _matches(folder, patterns) for name in _names_in(os.path.join(project, folder)))
-    return any(_matches(name, patterns) for name in [*top, *below])
+def _folders_below(project):
+    """One folder down, where a monorepo keeps its app."""
+    names = [name for name in _names_in(project) if not name.startswith(".")]
+    return [os.path.join(project, name) for name in names if os.path.isdir(os.path.join(project, name))]
+
+
+def _has(folder, patterns):
+    return any(_matches(name, patterns) for name in _names_in(folder))
+
+
+def _has_below(project, patterns):
+    folders = [folder for folder in _folders_below(project) if not _matches(os.path.basename(folder), patterns)]
+    return any(_has(folder, patterns) for folder in folders)
+
+
+def _names_the_android_plugin(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as file:
+            return ANDROID_PLUGIN in file.read(MAX_BUILD_FILE_BYTES)
+    except OSError:
+        return False
+
+
+def _is_android(project):
+    folders = [project, *_folders_below(project)]
+    files = (os.path.join(folder, name) for folder in folders for name in _names_in(folder) if name in ANDROID_BUILD_FILES)
+    return any(map(_names_the_android_plugin, files))
 
 
 def shown_platforms(project):
-    swift = SWIFT_PLATFORMS if _shows(project, SWIFT_FILES) else set()
-    gradle = GRADLE_PLATFORMS if _shows(project, GRADLE_FILES) else set()
-    return swift | gradle
+    swift = SWIFT_PLATFORMS if _has(project, SWIFT_FILES) or _has_below(project, SWIFT_FILES) else set()
+    return swift | ({"android"} if _is_android(project) else set())
 
 
 def _first_named(project, pattern):
@@ -83,17 +114,16 @@ def _xcode_build(option, file_name):
 def _swift_guesses(project):
     if os.path.isfile(os.path.join(project, "Package.swift")):
         return {"Platform": "ios", "Build": "`swift build`", "Fast tests": "`swift test`"}
-    for option, pattern in (("-workspace", "*.xcworkspace"), ("-project", "*.xcodeproj")):
-        file_name = _first_named(project, pattern)
-        if file_name:
-            return _xcode_build(option, file_name)
-    return {"Platform": "ios"}
+    workspace = _first_named(project, "*.xcworkspace")
+    if workspace:
+        return _xcode_build("-workspace", workspace)
+    return _xcode_build("-project", _first_named(project, "*.xcodeproj"))
 
 
 def _gradle_guesses(project):
-    if not any(os.path.isfile(os.path.join(project, name)) for name in GRADLE_FILES):
-        return {"Platform": "android"}
     gradle = "./gradlew" if os.path.isfile(os.path.join(project, "gradlew")) else "gradle"
+    if not _is_android(project):
+        return {"Build": "`{} assemble`".format(gradle), "Fast tests": "`{} test`".format(gradle)}
     return {
         "Platform": "android",
         "Build": "`{} assembleDebug`".format(gradle),
@@ -101,37 +131,55 @@ def _gradle_guesses(project):
     }
 
 
-def _has_workflow(project):
+def _build_guesses(project):
+    """What the project's own folder shows wins over a folder below: a shared Gradle build can hold an Xcode project."""
+    if _has(project, SWIFT_FILES):
+        return _swift_guesses(project)
+    if _has(project, GRADLE_FILES):
+        return _gradle_guesses(project)
+    if _has_below(project, SWIFT_FILES):
+        return {"Platform": "ios"}
+    return {"Platform": "android"} if _is_android(project) else {}
+
+
+def _ci_guess(project):
     workflows = _names_in(os.path.join(project, ".github", "workflows"))
-    return any(name.endswith((".yml", ".yaml")) for name in workflows)
+    if any(name.endswith((".yml", ".yaml")) for name in workflows):
+        return {"CI": "github-actions"}
+    has_scripts = any(os.path.isdir(os.path.join(folder, XCODE_CLOUD_SCRIPTS)) for folder in [project, *_folders_below(project)])
+    return {"CI": "xcode-cloud"} if has_scripts else {}
 
 
 def guessed_fields(project):
-    """Only the fields that the files of the repo show. The others are `none` in a draft."""
-    guesses = {}
-    if _shows(project, SWIFT_FILES):
-        guesses = _swift_guesses(project)
-    elif _shows(project, GRADLE_FILES):
-        guesses = _gradle_guesses(project)
-    if _has_workflow(project):
-        guesses["CI"] = "github-actions"
-    return guesses
+    """Only the fields that the files of the repo show. A draft writes `none` in the others, and says so."""
+    return {**_build_guesses(project), **_ci_guess(project)}
 
 
 def _listed(names):
     return names[0] if len(names) == 1 else "{} and {}".format(", ".join(names[:-1]), names[-1])
 
 
+def _sentence(start, names, end):
+    return "{} {}{} ".format(start, _listed(names), end) if names else ""
+
+
 def draft(project):
     guesses = guessed_fields(project)
-    names = [name for name in REQUIRED_FIELDS if name in guesses]
-    guessed = "It guessed {} from the files in this repo. ".format(_listed(names)) if names else ""
+    guessed = [name for name in REQUIRED_FIELDS if name in guesses]
+    not_known = [name for name in REQUIRED_FIELDS if name not in guesses]
     lines = ["- {}: {}".format(name, guesses.get(name, "none")) for name in REQUIRED_FIELDS]
     note = (
-        "{} nobody checked these lines. {}Where the repo does not show a value, it wrote `none`. "
-        "Check each line, fix it and delete this note. The format is in `{}` of Atelier. "
-        "An agent that reads this note tells the user that these commands are guesses."
-    ).format(DRAFT_NOTE, guessed, GUIDE)
+        "{} nobody checked these lines. {}{}"
+        "This file is new and git does not track it: check each line, fix it, delete this note "
+        "and commit the file in the project. The format is in `{}` of Atelier. "
+        "An agent that reads this note shows these lines to the user "
+        "and asks them to confirm before it uses any of them."
+    ).format(
+        DRAFT_NOTE,
+        _sentence("It guessed", guessed, " from the files in this repo."),
+        _sentence("It does not know", not_known, ": there, `none` means not known, not that the project has none."),
+        GUIDE,
+    )
     title = os.path.basename(os.path.abspath(project))
     return "# {}\n\n## Project commands\n\n{}\n\n{}\n".format(title, "\n".join(lines), note)
 
@@ -157,7 +205,7 @@ def _program_finding(command, project):
 
 def _value_finding(name, value, project):
     if name in CHOICES:
-        choice = value.split()[0] if value else ""
+        choice = value.split()[0].strip("`") if value else ""
         return None if choice in CHOICES[name] else "'{}' is not one of {}".format(choice, ", ".join(CHOICES[name]))
     if name in COMMAND_FIELDS:
         command = _command_of(value)
@@ -169,7 +217,7 @@ def _field_findings(fields, project):
     seen = set()
     for name, value in fields:
         if name not in KNOWN_FIELDS:
-            yield "unknown field '{}': no tool reads it. Fix its name, or write it as a note under the list".format(name)
+            yield "unknown field '{}': no tool reads it. Is it '{}'?".format(name, _known_field_like(name))
         elif name in seen:
             yield "'{}' is there more than once".format(name)
         else:
@@ -180,16 +228,15 @@ def _field_findings(fields, project):
 
 
 def _platform_finding(platform, project):
+    """Nothing for `none`: the user may have chosen it for a repo that shows a platform."""
     shown = shown_platforms(project)
-    if platform not in CHOICES["Platform"] or platform in shown:
+    if platform == "none" or platform not in CHOICES["Platform"] or platform in shown:
         return None
     if SWIFT_PLATFORMS & shown:
         return "Platform is {}, but the repo shows Swift code: is it ios or macos?".format(platform)
-    if GRADLE_PLATFORMS & shown:
-        return "Platform is {}, but the repo shows a Gradle build: is it android?".format(platform)
-    if platform == "none":
-        return None
-    looked_for = "no Gradle build" if platform == "android" else "no Xcode project and no Swift package"
+    if "android" in shown:
+        return "Platform is {}, but the repo shows an Android build: is it android?".format(platform)
+    looked_for = "no Android build" if platform == "android" else "no Xcode project and no Swift package"
     return "Platform is {}, but the repo shows {}".format(platform, looked_for)
 
 
