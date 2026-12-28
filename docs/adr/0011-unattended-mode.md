@@ -82,7 +82,7 @@ A hook that asks is different. In an interactive session its question should wai
 
 - When the queue ends.
 - When the user says so in the chat, in any wording. Turning it off needs no confirmation.
-- When the expiry passes: 12 hours, or the limit that the user gave.
+- When the expiry passes: 12 hours, or the limit that the user gave, at most 7 days.
 - When the session ends: a `SessionEnd` hook deletes the session's pending request and active file. `/clear` starts a new session id in Claude Code, so it ends the mode too.
 
 In the first two cases the agent deletes the file that the line names. The `edit` hook denies writes to `.state/unattended/` other than `pending.json`, but not deletes. In Cursor, `Delete` reaches the hooks as the same `edit` event as `Write`, so the event needs the tool's name. Afterwards the session is in the mode it had before, automatic or supervised.
@@ -162,7 +162,7 @@ A skill for the loop comes only after two or three runs by hand, as "Changing At
 
 Done on 2026-12-13, with unit tests only. The rules came in step 2.
 
-- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>", "device": "<optional Android emulator name for slow tests, added after the trial>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote.
+- `pending.json` holds `{"project": "<name>", "features": [{"name": "...", "done": "..."}], "until": "<optional ISO 8601 time with an offset>", "device": "<optional Android emulator name for slow tests, added after the trial>"}`. Each text is one line of at most 500 characters, with no control, format or line separator characters, so it cannot carry a second line that looks like the hook's. Paths match without case only where the disk ignores case. A request that is not valid, or whose `until` has passed, is deleted and the agent is told why. So is a request that a subagent wrote. Since 2026-12-27, an `until` more than 7 days away is not valid either: a year such as 9999 made the hook fail. If `pending.json` is gone when the hook looks, the agent is told to write it again.
 - The hash is of the file's bytes: any change after the hook showed it cancels the request.
 - The request goes to the user as `systemMessage` and to the agent as `additionalContext`. The yes, the line after compaction and the cancel go the same way.
 - With no limit from the user, the request says "12 hours after your yes", and the expiry counts from the yes. Times are shown in the machine's time zone, with its offset, so a wrong offset is visible before the yes.
