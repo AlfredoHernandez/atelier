@@ -12,6 +12,7 @@ from .paths import case_folder, is_inside
 FOLDER = os.path.join(".state", "unattended")
 REQUEST = "pending.json"
 DEFAULT_LIMIT = timedelta(hours=12)
+LONGEST_LIMIT = timedelta(days=7)
 MAX_TEXT = 500
 LINE_BREAKING_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
 YES = {"sí", "si", "dale", "ok", "yes", "go"}
@@ -103,13 +104,17 @@ class UnattendedMode:
         if agent:
             _remove(self._request_file)
             return Notice("", "Atelier: a subagent wrote {}, so it was deleted. Only the main agent writes the request.".format(os.path.join(FOLDER, REQUEST)))
-        content = _read_bytes(self._request_file)
         try:
+            content = _read_bytes(self._request_file)
             request = self._parse(content)
+            self._keep_pending(session, content)
+        except FileNotFoundError:
+            return Notice("", "Atelier: the unattended mode request is not there. Write it again as {}.".format(EXPECTED))
+        except OSError as problem:
+            return Notice("", "Atelier: the unattended mode request could not be saved, so the mode stays off: {}".format(problem))
         except InvalidRequest as problem:
             _remove(self._request_file)
             return Notice("", "Atelier: the unattended mode request is not valid: {}. Write it again as {}.".format(problem, EXPECTED))
-        self._keep_pending(session, content)
         message = self._request_message(request)
         return Notice(message, "{} Wait for the user's answer and do not start the work yet.".format(message))
 
@@ -127,7 +132,10 @@ class UnattendedMode:
         if request is None:
             cancelled = "Atelier: the unattended mode request was cancelled. To try again, write a new request."
             return Notice(cancelled, cancelled)
-        line = self._turn_on(session, request)
+        try:
+            line = self._turn_on(session, request)
+        except OSError as problem:
+            line = "Atelier: unattended mode could not be turned on, so it is off: {}".format(problem)
         return Notice(line, line)
 
     def restore(self, session):
@@ -139,7 +147,7 @@ class UnattendedMode:
                 active = json.load(source)
             line = self._line(session, active)
             expired = self._now() >= _time(active["expires_at"])
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             expired = True
         if expired:
             _remove(active_file)
@@ -162,11 +170,18 @@ class UnattendedMode:
             raise InvalidRequest("it is not a JSON object")
         _text(request.get("project"), "project")
         _features(request.get("features"))
-        if "until" in request and _time(request["until"]) <= self._now():
-            raise InvalidRequest("'until' has passed")
+        if "until" in request:
+            self._check_limit(_time(request["until"]))
         if "device" in request and not EMULATOR_NAME.fullmatch(_text(request["device"], "device")):
             raise InvalidRequest("'device' must be one Android emulator name, such as Medium_Phone")
         return request
+
+    def _check_limit(self, moment):
+        remaining = moment - self._now()
+        if remaining <= timedelta(0):
+            raise InvalidRequest("'until' has passed")
+        if remaining > LONGEST_LIMIT:
+            raise InvalidRequest("'until' must be at most {} days from now".format(LONGEST_LIMIT.days))
 
     def _keep_pending(self, session, content):
         os.replace(self._request_file, self._pending(session))

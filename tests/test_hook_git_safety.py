@@ -2,6 +2,7 @@ import unittest
 
 import hooks_support  # noqa: F401
 from atelier_hooks import git_safety
+from atelier_hooks.shell import program_calls
 
 
 class RepositoryWithWork:
@@ -70,6 +71,46 @@ class GitSafetyTests(unittest.TestCase):
 
     def test_asks_before_a_forced_clean(self):
         self.assert_asks("git clean -f", "git clean -fdx", "git clean -xdf", "git clean -d --force")
+
+    def test_the_pattern_of_an_exclude_option_is_not_read_as_flags(self):
+        self.assert_asks(
+            "git clean -fdx -evendor",
+            "git clean -fd -ebin",
+            "git clean -fde'*.log'",
+            "git clean -f -e -n",
+            "git clean -fe -n",
+        )
+        self.assert_allows("git clean -nfe vendor", "git clean -fe vendor -n")
+
+    def test_the_pattern_of_a_long_exclude_option_is_not_read_as_flags(self):
+        self.assert_asks("git clean -f -d --exclude -n", "git clean -fdx --exclude -n", "git clean -e -- -f -d")
+        self.assert_allows("git clean -n --exclude -f", "git clean --exclude=-f -n", "git clean -- -f")
+
+    def test_a_dry_run_that_another_option_undoes_is_not_a_dry_run(self):
+        self.assert_rejects("git clean -n --no-dry-run -f", "git clean -fn --no-dry", "git clean --dry-run --no-d -f")
+
+    def test_reads_a_digit_among_the_short_options(self):
+        self.assert_rejects("git push -4f origin main")
+        self.assert_asks("git clean -f0")
+
+    def test_allows_a_dry_run_of_a_clean_with_its_pattern_in_a_variable(self):
+        self.assert_allows('git clean -n -e "$PATTERN"', 'git clean -n --exclude "$PATTERN"', "git clean -ne$PATTERN")
+
+    def test_a_pattern_with_an_x_does_not_make_a_clean_delete_ignored_files(self):
+        for command in ("git clean -fd -ex", "git clean -fdeX"):
+            with self.subTest(command=command):
+                decision = check_git_safety(command, in_workspace=lambda directories: True)
+
+                self.assertEqual(decision.action, "ask")
+
+    def test_the_value_of_a_push_option_is_not_read_as_a_forced_push(self):
+        self.assert_allows(
+            "git push -ofast origin main",
+            "git push -o -f origin main",
+            "git push -uo f origin main",
+            "git push --push-option -f origin main",
+        )
+        self.assert_rejects("git push -fo ci.skip origin main", "git push -o ci.skip -f origin main")
 
     def test_rejects_a_clean_of_ignored_files_in_the_workspace(self):
         for command in ("git clean -fdx", "git clean -xdf", "git clean -f -X", "git -C config clean -fx"):
@@ -202,6 +243,184 @@ class GitSafetyTests(unittest.TestCase):
 
     def test_finds_git_behind_prefixes_that_take_arguments(self):
         self.assert_stops("timeout 60 git push -f", "timeout -s KILL 5m git clean -f", "sudo -u me git push -f")
+
+    def test_reads_an_option_written_as_an_ansi_c_quote(self):
+        self.assert_asks("git reset $'--hard'", "git reset --ha$'rd'", "git reset $'\\x2d-hard'", "git clean $'-f\\x64'")
+        self.assert_rejects("git add $'-A'", "git push $'--force' origin main", "git add $'\\055A'")
+        self.assert_allows("git add $'it\\'s here.txt'", "git commit -m $'Fix\\n\\nNo more git add -A'")
+
+    def test_an_ansi_c_quote_ends_at_its_first_null_character(self):
+        self.assert_asks("git reset $'--hard\\0x'", "git reset $'--hard\\x00 and more'")
+
+    def test_an_escape_without_its_digits_does_not_stop_the_check(self):
+        self.assert_rejects("echo $'\\x'; git reset \"$MODE\"", "echo $'\\u'; git reset \"$MODE\"", "echo $'\\U'; git add -A")
+        self.assertEqual(list(program_calls("echo $'\\x' $'\\u41'"))[0].arguments, ["\\x", "A"])
+
+    def test_a_character_that_the_hook_uses_as_a_mark_is_not_read_as_a_brace(self):
+        self.assertEqual(list(program_calls("echo $'\\001a,b}'"))[0].arguments, ["a,b}"])
+
+    def test_reads_an_option_in_a_quote_for_translation(self):
+        self.assert_rejects('git add $"-A"', 'git push $"--force" origin main')
+        self.assert_asks('git reset $"--hard"')
+
+    def test_rejects_a_reset_with_a_variable_that_adds_a_word(self):
+        commands = (
+            "X=' --hard'; git reset HEAD$X",
+            'X=" --hard" && git reset HEAD${X}',
+            "git reset HEAD${X:+ --hard}",
+            "F=' -f'; git clean -n$F",
+        )
+        self.assert_rejects(*commands)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIn("literally", check_git_safety(command).reason)
+
+    def test_rejects_a_reset_or_a_clean_with_a_word_that_could_be_an_option(self):
+        commands = (
+            "git reset ${MODE:---hard}",
+            'MODE=--hard; git reset "$MODE"',
+            "git reset $(echo --hard)",
+            "git reset `echo --hard`",
+            "git reset --$MODE",
+            "git clean $FLAGS",
+            "git clean -${LETTERS}",
+        )
+        self.assert_rejects(*commands)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIn("literally", check_git_safety(command).reason)
+
+    def test_allows_a_reset_or_a_clean_with_a_variable_that_cannot_be_an_option(self):
+        self.assert_allows(
+            "git reset --soft HEAD~$COUNT",
+            "git reset origin/$BRANCH",
+            'git reset -- "$FILE"',
+            'git clean -n -- "$FOLDER"',
+            "git reset --pathspec-from-file=$LIST",
+        )
+
+    def test_rejects_adding_with_a_variable_that_holds_an_option(self):
+        commands = (
+            "git add ${FLAG:--A}",
+            "git add ${FLAG-'--all'}",
+            "FLAG=-A; git add $FLAG",
+            'FLAG="--all" && git add "${FLAG}"',
+            "export FLAG=-A; git add $FLAG .",
+        )
+        self.assert_rejects(*commands)
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIn("literally", check_git_safety(command).reason)
+
+    def test_allows_adding_the_files_in_a_variable(self):
+        self.assert_allows(
+            'git add "$file"',
+            "git add $FILES",
+            'file=a.swift; git add "$file"',
+            "git add ${FILE:-a.swift}",
+            "FLAG=-A; git add -- $FLAG",
+            "LEVEL=-1; git add $FILE",
+            'tar -cf x --file=- a; git add "$file"',
+        )
+
+    def test_finds_git_behind_long_options_of_a_prefix(self):
+        self.assert_stops("sudo --user me git push -f", "sudo -D /x -p pass git reset --hard")
+        self.assert_rejects("ls | xargs --max-args 1 git add -A", "ls | xargs --max-procs 2 --delimiter , git add -A")
+
+    def test_finds_git_behind_a_prefix_option_with_its_value_attached(self):
+        self.assert_rejects(
+            "sudo -uroot git add -A",
+            "sudo -uroot git push --force origin main",
+            "sudo -hhost git add -A",
+            "sudo -nuroot git add -A",
+            "env -uAPP git add -A",
+            "env -iuAPP git add -A",
+            "ls | xargs -n1 -IL git add -A",
+            "ls | xargs -0P4 git add -A",
+            "nice -n5 git add -A",
+            "timeout -sKILL 5 git add -A",
+            "timeout -k5 10 git add -A",
+            "caffeinate -t60 git add -A",
+            "exec -ax git add -A",
+        )
+        self.assert_asks("sudo -ugit git reset --hard")
+
+    def test_finds_git_after_the_value_of_the_last_option_of_a_group(self):
+        self.assert_rejects(
+            "env -iu APP git add -A",
+            "nice -n 5 git add -A",
+            "timeout -k 5 10 git add -A",
+            "caffeinate -dt 60 git add -A",
+            "exec -la x git add -A",
+            "ls | xargs -0I {} git add -A",
+        )
+
+    def test_finds_the_text_after_a_shell_option_with_its_name_attached(self):
+        self.assert_rejects("zsh -opipefail -c 'git add -A'", "ksh -oerrexit -c 'git add -A'", "bash -eo pipefail -c 'git add -A'")
+        self.assert_rejects(
+            "zsh -c -opipefail 'git add -A'",
+            "ksh -c -oerrexit 'git add -A'",
+            "zsh -euo pipefail -c 'git add -A'",
+            "bash -oe pipefail -c 'git add -A'",
+        )
+
+    def test_finds_the_text_of_a_shell_behind_a_variable_among_its_options(self):
+        self.assert_rejects(
+            "bash $OPTS -c 'git add -A'",
+            "bash ${DEBUG:+-x} -c 'git add -A'",
+            "bash -e $OPTS -c 'git add -A'",
+            "zsh --emulate sh -c 'git add -A'",
+        )
+
+    def test_a_variable_set_from_a_substitution_does_not_add_an_option(self):
+        self.assert_allows(
+            'b="$(git rev-parse --abbrev-ref HEAD)"; git reset --soft "origin/$b"',
+            "b=\"`git rev-parse --abbrev-ref HEAD`\"; git reset --soft origin/$b",
+        )
+
+    def test_finds_git_behind_grouped_options_of_a_prefix(self):
+        self.assert_rejects("sudo -nu me git add -A", "ls | xargs -0n 1 git add -A", "exec -a x git add -A")
+        self.assert_allows("ls | xargs -0n1 git add", "sudo -n git add a.swift")
+
+    def test_finds_git_in_a_function_or_a_coprocess(self):
+        self.assert_stops(
+            "function f { git reset --hard; }; f",
+            "function f() { git push --force; }; f",
+            "f() { git clean -f; }; f",
+            "coproc git reset --hard",
+            "coproc { git push --force; }",
+        )
+
+    def test_finds_git_in_the_text_that_any_shell_runs(self):
+        self.assert_stops(
+            "bash -c -- 'git push --force'",
+            "bash -c -x 'git reset --hard'",
+            "bash -o pipefail -c 'git reset --hard'",
+            "bash --norc -ec 'git clean -f'",
+            "dash -c 'git reset --hard'",
+            "ksh -c 'git push --force'",
+            "bash -eo pipefail -c 'git reset --hard'",
+            "bash -euo pipefail -c 'git reset --hard'",
+            "bash -euxo pipefail -c 'git push --force'",
+            "bash -ceuo pipefail 'git reset --hard'",
+            "bash +o posix -c 'git clean -f'",
+        )
+
+    def test_does_not_read_the_arguments_of_a_script_as_commands(self):
+        self.assert_allows("bash run.sh -c 'git reset --hard'", "bash -x run.sh 'git push --force'")
+
+    def test_ignores_the_body_of_a_heredoc_with_an_unusual_delimiter(self):
+        self.assert_allows(
+            "cat <<'END-1'\ngit reset --hard\nEND-1",
+            "cat <<'1E'\ngit push --force\n1E",
+            "cat <<\\E.O.F\ngit clean -f\nE.O.F",
+            "cat <<'END OF'\ngit reset --hard\nEND OF\nls",
+            "cat <<-'_E-2'\n\tgit add -A\n\t_E-2\nls",
+        )
+
+    def test_still_checks_what_follows_a_heredoc_with_an_unusual_delimiter(self):
+        self.assert_stops("cat <<'END-1'\ntext\nEND-1\ngit push --force", "cat <<1E >notes\ntext\n1E\ngit reset --hard")
+        self.assert_rejects("cat <<END-1\n$(git reset --hard)\nEND-1")
 
     def test_finds_git_with_a_substitution_among_its_words(self):
         self.assert_stops(

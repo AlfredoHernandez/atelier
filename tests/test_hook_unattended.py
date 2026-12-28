@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.digest import digest as session_digest
@@ -148,6 +149,34 @@ class UnattendedModeTests(unittest.TestCase):
                 self.assertFalse(self.pending_file().exists())
                 self.assertFalse((self.folder / "pending.json").exists())
 
+    def test_rejects_a_limit_more_than_a_week_away(self):
+        for until in ["9999-12-31T23:59:59-12:00", "2026-12-21T09:01:00+00:00", "2027-01-01T00:00:00+14:00"]:
+            with self.subTest(until=until):
+                notice = self.write_request(dict(REQUEST, until=until))
+
+                self.assertIn("not valid", notice.context)
+                self.assertIn("at most 7 days", notice.context)
+                self.assertFalse(self.pending_file().exists())
+
+    def test_accepts_a_limit_a_week_away(self):
+        notice = self.write_request(dict(REQUEST, until="2026-12-21T09:00:00+00:00"))
+
+        self.assertIn("until 2026-12-21T09:00+00:00", notice.message)
+
+    def test_a_limit_at_the_start_of_the_calendar_has_passed(self):
+        notice = self.write_request(dict(REQUEST, until="0001-01-01T00:00:00+12:00"))
+
+        self.assertIn("'until' has passed", notice.context)
+
+    def test_asks_for_the_request_again_when_its_file_is_gone(self):
+        self.folder.mkdir(parents=True)
+
+        notice = self.mode.record_request(str(self.folder / "pending.json"), "s1", "")
+
+        self.assertIn("is not there", notice.context)
+        self.assertIn("Write it again", notice.context)
+        self.assertEqual(notice.message, "")
+
     def test_a_short_yes_turns_it_on_until_the_default_limit(self):
         for answer in ["yes", "Sí", "si", "dale!", " OK. ", "go"]:
             with self.subTest(answer=answer):
@@ -242,6 +271,33 @@ class UnattendedModeTests(unittest.TestCase):
 
         self.assertIsNone(self.mode.restore("s1"))
         self.assertFalse(self.active_file().exists())
+
+    def test_drops_an_active_file_with_a_time_that_no_time_zone_can_show(self):
+        self.turn_on()
+        active = json.loads(self.active_file().read_text())
+        self.active_file().write_text(json.dumps(dict(active, expires_at="9999-12-31T23:59:59-12:00")))
+
+        self.assertIsNone(self.mode.restore("s1"))
+        self.assertFalse(self.active_file().exists())
+
+    def test_says_so_when_the_request_cannot_be_kept(self):
+        with mock.patch("atelier_hooks.unattended.os.replace", side_effect=OSError(28, "No space left on device")):
+            notice = self.write_request()
+
+        self.assertIn("could not be saved", notice.context)
+        self.assertIn("No space left on device", notice.context)
+        self.assertIsNone(self.mode.answer("s1", "yes"))
+
+    def test_says_so_when_the_mode_cannot_be_turned_on(self):
+        self.write_request()
+
+        with mock.patch("atelier_hooks.unattended.json.dump", side_effect=OSError(28, "No space left on device")):
+            notice = self.mode.answer("s1", "yes")
+
+        self.assertIn("could not be turned on", notice.context)
+        self.assertIn("No space left on device", notice.context)
+        self.assertEqual(notice.message, notice.context)
+        self.assertIsNone(self.mode.restore("s1"))
 
     def test_the_end_of_the_session_deletes_its_files(self):
         self.turn_on()

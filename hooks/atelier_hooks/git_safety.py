@@ -1,14 +1,20 @@
 import re
 
 from .decision import ask, deny, strictest
-from .flags import has_flag
+from .flags import before_separator, has_flag, options_before_separator
 from .folders import HARMLESS_BEFORE, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
+from .hidden_options import WRITE_IT_LITERALLY, has_a_word_that_could_be_an_option, holds_an_option_in_a_variable
 from .repository import ONLY_THE_SHELL_KNOWS, UnknownRepository
 from .shell import git_calls, unreadable_words
 
 
+PUSH_OPTIONS_WITH_VALUE = ("-o", "--push-option")
+CLEAN_OPTIONS_WITH_VALUE = ("-e", "--exclude")
+NO_DRY_RUN = "--no-dry-run"
+
+
 def _forced_push(arguments):
-    return has_flag(arguments, "f", "--force", "--force-with-lease") or any(
+    return has_flag(arguments, "f", "--force", "--force-with-lease", with_value=PUSH_OPTIONS_WITH_VALUE) or any(
         argument.startswith("+") for argument in arguments
     )
 
@@ -17,14 +23,25 @@ def _hard_reset(arguments):
     return has_flag(arguments, None, "--hard")
 
 
+def _clean_flag(arguments, short, *long_names):
+    return has_flag(arguments, short, *long_names, with_value=CLEAN_OPTIONS_WITH_VALUE)
+
+
+def _is_a_start_of_no_dry_run(option):
+    return len(option) > len("--no-") and NO_DRY_RUN.startswith(option)
+
+
+def _is_dry_run(arguments):
+    options = options_before_separator(arguments, CLEAN_OPTIONS_WITH_VALUE)
+    return _clean_flag(arguments, "n", "--dry-run") and not any(map(_is_a_start_of_no_dry_run, options))
+
+
 def _forced_clean(arguments):
-    if has_flag(arguments, "n", "--dry-run"):
-        return False
-    return has_flag(arguments, "f", "--force")
+    return not _is_dry_run(arguments) and _clean_flag(arguments, "f", "--force")
 
 
 def _cleans_ignored_files(arguments):
-    return has_flag(arguments, "x") or has_flag(arguments, "X")
+    return _clean_flag(arguments, "x") or _clean_flag(arguments, "X")
 
 
 def _add_everything(arguments):
@@ -71,6 +88,7 @@ HARMLESS_FOR_LOST_WORK = {
     "clean": HARMLESS_BEFORE | {"git clean", "git fetch"},
 }
 CAN_REPLACE_A_FOLDER = {"git worktree", "ln", "mv"}
+ANY_EXPANSION_CAN_BE_AN_OPTION = {"reset": (), "clean": CLEAN_OPTIONS_WITH_VALUE}
 
 RUN_IT_AFTER_THE_REST = deny(
     "Atelier: nothing ran. An earlier part of this command can change what the git command would lose, and the hook looks "
@@ -80,8 +98,7 @@ RUN_IT_AFTER_THE_REST = deny(
 
 
 def _reset_target(arguments):
-    before = arguments[: arguments.index("--")] if "--" in arguments else arguments
-    return next((word for word in before if not word.startswith("-")), "HEAD")
+    return next((word for word in before_separator(arguments) if not word.startswith("-")), "HEAD")
 
 
 def _is_known_clean_word(word):
@@ -112,10 +129,17 @@ def _can_change_before(call, folders):
     return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not folders.are_disposable()
 
 
-def _check_call(call, in_workspace, repository_in):
+def _hides_an_option(call, command):
+    if call.subcommand in ANY_EXPANSION_CAN_BE_AN_OPTION:
+        with_value = ANY_EXPANSION_CAN_BE_AN_OPTION[call.subcommand]
+        return has_a_word_that_could_be_an_option(call.arguments, command, with_value)
+    return call.subcommand == "add" and holds_an_option_in_a_variable(call.arguments, command)
+
+
+def _check_call(call, command, in_workspace, repository_in):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
     if not (is_risky and is_risky(call.arguments)):
-        return None
+        return WRITE_IT_LITERALLY if _hides_an_option(call, command) else None
     if decision.action == "deny":
         return decision
     if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and _may_be_in(in_workspace, call):
@@ -144,7 +168,7 @@ def check_git_safety(
     decisions = []
     try:
         for call in git_calls(command):
-            decisions.append(_check_call(call, in_workspace, repository_in))
+            decisions.append(_check_call(call, command, in_workspace, repository_in))
     except ValueError as error:
         if UNPARSEABLE_RISK.search(unreadable_words(error, command)):
             decisions.append(RUN_IT_ALONE)

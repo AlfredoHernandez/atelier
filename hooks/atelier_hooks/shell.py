@@ -12,23 +12,39 @@ from .expansions import (
 )
 
 PUNCTUATION = "();<>|&\n"
-SHELLS = {"bash", "sh", "zsh"}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+SHELL_OPTIONS_WITH_VALUE = re.compile(r"[-+][A-Za-z]*[oO][A-Za-z]*|--rcfile|--init-file")
+# These read `-opipefail` as `-o pipefail`, so there only a final `o` takes the next word.
+SHELLS_WITH_ATTACHED_NAMES = {"zsh", "ksh"}
+OPTION_WITH_ITS_NAME_NEXT = re.compile(r"[-+][A-Za-z]*[oO]|--emulate")
+RUNS_ITS_TEXT = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 PREFIXES = {
-    "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs"
+    "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs",
+    "coproc", "function",
 }
 PREFIX_OPTIONS_WITH_VALUE = {
-    "sudo": {"-u", "-g"},
+    "sudo": set(
+        "-u -g -h -p -C -D -R -r -t -T -U --user --group --host --prompt --close-from --chdir --chroot --role --type "
+        "--command-timeout --other-user".split()
+    ),
     "env": {"-u", "--unset", "-C", "--chdir", "-P"},
+    "exec": {"-a"},
     "nice": {"-n", "--adjustment"},
     "caffeinate": {"-t", "-w"},
     "timeout": {"-s", "-k", "--signal", "--kill-after"},
-    "xargs": {"-n", "-I", "-L", "-P", "-E", "-s", "-d", "-a", "-J", "-R", "-S"},
+    "xargs": set(
+        "-n -I -L -P -E -s -d -a -J -R -S --max-args --max-procs --max-chars --delimiter --arg-file "
+        "--process-slot-var".split()
+    ),
 }
-PREFIX_ARGUMENTS = {"timeout": 1}
+PREFIX_ARGUMENTS = {"timeout": 1, "function": 1}
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{"}
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"}
 
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(?P<quote>\\|(?P<mark>[\"']?))(?P<delimiter>[A-Za-z_]\w*)(?(mark)(?P=mark))")
+HEREDOC = re.compile(
+    r"(?<!<)<<(?!<)-?[ \t]*"
+    r"(?:(?P<mark>[\"'])(?P<quoted>[^\"'\n]+)(?P=mark)|(?P<escape>\\?)(?P<plain>[^\s;|&<>()\"'`\\]+))"
+)
 OPEN_SUBSTITUTION = re.compile(r"\$\([^()\"'`]*$")
 BRACE_EXPANSION = re.compile(r"\{[^{}]*(?:,|\.\.)[^{}]*\}")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
@@ -73,22 +89,30 @@ def _has_line(lines, text):
     return any(line.strip() == text for line in lines)
 
 
+def _delimiter(heredoc):
+    return heredoc.group("quoted") or heredoc.group("plain")
+
+
+def _is_quoted(heredoc):
+    return bool(heredoc.group("mark") or heredoc.group("escape"))
+
+
 def _split_heredocs(command):
     """Returns the command without heredoc bodies, and the bodies whose substitutions the shell runs."""
     kept, expanded, pending = [], [], []
     lines = command.split("\n")
     for number, line in enumerate(lines, start=1):
         if pending:
-            if line.strip() == pending[0].group("delimiter"):
+            if line.strip() == _delimiter(pending[0]):
                 pending.pop(0)
-            elif not pending[0].group("quote"):
+            elif not _is_quoted(pending[0]):
                 expanded.append(line)
             continue
         kept.append(line)
         pending = [
             match
             for match in HEREDOC.finditer(line)
-            if _starts_heredoc(line[: match.start()]) and _has_line(lines[number:], match.group("delimiter"))
+            if _starts_heredoc(line[: match.start()]) and _has_line(lines[number:], _delimiter(match))
         ]
     return "\n".join(kept), "\n".join(expanded)
 
@@ -181,12 +205,40 @@ def _program_calls_in(all_words):
         return
     prefixes = map(os.path.basename, all_words[: -len(words)])
     program = os.path.basename(words[0])
-    if program in SHELLS:
-        for index, word in enumerate(words[1:-1], start=1):
-            if re.match(r"^-[a-z]*c$", word):
-                yield from program_calls(words[index + 1])
-                return
+    text = _text_that_a_shell_runs(program, words[1:]) if program in SHELLS else None
+    if text is not None:
+        yield from program_calls(text)
+        return
     yield ProgramCall([], program, words[1:], is_fed_by_xargs="xargs" in prefixes, path=words[0])
+
+
+def _text_that_a_shell_runs(shell, arguments):
+    """With `-c`, the first word after the options, also when other options or `--` come between. None without `-c`."""
+    takes_the_next_word = OPTION_WITH_ITS_NAME_NEXT if shell in SHELLS_WITH_ATTACHED_NAMES else SHELL_OPTIONS_WITH_VALUE
+    runs_text, index = False, 0
+    while index < len(arguments):
+        word = arguments[index]
+        if word == "--":
+            index += 1
+            break
+        could_hold_options = word.startswith("$") and not runs_text
+        if word[:1] not in ("-", "+") and not could_hold_options:
+            break
+        runs_text = runs_text or RUNS_ITS_TEXT.fullmatch(word) is not None
+        index += 2 if takes_the_next_word.fullmatch(word) else 1
+    return arguments[index] if runs_text and index < len(arguments) else None
+
+
+def _takes_a_value(word, options_with_value):
+    """Whether the next word is the value of an option of `word`.
+
+    In a group such as `-nu`, the first letter that takes a value decides. What follows it in the same word is its
+    value, as in `-uroot`, and then the next word is not one.
+    """
+    if word in options_with_value or word.startswith("--"):
+        return word in options_with_value
+    takes_a_value = [("-" + letter) in options_with_value for letter in word[1:]]
+    return True in takes_a_value and takes_a_value.index(True) == len(takes_a_value) - 1
 
 
 def _skip_prefixes(words):
@@ -197,7 +249,7 @@ def _skip_prefixes(words):
         if name in PREFIXES:
             prefix, pending_arguments = name, PREFIX_ARGUMENTS.get(name, 0)
         elif prefix and word.startswith("-"):
-            if word in PREFIX_OPTIONS_WITH_VALUE.get(prefix, ()):
+            if _takes_a_value(word, PREFIX_OPTIONS_WITH_VALUE.get(prefix, ())):
                 index += 1
         elif pending_arguments:
             pending_arguments -= 1

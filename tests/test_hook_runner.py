@@ -3,7 +3,7 @@ import subprocess
 import sys
 import unittest
 
-from support import WorkspaceTestCase
+from support import REPO_ROOT, WorkspaceTestCase
 
 
 PROTECTED_FILES = (
@@ -94,6 +94,28 @@ class ClaudeRunnerTests(RunnerTestCase):
 
     def test_rejects_a_forced_push(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "git push --force"})), "deny")
+
+    def test_a_comment_with_an_apostrophe_does_not_change_the_answer_for_a_push(self):
+        self.make_demo_repository()
+        comment = " # it's my branch"
+
+        forced = self.pre("Bash", {"command": "git -C repositories/demo push --force origin main" + comment})
+        plain = self.pre("Bash", {"command": "git -C repositories/demo push origin main" + comment})
+
+        self.assertEqual(self.decision(forced), "deny")
+        self.assertEqual(self.decision(plain), "ask")
+
+    def test_checks_the_command_of_a_monitor_like_any_other(self):
+        self.assertEqual(self.decision(self.pre("Monitor", {"command": "git push --force"})), "deny")
+        self.assertIsNone(self.pre("Monitor", {"command": "ls"}))
+        self.assertIsNone(self.pre("Monitor", {"description": "no command"}))
+
+    def test_the_settings_template_sends_every_tool_that_runs_commands(self):
+        settings = json.loads((REPO_ROOT / "config/hooks/claude-settings.template.json").read_text())
+
+        tools = settings["hooks"]["PreToolUse"][0]["matcher"].split("|")
+
+        self.assertLessEqual({"Bash", "Monitor"}, set(tools))
 
     def test_rejects_a_clean_of_ignored_files_in_the_workspace(self):
         for command in ("git clean -fdx", "cd config && git clean -fX", "git -C repositories clean -fdx"):
@@ -490,6 +512,16 @@ class CursorRunnerTests(RunnerTestCase):
         self.make_demo_repository()
 
         self.assertEqual(self.shell("git push", cwd=str(self.demo))["permission"], "ask")
+
+    def test_a_comment_with_an_apostrophe_does_not_change_the_answer_for_a_push(self):
+        self.make_demo_repository()
+        comment = " # it's my branch"
+
+        forced = self.shell("git push --force origin main" + comment, cwd=str(self.demo))
+        plain = self.shell("git push origin main" + comment, cwd=str(self.demo))
+
+        self.assertEqual(forced["permission"], "deny")
+        self.assertEqual(plain["permission"], "ask")
 
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.shell("gh pr merge 12 --admin")["permission"], "deny")
