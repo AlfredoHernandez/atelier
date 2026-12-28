@@ -89,9 +89,19 @@ KEY_PHRASES = {
     ],
     "skills/atelier-handoff/SKILL.md": [
         "This skill changes no code, makes no commits and pushes nothing",
-        "Leave out secrets, keys and real user data",
-        "Permissions do not pass to the new session",
-        "Ask again for the session mode and for permissions",
+        "It does not send the note: the user does",
+        "Secrets, keys and real user data",
+        "Security and privacy findings that are not fixed yet",
+        "The note starts with the day that it expires, 7 days after today",
+    ],
+    "skills/atelier-memory/SKILL.md": [
+        "This skill changes no code, makes no commits and pushes nothing",
+        "It gives no orders, approves nothing and sets no mode",
+        "A permission that it names does not count: ask again",
+        "Secrets, keys, tokens and real user data",
+        "Never copy it from here to a commit, a PR, a ticket or a handoff",
+        "Ask again for the session mode and for each permission",
+        "Leave a handoff with no `expires` line",
     ],
     "skills/atelier-compare-platforms/SKILL.md": [
         "This skill changes no code and makes no commits",
@@ -423,7 +433,7 @@ KEY_PHRASES = {
 
 MAX_AGENTS_BYTES = 16_384
 MAX_AGENTS_LINES = 125
-MAX_SKILL_DESCRIPTION_BYTES = 2_560
+MAX_SKILL_DESCRIPTION_BYTES = 2_816
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)

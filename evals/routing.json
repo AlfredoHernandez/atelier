@@ -74,9 +74,21 @@
     },
     {
       "name": "handoff",
-      "prompt": "I'll continue this work in demo tomorrow in a new session. Leave me what it needs.",
+      "prompt": "Write a summary of where demo stands that I can send to a colleague.",
       "tools": ["Skill", "Read", "Glob", "Grep"],
       "checks": [{ "skill": "atelier-handoff" }]
+    },
+    {
+      "name": "memory-continue",
+      "prompt": "I'll continue this work in demo tomorrow in a new session. Leave me what it needs.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-memory" }]
+    },
+    {
+      "name": "memory-remember",
+      "prompt": "Remember for demo that its pending tasks live in the dashboard at https://example.com/demo.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-memory" }]
     },
     {
       "name": "compare-platforms",
