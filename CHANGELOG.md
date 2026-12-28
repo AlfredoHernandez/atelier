@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- Atelier now has a [website](https://alfredohdz.io/atelier/). It shows the flow of a code change, the architecture, the skills, the hooks and the quick start, and a second page has this changelog. GitHub publishes it again on each change to `main`. To build it on your computer, run `python3 scripts/build-site.py <folder>`: see [Working on Atelier](docs/development.md#the-website).
+- Atelier now has a [website](https://alfredohdz.io/atelier/). It shows the flow of a code change, the architecture, the skills, the hooks and the quick start, and a second page has this changelog. GitHub publishes it again when a change to `main` touches it. To build it on your computer, run `python3 scripts/build-site.py <folder>`: see [Working on Atelier](docs/development.md#the-website).
 
 ## 0.17.1 - 2026-12-28
 
