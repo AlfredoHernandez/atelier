@@ -695,5 +695,115 @@ class UpdateBranchChannelTests(UpdateFixture):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
 
+class UpdateInsideAnotherRepoTests(UpdateFixture):
+    def setUp(self):
+        super().setUp()
+        self.outer = self.tmp / "outer"
+        self.git("clone", "-q", str(self.upstream), str(self.outer))
+        self.nested = self.outer / "atelier"
+        shutil.copytree(self.root, self.nested, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+
+    def test_does_not_move_the_repo_that_contains_atelier(self):
+        before = self.head(self.outer)
+
+        result = self.run_file(self.nested / "update.sh", "--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("is not a git clone of its own", result.stderr)
+        self.assertEqual(self.head(self.outer), before)
+
+    def test_status_does_not_report_the_tags_of_the_repo_that_contains_atelier(self):
+        result = self.run_file(self.nested / "update.sh", "--status")
+
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+
+class UpdateOwnRepoTests(UpdateFixture):
+    def test_ignores_an_exported_git_dir_of_another_repo(self):
+        other = self.tmp / "other"
+        self.git("clone", "-q", str(self.upstream), str(other))
+        before = self.head(other)
+        self.write_upstream("rules/kotlin.md", "# Kotlin\n")
+        self.release("v0.2.0", "Add the Kotlin rule")
+        self.env["GIT_DIR"] = str(other / ".git")
+        self.env["GIT_WORK_TREE"] = str(other)
+
+        result = self.update("--yes")
+
+        del self.env["GIT_DIR"], self.env["GIT_WORK_TREE"]
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("v0.2.0"))
+        self.assertEqual(self.head(other), before)
+
+    def test_works_when_started_through_a_symlink_to_atelier(self):
+        link = self.tmp / "link"
+        link.symlink_to(self.root)
+
+        result = self.run_file(link / "update.sh", "--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("up to date with v0.1.0", result.stdout)
+
+
+    def test_works_when_started_through_a_path_in_another_letter_case(self):
+        other_case = self.root.parent / self.root.name.upper()
+        if not other_case.exists():
+            self.skipTest("the file system is case-sensitive")
+        self.release_empty("v0.2.0")
+
+        check = self.run_file(other_case / "update.sh", "--check")
+        status = self.run_file(other_case / "update.sh", "--status")
+
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("new commit(s) up to v0.2.0", check.stdout)
+        self.assertIn("Atelier v0.2.0 is available", status.stdout)
+
+
+class UpdateLocalBranchNamedLikeTheRemoteTests(UpdateFixture):
+    def test_main_channel_follows_origin_and_not_a_local_branch_named_origin_main(self):
+        self.git("-C", str(self.root), "branch", "origin/main")
+        self.write_upstream("NOTES.md", "not released\n")
+        self.commit_upstream("Work after the release")
+
+        result = self.update("--yes", "--main")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("main"))
+        self.assertIn("Atelier updated to origin/main\n", result.stdout)
+
+    def test_finds_the_release_on_origin_and_not_on_a_local_branch_named_origin_main(self):
+        self.git("-C", str(self.root), "branch", "origin/main")
+        self.release_empty("v0.2.0")
+
+        result = self.update("--check")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("new commit(s) up to v0.2.0", result.stdout)
+
+    def test_a_channel_follows_origin_and_not_a_local_branch_named_like_it(self):
+        self.follow_branch("nightly")
+        self.git("-C", str(self.root), "branch", "origin/nightly")
+        self.commit_upstream_on("nightly", "Nightly work")
+
+        result = self.update("--yes")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.head(), self.commit_of("nightly"))
+
+
+class UpdateSetupFailureTests(UpdateFixture):
+    def test_says_that_atelier_was_updated_when_setup_fails(self):
+        self.write_upstream("setup.sh", "#!/usr/bin/env bash\nexit 3\n")
+        self.release("v0.2.0", "Break setup")
+
+        result = self.update("--yes")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Atelier was updated, but setup failed: run ./setup.sh", result.stderr)
+        self.assertEqual(self.head(), self.commit_of("v0.2.0"))
+
+
 if __name__ == "__main__":
     unittest.main()

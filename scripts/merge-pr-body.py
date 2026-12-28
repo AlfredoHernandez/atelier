@@ -19,6 +19,8 @@ def read(path):
             return file.read().replace("\r\n", "\n")
     except OSError as error:
         raise MergeError(f"cannot read {path}: {error.strerror}")
+    except UnicodeError:
+        raise MergeError(f"cannot read {path}: it is not UTF-8")
 
 
 def ending_with_newline(text):
@@ -30,6 +32,8 @@ def marker_lines(text, marker):
 
 
 def wrapped(generated):
+    if not generated.strip():
+        raise MergeError("the generated text is empty")
     if marker_lines(generated, START) or marker_lines(generated, END):
         raise MergeError("the generated text already has Atelier markers")
     return f"{START}\n{ending_with_newline(generated)}{END}\n"
@@ -58,7 +62,7 @@ def main(args):
         return 2
     if replaced_text:
         print("the current body has no Atelier markers: edits by others in it are not kept", file=sys.stderr)
-    sys.stdout.write(body)
+    sys.stdout.buffer.write(body.encode("utf-8"))
     return 0
 
 

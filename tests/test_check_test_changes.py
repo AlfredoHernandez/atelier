@@ -281,6 +281,238 @@ class CheckTestChangesTests(WorkspaceTestCase):
         self.commit({"feature/contest-ui/src/main/kotlin/Clock.kt": "val now = System.currentTimeMillis()\n"})
         self.assert_clean(self.check())
 
+    def test_ignores_an_app_folder_whose_name_ends_with_test(self):
+        self.added_test_lines("App/SpeedTest/Meter.swift", "let now = Date()")
+        self.assert_clean(self.check())
+
+    def test_flags_a_test_file_renamed_to_a_name_that_is_not_source(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n"},
+            {},
+            moves=[("AppTests/CartTests.swift", "AppTests/CartTests.swift.disabled")],
+        )
+        self.assert_finding(self.check(), "AppTests/CartTests.swift: moved to AppTests/CartTests.swift.disabled")
+
+    def test_flags_a_test_file_moved_out_of_the_tests(self):
+        self.branch_with(
+            {"app/src/test/kotlin/CartTest.kt": "@Test\nfun adds() {\n  assertTrue(a)\n}\n"},
+            {},
+            moves=[("app/src/test/kotlin/CartTest.kt", "app/src/old/kotlin/CartChecks.kt")],
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartTest.kt: moved to app/src/old/kotlin/CartChecks.kt")
+
+    def test_flags_a_test_file_moved_out_of_the_tests_and_edited(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n\n@Test func removes() {\n  #expect(b)\n}\n"},
+            {"Old/Cart.swift": "@Test func adds() {\n  #expect(a)\n}\n\n@Test func removes() {\n  #expect(b == true)\n}\n"},
+            moves=[("AppTests/CartTests.swift", "Old/Cart.swift")],
+        )
+        self.assert_finding(self.check(), "AppTests/CartTests.swift: moved to Old/Cart.swift")
+
+    def test_flags_tests_that_expect_to_fail(self):
+        self.added_test_lines(
+            "AppTests/CartTests.swift",
+            "func testAdds() {",
+            '  XCTExpectFailure("flaky")',
+            "}",
+            "@Test func removes() {",
+            '  withKnownIssue("flaky") {',
+            "  }",
+            "}",
+        )
+        result = self.check()
+        self.assert_finding(result, "AppTests/CartTests.swift:2", "expected failure")
+        self.assert_finding(result, "AppTests/CartTests.swift:5", "expected failure")
+
+    def test_flags_a_trait_that_skips_a_test_on_its_own_line(self):
+        self.added_test_lines(
+            "AppTests/CartTests.swift",
+            "@Test(",
+            '  .disabled("flaky")',
+            ") func adds() {}",
+            "@Test(.enabled(if: false)) func removes() {}",
+            "@Test(",
+            "  .disabled(if: onCI)",
+            ") func pays() {}",
+        )
+        result = self.check()
+        self.assert_finding(result, "AppTests/CartTests.swift:2", "skipped test")
+        self.assert_finding(result, "AppTests/CartTests.swift:4", "skipped test")
+        self.assert_finding(result, "AppTests/CartTests.swift:6", "skipped test")
+
+    def test_ignores_a_view_modifier_on_its_own_line(self):
+        self.added_test_lines(
+            "AppTests/ViewTests.swift",
+            "@Test func shows() {",
+            "  let view = MyView()",
+            "    .disabled(isLoading)",
+            "  #expect(view != nil)",
+            "}",
+        )
+        self.assert_clean(self.check())
+
+    def test_flags_an_ignore_annotation_with_its_package(self):
+        self.added_test_lines("app/src/test/kotlin/CartTest.kt", "@org.junit.Ignore", "@Test", "fun adds() {}")
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartTest.kt:1", "skipped test")
+
+    def test_flags_a_removed_parameterized_test_with_a_kotest_assertion(self):
+        kept = "@Test\nfun adds() {\n  total shouldBe 2\n}\n"
+        self.branch_with(
+            {"app/src/test/kotlin/CartTest.kt": kept + "\n@ParameterizedTest\nfun removes(n: Int) {\n  n shouldBe 1\n}\n"},
+            {"app/src/test/kotlin/CartTest.kt": kept},
+        )
+        result = self.check()
+        self.assert_finding(result, "app/src/test/kotlin/CartTest.kt", "1 fewer test")
+        self.assert_finding(result, "app/src/test/kotlin/CartTest.kt", "1 fewer assertion")
+
+    def test_a_test_named_should_is_not_an_assertion(self):
+        self.branch_with(
+            {"app/src/test/kotlin/CartTest.kt": "@Test\nfun adds() {\n  assertEquals(2, total)\n}\n"},
+            {"app/src/test/kotlin/CartTest.kt": "@Test\nfun shouldAdd() {\n  total\n}\n"},
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartTest.kt", "1 fewer assertion")
+
+    def test_passes_a_renamed_test_named_should(self):
+        self.branch_with(
+            {"app/src/test/kotlin/CartTest.kt": "@Test\nfun shouldAdd() {\n  assertEquals(2, total)\n}\n"},
+            {"app/src/test/kotlin/CartTest.kt": "@Test\nfun addsAnItem() {\n  assertEquals(2, total)\n}\n"},
+        )
+        self.assert_clean(self.check())
+
+    def test_passes_a_removed_property_named_should(self):
+        self.branch_with(
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  sut.shouldReload = true\n  sut.shouldBeHidden = true\n  #expect(a)\n}\n"},
+            {"AppTests/CartTests.swift": "@Test func adds() {\n  #expect(a)\n}\n"},
+        )
+        self.assert_clean(self.check())
+
+    def test_flags_removed_kotest_assertions(self):
+        kept = "@Test\nfun adds() {\n"
+        removed = "  total shouldBe 2\n  items.shouldBeEmpty()\n  name shouldNotBe null\n  shouldThrow<Error> { pay() }\n"
+        self.branch_with(
+            {"app/src/test/kotlin/CartTest.kt": kept + removed + "}\n"},
+            {"app/src/test/kotlin/CartTest.kt": kept + "}\n"},
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartTest.kt", "4 fewer assertions")
+
+    def test_ignores_a_delay_in_a_fake_below_a_test_in_real_time(self):
+        self.added_test_lines(
+            "app/src/test/kotlin/PollerTest.kt",
+            "@Test",
+            "fun waits() = runBlocking {",
+            "  assertTrue(poller.start())",
+            "}",
+            "class SlowApi : Api {",
+            "  override suspend fun load() {",
+            "    delay(100)",
+            "  }",
+            "}",
+        )
+        self.assert_clean(self.check())
+
+    def test_ignores_a_delay_added_far_below_a_test_in_real_time(self):
+        lines = ["@Test", "fun waits() {", "  assertTrue(a)", "}", *[f"val line{n} = {n}" for n in range(20)], "val last = 1"]
+        changed = list(lines)
+        changed[1] = "fun waits() = runBlocking {"
+        changed[-1] = "val pause = suspend { delay(100) }"
+        path = "app/src/test/kotlin/PollerTest.kt"
+        self.branch_with({path: "\n".join(lines) + "\n"}, {path: "\n".join(changed) + "\n"})
+        self.assert_clean(self.check())
+
+    def test_flags_a_delay_in_real_time_below_a_comment(self):
+        self.added_test_lines(
+            "app/src/test/kotlin/PollerTest.kt",
+            "@Test",
+            "fun waits() = runBlocking {",
+            "  poller.start()",
+            "  // wait for the server",
+            "  delay(3000)",
+            "}",
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/PollerTest.kt:5", "real sleep")
+
+    def test_flags_a_kotest_spec_moved_out_of_the_tests(self):
+        spec = 'class CartSpec : StringSpec({\n  "adds" {\n    total shouldBe 2\n  }\n})\n'
+        self.branch_with(
+            {"app/src/test/kotlin/CartSpec.kt": spec},
+            {},
+            moves=[("app/src/test/kotlin/CartSpec.kt", "app/src/main/kotlin/CartSpec.kt")],
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartSpec.kt: moved to app/src/main/kotlin/CartSpec.kt")
+
+    def test_tests_in_their_own_folder_do_not_make_the_folder_above_a_test_folder(self):
+        self.branch_with(
+            {"README.md": "demo\n"},
+            {
+                "SpeedTest/SpeedTestTests/MeterTests.swift": "@Test func runs() {\n  #expect(a)\n}\n",
+                "SpeedTest/SpeedTest/Meter.swift": "let now = Date()\n",
+            },
+        )
+        self.assertNotIn("Meter.swift", self.check().stdout)
+
+    def test_passes_a_file_with_no_tests_moved_out_of_the_tests(self):
+        self.branch_with(
+            {"AppTests/Fixtures.swift": "let sample = Cart(items: [])\nlet other = Cart(items: [1])\n"},
+            {},
+            moves=[("AppTests/Fixtures.swift", "App/Preview/Fixtures.swift")],
+        )
+        self.assert_clean(self.check())
+
+    def test_checks_a_folder_whose_name_ends_with_test_when_it_holds_tests(self):
+        self.branch_with(
+            {"README.md": "demo\n"},
+            {
+                "MyAppTest/CartTest.kt": "@Test\nfun adds() {\n  assertTrue(a)\n}\n",
+                "MyAppTest/support/Waiter.kt": "fun pause() {\n  Thread.sleep(10)\n}\n",
+            },
+        )
+        self.assert_finding(self.check(), "MyAppTest/support/Waiter.kt:2", "real sleep")
+
+    def test_checks_a_folder_whose_name_ends_with_test_when_the_branch_deletes_its_tests(self):
+        self.branch_with(
+            {"MyAppTest/CartTest.kt": "val a = 1\n", "MyAppTest/Waiter.kt": "fun pause() {\n}\n"},
+            {"MyAppTest/CartTest.kt": None, "MyAppTest/Waiter.kt": "fun pause() {\n  Thread.sleep(10)\n}\n"},
+        )
+        self.assert_finding(self.check(), "MyAppTest/Waiter.kt:2", "real sleep")
+
+    def test_a_feature_file_named_like_its_folder_does_not_make_it_a_test_folder(self):
+        self.branch_with(
+            {"README.md": "demo\n"},
+            {"App/SpeedTest/SpeedTest.swift": "struct SpeedTest {}\n", "App/SpeedTest/Meter.swift": "let now = Date()\n"},
+        )
+        self.assertNotIn("Meter.swift", self.check().stdout)
+
+    def test_flags_more_real_sleeps(self):
+        self.added_test_lines(
+            "AppTests/CartTests.swift",
+            "try await Task<Never, Never>.sleep(nanoseconds: 1_000)",
+            "RunLoop.current.run(until: deadline)",
+            "RunLoop.main.run(until: deadline)",
+        )
+        result = self.check()
+        for number in (1, 2, 3):
+            self.assert_finding(result, f"AppTests/CartTests.swift:{number}", "real sleep")
+
+    def test_flags_a_delay_in_real_time(self):
+        self.added_test_lines(
+            "app/src/test/kotlin/PollerTest.kt",
+            "@Test",
+            "fun polls() = runBlocking { delay(3000) }",
+            "@Test",
+            "fun waits() = runBlocking {",
+            "  poller.start()",
+            "  delay(3000)",
+            "}",
+            "@Test",
+            "fun skips() = runTest {",
+            "  delay(3000)",
+            "}",
+        )
+        result = self.check()
+        self.assert_finding(result, "app/src/test/kotlin/PollerTest.kt:2", "real sleep")
+        self.assert_finding(result, "app/src/test/kotlin/PollerTest.kt:6", "real sleep")
+        self.assertNotIn("PollerTest.kt:10", result.stdout)
+
     def test_fails_on_a_folder_inside_another_repo(self):
         (self.project / "sub").mkdir()
         self.commit({"README.md": "demo\n"})

@@ -1,5 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
+# With CDPATH, cd can enter a folder of the same name somewhere else, and it prints the path.
+unset CDPATH
 ATELIER_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 REGISTRY="$ATELIER_ROOT/config/repositories.local.json"
 

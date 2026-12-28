@@ -53,6 +53,7 @@ check_roles
 check_agents
 check_installed_agents
 check_hook_configs
+check_hooks_are_on
 check_hook_runner
 check_codegraph
 check_optional_tools

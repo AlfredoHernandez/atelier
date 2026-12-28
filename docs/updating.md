@@ -14,5 +14,7 @@ It fetches from `origin` and shows what the latest release (the newest `v*` tag 
 - On another branch that exists on `origin` and has no `/` in its name, such as `nightly`, it follows that branch instead: it moves your branch forward to `origin/<branch>`. Task and release branches, such as `feature/x` or `release/1.0.0`, are not followed. `--main` works only on `main`.
 - `--status` prints one line only when your branch can move forward to a newer version, and never fails. `AGENTS.md` asks the agent to run it once per session and tell you. It fetches at most once every 6 hours, with no password prompts from git. Over SSH it gives up after a few seconds; over https it stops when the transfer stalls. If you set your own SSH command, it uses it as it is, so ssh may still ask. Then it uses what git already has. With `--no-fetch`, it never fetches. It is quiet on a branch that it does not follow.
 - It only moves your branch forward. It stops and changes nothing when you are on a branch that it does not follow, when tracked files have uncommitted changes, or when your branch has commits that its target does not have. Your own settings are in files that git ignores, so an update keeps them.
+- It works only on Atelier's own git clone. If the Atelier folder is not one, for example a copy inside another repo, it fails and changes nothing, and `--status` prints nothing.
+- If `./setup.sh` fails after the branch moved, it says "Atelier was updated, but setup failed" and exits with an error: run `./setup.sh` again.
 
 See [ADR 0007](adr/0007-update-command.md).

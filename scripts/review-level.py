@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Says how strict the code review of a branch must be, from the project's AGENTS.md and its changed files.
 Prints the level, then each changed file that asks for that level with the line that names it.
-Exit 0: it printed the level. Exit 2: it could not run."""
+A file never gets a lower level than the AGENTS.md of the base gives it.
+Exit 0: it printed the level. Exit 2: it could not run, or it could not read a review line of ## Project commands."""
 import re
 import sys
 from pathlib import Path
@@ -14,26 +15,77 @@ DEFAULT_LEVEL = "balanced"
 BASE_FIELD = "Review"
 SKIP_TESTS_FIELD = "Skip tests for"
 SECTION = re.compile(r"^## Project commands\n(.*?)(?=^## |\Z)", re.DOTALL | re.MULTILINE)
-FIELD = re.compile(r"^- ([A-Za-z ]+): (.+)$", re.MULTILINE)
+FIELD = re.compile(r"^- ([^:]+): (\S.*)$")
+REVIEW_LABEL = re.compile(
+    r"^\W*(?:(?:light|balanced|strict)\W+)?reviews?(?:\W+(?:for|level)\b.*)?\W*$", re.IGNORECASE
+)
 
 
 def list_field(level):
     return f"{level.capitalize()} review for"
 
 
-def project_commands(project):
-    agents = Path(project, "AGENTS.md")
-    section = SECTION.search(agents.read_text()) if agents.is_file() else None
-    return dict(FIELD.findall(section.group(1))) if section else {}
+REVIEW_FIELDS = [BASE_FIELD, *(list_field(level) for level in LEVELS)]
+READ_FIELDS = [*REVIEW_FIELDS, SKIP_TESTS_FIELD]
+
+
+def project_commands(text, source):
+    section = SECTION.search(text)
+    return read_fields(section.group(1).splitlines(), source) if section else {}
+
+
+def read_fields(lines, source):
+    commands = {}
+    last_field = None
+    for line in lines:
+        if not line.strip():
+            continue
+        field = FIELD.match(line)
+        require_exact_review_field(line, field.group(1) if field else None, source)
+        if line[0].isspace():
+            require_no_lines_under(last_field, source)
+            continue
+        last_field = field.group(1) if field else None
+        if last_field in READ_FIELDS:
+            require_new(last_field, commands, source)
+            commands[last_field] = field.group(2)
+    return commands
+
+
+def require_no_lines_under(field, source):
+    if field in REVIEW_FIELDS:
+        raise BranchDiffError(
+            f"'{field}' in {source} has lines under it: write its patterns in one line, with commas between them"
+        )
+
+
+def require_exact_review_field(line, field, source):
+    if REVIEW_LABEL.match(line.split(":", 1)[0]) and field not in REVIEW_FIELDS:
+        raise BranchDiffError(
+            f"cannot read this line of ## Project commands in {source}: '{line}'. "
+            f"Write it as '- {list_field(LEVELS[-1])}: `path/**`' or '- {BASE_FIELD}: {LEVELS[-1]}'"
+        )
+
+
+def require_new(field, commands, source):
+    if field in commands:
+        raise BranchDiffError(f"'{field}' is in ## Project commands of {source} more than once: join the lines")
+
+
+def pattern(text, field):
+    name = text.strip()
+    in_backticks = len(name) > 1 and name[0] == name[-1] == "`"
+    inner = name[1:-1] if in_backticks else name
+    if any(sign in inner for sign in "`{}") or (" " in inner and not in_backticks):
+        raise BranchDiffError(
+            f"cannot read '{name}' in {field}: write only patterns, each in backticks, with commas between them. "
+            "Git does not read {a,b}: write each one"
+        )
+    return inner
 
 
 def patterns(commands, field):
-    names = [name.strip().strip("`") for name in commands.get(field, "").split(",")]
-    unreadable = [name for name in names if "`" in name]
-    if unreadable:
-        raise BranchDiffError(
-            f"cannot read '{unreadable[0]}' in {field}: write only patterns, with commas between them"
-        )
+    names = [pattern(text, field) for text in commands.get(field, "").split(",")]
     return [name for name in names if name and name != "none"]
 
 
@@ -66,9 +118,29 @@ def file_levels(project, base, commands):
     return levels
 
 
-def report(commands, levels):
+def agents_file_of_base(project, base):
+    result = git(project, "show", f"{base}:AGENTS.md")
+    return result.stdout if result.returncode == 0 else ""
+
+
+def higher(first, second):
+    return max(first, second, key=LEVELS.index)
+
+
+def never_lower_than_base(levels, base_levels, source):
+    def choose(path):
+        level, field = levels[path]
+        base_level_of_path, base_field = base_levels[path]
+        if higher(level, base_level_of_path) == level:
+            return level, field
+        return base_level_of_path, f"{base_field} in {source}"
+
+    return {path: choose(path) for path in levels}
+
+
+def report(project_level, levels):
     if not levels:
-        return [base_level(commands)]
+        return [project_level]
     highest = max((level for level, _ in levels.values()), key=LEVELS.index)
     reasons = [f"{path}: {field}" for path, (level, field) in sorted(levels.items()) if level == highest]
     return [highest, *reasons]
@@ -79,8 +151,14 @@ def main(arguments):
         raise BranchDiffError(USAGE)
     project, base = arguments
     read_diff(project, base)
-    commands = project_commands(project)
-    for line in report(commands, file_levels(project, base, commands)):
+    agents = Path(project, "AGENTS.md")
+    source = f"AGENTS.md of {base}"
+    commands = project_commands(agents.read_text() if agents.is_file() else "", "AGENTS.md")
+    base_commands = project_commands(agents_file_of_base(project, base), source)
+    levels = never_lower_than_base(
+        file_levels(project, base, commands), file_levels(project, base, base_commands), source
+    )
+    for line in report(higher(base_level(commands), base_level(base_commands)), levels):
         print(line)
     return 0
 

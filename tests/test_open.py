@@ -56,6 +56,17 @@ class OpenFixture(WorkspaceTestCase):
 
 
 class OpenTests(OpenFixture):
+    def test_finds_its_own_folder_with_cdpath_set(self):
+        (self.tmp / "elsewhere/scripts").mkdir(parents=True)
+        self.env["CDPATH"] = str(self.tmp / "elsewhere")
+
+        result = subprocess.run(
+            ["bash", "scripts/open.sh", "claude"], cwd=str(self.root), env=self.env, capture_output=True, text=True
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.launched(), [self.expected_launch("claude")])
+
     def test_opens_each_tool_in_the_atelier_root(self):
         for tool in OPENERS:
             with self.subTest(tool=tool):

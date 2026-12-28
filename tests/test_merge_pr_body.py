@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 
 from support import WorkspaceTestCase
@@ -111,6 +112,42 @@ class MergePrBodyTests(WorkspaceTestCase):
 
         self.assert_refused(result)
         self.assertIn("cannot read", result.stderr)
+
+    def test_refuses_a_body_that_is_not_utf8(self):
+        current_file = self.tmp / "current.md"
+        generated_file = self.tmp / "generated.md"
+        current_file.write_bytes(f"{START}\nOld.\n{END}\ncaf".encode() + b"\xe9\n")
+        generated_file.write_text("New.\n")
+
+        result = self.run_script(SCRIPT, str(current_file), str(generated_file))
+
+        self.assert_refused(result)
+        self.assertIn("is not UTF-8", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_refuses_an_empty_generated_text(self):
+        for generated in ("", "\n", " \n\t\n"):
+            with self.subTest(generated=generated):
+                result = self.merge(f"Note.\n{START}\nOld.\n{END}\n", generated)
+
+                self.assert_refused(result)
+                self.assertIn("empty", result.stderr)
+
+    def test_prints_utf8_whatever_the_encoding_of_the_terminal_is(self):
+        self.env["PYTHONIOENCODING"] = "ascii"
+        current_file = self.tmp / "current.md"
+        generated_file = self.tmp / "generated.md"
+        current_file.write_text("", encoding="utf-8")
+        generated_file.write_text("Café.\n", encoding="utf-8")
+
+        result = subprocess.run(
+            [str(self.root / "scripts" / SCRIPT), str(current_file), str(generated_file)],
+            env=self.env,
+            capture_output=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.decode("utf-8"), f"{START}\nCafé.\n{END}\n")
 
     def test_refuses_a_wrong_number_of_arguments(self):
         result = self.run_script(SCRIPT)

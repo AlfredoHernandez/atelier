@@ -22,6 +22,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: ShellCheck
+        run: shellcheck -x setup.sh update.sh scripts/*.sh scripts/checks/*.sh
+
       - name: Tests
         run: python3 scripts/run-tests.py
 

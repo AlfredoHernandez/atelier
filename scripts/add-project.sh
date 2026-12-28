@@ -29,6 +29,8 @@ parse_arguments() {
     esac
   done
   [ -n "$remote" ] || usage
+  ! has_secret "$remote" ||
+    fail "the remote has a password or a token in it, and the registry would keep it. Use the URL without it, with SSH or a credential helper"
   # git stores the path it receives as origin; a relative one only works from this folder.
   if [ -d "$remote" ]; then
     remote="$(cd "$remote" && pwd -P)"
@@ -38,14 +40,104 @@ parse_arguments() {
   fi
 }
 
+has_secret() {
+  local password='^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'
+  local token='^[A-Za-z][A-Za-z0-9+.-]*://(ghp_|gho_|ghu_|ghs_|github_pat_|glpat-)[^/@]*@'
+  [[ $1 =~ $password ]] || [[ $1 =~ $token ]]
+}
+
+# A user part can be a token of a kind that has_secret does not know.
+without_user() {
+  local pattern='^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*@(.*)$'
+  if [[ $1 =~ $pattern ]]; then
+    echo "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+  else
+    echo "$1"
+  fi
+}
+
+lowercase() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+# Prints the port of an http or https URL, "default" for the one of its scheme, and nothing for any other remote:
+# an ssh port says nothing about the web port of the same host.
+web_port() {
+  local default host
+  case "$(lowercase "$1")" in
+    http://*) default=80 ;;
+    https://*) default=443 ;;
+    *) return ;;
+  esac
+  host="${1#*://}"
+  host="${host%%/*}"
+  host="${host##*@}"
+  case "$host" in
+    *:"$default" | *:) echo default ;;
+    *:*) echo "${host##*:}" ;;
+    *) echo default ;;
+  esac
+}
+
+is_same_repo() {
+  local port other_port
+  [ "$(normal_remote "$1")" = "$(normal_remote "$2")" ] || return 1
+  port="$(web_port "$1")"
+  other_port="$(web_port "$2")"
+  [ -z "$port" ] || [ -z "$other_port" ] || [ "$port" = "$other_port" ]
+}
+
+# Prints host and path, so that the ssh, https and file forms of one repo are equal.
+normal_remote() {
+  local remote="$1" host="" path rest
+  case "$remote" in
+    [Ff][Ii][Ll][Ee]://*) path="${remote#*://}" ;;
+    *://*)
+      rest="${remote#*://}"
+      host="${rest%%/*}"
+      path="${rest#"$host"}"
+      host="${host##*@}"
+      host="$(lowercase "${host%%:*}")"
+      ;;
+    /* | ./* | ../*) path="$remote" ;;
+    *:*)
+      host="${remote%%:*}"
+      path="/${remote#*:}"
+      # scp form, as in git@host:org/app. With a / before the colon it is a local path.
+      case "$host" in
+        */*) host="" path="$remote" ;;
+        *) host="$(lowercase "${host##*@}")" ;;
+      esac
+      ;;
+    *) path="$remote" ;;
+  esac
+  [ -n "$host" ] || [ ! -d "$path" ] || path="$(cd "$path" && pwd -P)"
+  path="/${path#/}"
+  path="${path%/}"
+  path="${path%.git}"
+  printf '%s%s\n' "$host" "${path%/}"
+}
+
+registered_name_of_remote() {
+  local registered_name registered_remote
+  while IFS=$'\t' read -r registered_name registered_remote; do
+    if is_same_repo "$registered_remote" "$remote"; then
+      echo "$registered_name"
+      return
+    fi
+  done < <(jq -r '.repositories[] | [.name, .remote] | @tsv' "$REGISTRY")
+}
+
 check_can_add() {
+  local registered
   is_valid_name "$name" || fail "invalid name: '$name'"
   [ -f "$REGISTRY" ] || fail "the registry does not exist; run ./setup.sh"
   is_valid_registry "$REGISTRY" || fail "the registry is not valid: $REGISTRY"
-  if jq -e --arg name "$name" --arg remote "$remote" \
-    'any(.repositories[]; .name == $name or .remote == $remote)' "$REGISTRY" >/dev/null; then
-    fail "the registry already has a project with that name or remote"
+  if jq -e --arg name "$name" 'any(.repositories[]; .name == $name)' "$REGISTRY" >/dev/null; then
+    fail "the registry already has a project named '$name'"
   fi
+  registered="$(registered_name_of_remote)"
+  [ -z "$registered" ] || fail "the registry already has this remote as '$registered'"
   if [ -e "$destination" ] || [ -L "$destination" ]; then
     fail "$destination already exists; not overwriting it"
   fi
@@ -83,10 +175,10 @@ destination="$ATELIER_ROOT/repositories/$name"
 check_can_add
 
 mkdir -p "$ATELIER_ROOT/repositories"
-git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'"
+git clone --quiet -- "$remote" "$destination" || fail "could not clone '$(without_user "$remote")'"
 if ! branch="$(default_branch_of "$destination" 2>/dev/null)" || ! is_branch_of_remote "$destination" "$branch"; then
   rm -rf "$destination"
-  fail "cannot tell the default branch of '$remote': its HEAD points to no branch that it has"
+  fail "cannot tell the default branch of '$(without_user "$remote")': its HEAD points to no branch that it has"
 fi
 register "$branch"
 
