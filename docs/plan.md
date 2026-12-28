@@ -160,7 +160,8 @@ Each project declares its own values. This keeps the skills generic.
 |---|---|
 | `atelier-release` | `release/X.Y.Z` branch, CHANGELOG, and tag from the commit uploaded to the store, or the commit that the project's rules name |
 | `atelier-ci-check` | Finds why a run failed in GitHub Actions or Xcode Cloud, and proposes a fix, or says what a PR does or still needs. It changes no code |
-| `atelier-handoff` | Writes a note so that a new session can continue the work |
+| `atelier-memory` | Keeps the memory of each project, which every session reads: links, related repos, learnings and open work |
+| `atelier-handoff` | Writes a note about the state of a project to share with a person. It expires after 7 days |
 | `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
 | `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no` |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report. For an open PR, it can publish it there as an artifact, as `atelier-record-demo` does |
@@ -198,7 +199,9 @@ Adding a project is a script (`add-project.sh`), not a skill.
 
 - **Knowledge:** in Atelier's `memories/knowledge/<project>/`. Git ignores it, so it needs a separate backup. If a note helps anyone who opens the project, it goes in the project's `docs/`. A note can start with a `sources` list, one `<project> <commit> <path>` for each file or folder that it depends on: `doctor.sh` then warns when one of them changed on the default branch, as of the last fetch.
 - **Your preferences:** the general ones stay in your global configuration. The workspace ones go in `config/rules.local.md`.
-- **Per-ticket notes and journal:** not in v1. They are added if you miss them. `atelier-handoff`, added on 2026-12-18 because the user asked for it and not after doing it by hand, writes one only on request.
+- **Project memory:** `MEMORY.md` in that folder, added on 2026-12-27. Each session reads it before it works on the project, and `atelier-memory` says what goes in it and when it is written. It holds the open tasks too, so it replaces per-ticket notes. See [ADR 0014](adr/0014-project-memory.md).
+- **Handoff:** `atelier-handoff`, added on 2026-12-18 because the user asked for it and not after doing it by hand. Since 2026-12-27 it writes a note for a person, not for the next session, and the note expires after 7 days.
+- **Journal:** not in v1. It is added if you miss it.
 - Session startup must be short. Target: Atelier's `AGENTS.md` under 125 lines.
 
 ## 10. Working rules

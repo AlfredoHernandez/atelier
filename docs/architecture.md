@@ -28,7 +28,7 @@ flowchart TB
     subgraph yours["Your files: git ignores them"]
         projects["repositories/<br/>your apps, each one its own git repo<br/>with its own AGENTS.md and commands"]
         config["config/*.local.*<br/>your rules, roles and list of projects"]
-        notes["memories/knowledge/<br/>notes about each project"]
+        notes["memories/knowledge/<br/>the memory and the notes of each project"]
     end
 
     outside["GitHub, simulators<br/>and emulators"]
@@ -64,6 +64,7 @@ Dotted lines are text that the agent reads or writes. Thick lines are the path o
 | `scripts/` | Set up, update and check Atelier, add a project, reserve a simulator or emulator, and check a branch before its PR | A program, when you or the agent run it |
 | `config/*.local.*` | Your rules, your roles and the list of your projects. An update never changes them | You |
 | `repositories/` | Your apps. The `AGENTS.md` of each one gives its platform and its commands to build and test | You |
+| `memories/knowledge/` | For each project, a `MEMORY.md` that each session reads, with its links, related repos, learnings and open tasks, and the other notes. See [ADR 0014](adr/0014-project-memory.md) | The agent, and you when you ask |
 
 `.claude/` and `.cursor/` hold no rules of their own: they link to `skills/`, `agents/` and `rules/`, so both tools read the same files. `setup.sh` writes the hook settings of each tool.
 
