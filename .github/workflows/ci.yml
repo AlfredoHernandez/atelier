@@ -31,6 +31,9 @@ jobs:
       - name: Markdown links
         run: python3 scripts/check-markdown-links.py .
 
+      - name: Website
+        run: python3 scripts/build-site.py "$RUNNER_TEMP/site"
+
       - name: Clean install
         env:
           HOME: ${{ runner.temp }}/home

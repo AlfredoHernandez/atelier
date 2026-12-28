@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Atelier</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3768"/>
+      <stop offset="1" stop-color="#1f1d3d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 312V404" stroke="#8f8ac4" stroke-width="28"/>
+    <path d="M144 408L256 108L368 408" stroke="#f7f0e4" stroke-width="44"/>
+    <path d="M128 304H384" stroke="#f5a63d" stroke-width="40"/>
+  </g>
+</svg>

@@ -8,6 +8,8 @@ A personal workspace for building iOS and Android apps with AI agents (Claude Co
 
 You keep all your app repos in one place. You ask the agent for a change in your own words. Atelier gives it the rules, skills and safety checks to follow the same steps for each change. The rules are instructions that the agent may not always follow; only the hooks are checked by a program.
 
+Website: [alfredohdz.io/atelier](https://alfredohdz.io/atelier/).
+
 Status: before version 1.0, still being tried on real tasks. See [Working on Atelier](docs/development.md).
 
 ## What it does

@@ -45,6 +45,17 @@ python3 scripts/review-level.py repositories/<name> origin/main
 
 It fails when it cannot read a review line of `## Project commands`: a name that is not written exactly, the same line twice, patterns with no commas between them, a pattern with `{`, or a list under the line. A branch cannot lower the level of a file: the script also reads the `AGENTS.md` of the base and uses the higher of the two.
 
+## The website
+
+The website is in `site/`: plain HTML, CSS and JavaScript, with no framework and nothing to install. `scripts/build-site.py` copies it to a folder and writes the changelog page from `CHANGELOG.md`, so never copy changelog text into `site/` by hand. To see it on your computer:
+
+```bash
+python3 scripts/build-site.py _site
+python3 -m http.server --directory _site --bind 127.0.0.1 8000
+```
+
+Then open `http://127.0.0.1:8000`. Git ignores `_site/`. In a page, the script replaces `<!-- atelier:changelog -->` with the versions, `<!-- atelier:versions -->` with a link to each one, and `<!-- atelier:version -->` with the latest version. The `Pages` workflow builds and publishes the site on each push to `main` that changes it. CI builds it for each pull request, but does not publish it. No test checks how the pages look: after a change to `site/`, open both pages in a narrow and a wide window, in light and dark mode.
+
 ## Finding what stops the agent
 
 ```bash
