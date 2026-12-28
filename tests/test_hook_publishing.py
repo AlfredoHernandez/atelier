@@ -99,9 +99,10 @@ class PublishingTests(unittest.TestCase):
         )
 
     def test_allows_pushing_a_task_branch_to_the_same_name_on_origin(self):
-        self.with_repository(branches=["feature/x", "fix/y", "chore/z", "docs/w"])
+        self.with_repository(branches=["feature/x", "feat/v", "fix/y", "chore/z", "docs/w"])
 
         self.assert_allows(
+            "git push -u origin feat/v:refs/heads/feat/v",
             "git push -u origin feature/x:refs/heads/feature/x",
             "git push --set-upstream origin fix/y:refs/heads/fix/y",
             "git -C repositories/demo push origin chore/z:refs/heads/chore/z",
