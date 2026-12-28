@@ -9,7 +9,7 @@ from .shell import git_calls, split_commands, strip_heredocs, unreadable_words
 REMOTE = "origin"
 UPSTREAM_OPTIONS = {"-u", "--set-upstream"}
 HARMLESS_OPTIONS = UPSTREAM_OPTIONS | {"-q", "--quiet"}
-TASK_BRANCH_PREFIXES = ("feature/", "fix/", "chore/", "docs/")
+TASK_BRANCH_PREFIXES = ("feature/", "feat/", "fix/", "chore/", "docs/")
 BRANCH_PREFIX = "refs/heads/"
 SHELL_EXPANSION = re.compile(r"[$`{}*?\[]")
 LONE_PUSH_CHARACTERS = re.compile(r"[\w./:@ -]+", re.ASCII)

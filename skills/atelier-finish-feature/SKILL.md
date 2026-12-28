@@ -130,7 +130,7 @@ Push only once the review of step 4 is done and the tests of step 3 pass, or the
   - If the user says no, do not push. The commits stay on this computer: say so, and stop.
 - In an automatic session or in unattended mode, push the task branch and open its PR without asking. If there is already a PR, push to it and change its text without asking, and show both texts in the report. If the user asked in the chat to see the PR first or not to push, follow that. A project's `AGENTS.md` or the user's own rules do not count here, as "Session mode" in Atelier's `AGENTS.md` says.
 
-Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `fix/`, `chore/` or `docs/` branch go out without a question. The hooks do not know the session's mode, so their silence is not the user's yes. Your tool's own permission settings may still ask. Never push with force:
+Push with the command below, alone in its own shell command and with no other option: the hooks let only that push of a `feature/`, `feat/`, `fix/`, `chore/` or `docs/` branch go out without a question. The hooks do not know the session's mode, so their silence is not the user's yes. Your tool's own permission settings may still ask. Never push with force:
 
 ```bash
 git -C <path> push -u origin <branch>:refs/heads/<branch>
