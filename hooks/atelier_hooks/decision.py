@@ -28,4 +28,4 @@ def joined(notices):
     found = [notice for notice in notices if notice]
     if not found:
         return None
-    return Notice(*("\n".join(texts) for texts in zip(*found)))
+    return Notice(*("\n".join(filter(None, texts)) for texts in zip(*found)))
