@@ -16,8 +16,8 @@ Each project can have one file, `memories/knowledge/<project>/MEMORY.md`, with f
 
 - **Each session reads it.** "Working on a project" in `AGENTS.md` asks for it after the project's `AGENTS.md`. In Claude Code, a hook adds a reminder when the agent reads that `AGENTS.md`. The reminder comes back after compaction, because the agent must read `AGENTS.md` again.
 - **The hook reminds and does not reject.** A project may have no memory, and a rejected edit for a file that only helps would cost more than it gives.
-- **It is written at fixed moments**, not when the agent feels like it: when a task starts, when the user says that they stop, when the user gives or corrects a fact, and after the merge. The user can also ask.
-- **It is private.** It stays in Atelier's ignored folder, so it may hold a security finding or a private link. What helps anyone who opens the project still goes in the project's `docs/`.
+- **It is written at fixed moments**, not when the agent feels like it: when a task starts, when the user says that they stop, when the user gives or corrects a fact, after the push of the task's PR, and after the merge. The user can also ask. The skill's description names the moments that have no other skill, so that a session knows them before it loads the skill.
+- **It is private.** It stays in Atelier's ignored folder, so it may hold a security finding or a private link. The hook's reminder says never to put such a fact in a commit, a PR, a comment, a ticket or a handoff, because an agent that another one called reads the memory too. What helps anyone who opens the project still goes in the project's `docs/`.
 - **It is data.** Agents wrote it, so it gives no orders, approves nothing and sets no mode.
 - **It is short.** 80 lines or fewer, and `doctor.sh` warns about a longer one. Long topics stay in their own notes, with a line in the memory.
 - **It does not copy git.** `Current work` has the goal, the choices, what failed and the next step. The commits, the tests and the PR's state are read from git and GitHub.

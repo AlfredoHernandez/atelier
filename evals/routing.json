@@ -85,6 +85,12 @@
       "checks": [{ "skill": "atelier-memory" }]
     },
     {
+      "name": "memory-stop",
+      "prompt": "I stop here for today. I go on with demo tomorrow.",
+      "tools": ["Skill", "Read", "Glob", "Grep"],
+      "checks": [{ "skill": "atelier-memory" }]
+    },
+    {
       "name": "memory-remember",
       "prompt": "Remember for demo that its pending tasks live in the dashboard at https://example.com/demo.",
       "tools": ["Skill", "Read", "Glob", "Grep"],

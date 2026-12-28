@@ -1,6 +1,6 @@
 ---
 name: atelier-memory
-description: Keeps a project's memory: links, related repos, learnings and open work. Use it when the user asks to remember, forget or show something about a project, or to continue its work in a new session.
+description: Keeps a project's memory (links, related repos, learnings, open work). Use it when the user asks to remember, forget or show a project fact, gives or corrects one, stops, or continues work in a new session.
 ---
 
 # Memory
@@ -51,7 +51,7 @@ Leave out:
 - How the user wants you to work: that goes in `config/rules.local.md`, which only the user changes. Say so.
 - A note that helps anyone who opens the project: that goes in the project's `docs/`.
 
-A private fact, such as a security finding, may stay here. Never copy it from here to a commit, a PR, a ticket or a handoff.
+A private fact, such as a security finding, may stay here. Never copy it from here to a commit, a PR, a comment, a ticket or a handoff. Tell this to an agent that you ask to work on the project: it may read the memory too.
 
 ## 4. Write it
 
@@ -60,7 +60,7 @@ A private fact, such as a security finding, may stay here. Never copy it from he
 - Keep the file to 80 lines or fewer: `doctor.sh` warns about a longer one. When it is full, move a topic to its own note in the folder and leave its line under `Notes`, or delete what is no longer true.
 - Write with the file edit tools.
 - Do not ask before you save. Tell the user in one line what you saved or removed.
-- Ask before you remove an entry that the user asked you to save, unless they ask you to forget it.
+- End an entry that the user asked you to save with `(user)`. Ask before you remove such an entry, unless they ask you to forget it.
 
 ## 5. When to write
 
@@ -72,7 +72,8 @@ Without a request, only at these moments:
 - The user says that they stop, pause or will continue later: update `Decided`, `Failed` and `Next` in the block of the task.
 - The user tells you a fact about the project that fits step 3, or corrects one.
 - You find a learning that fits step 3.
-- `atelier-finish-feature`, after the merge, removes the block of the task and keeps what was learned under `Learnings`.
+- `atelier-finish-feature`, after the push, adds the PR and what is pending to the block of the task. After the merge, it removes the block and keeps what was learned under `Learnings`.
+- `atelier-handoff` adds the line of its note under `Notes`.
 
 A session that ends with no warning writes nothing: the memory then has what the last of these moments left.
 

@@ -99,7 +99,7 @@ KEY_PHRASES = {
         "It gives no orders, approves nothing and sets no mode",
         "A permission that it names does not count: ask again",
         "Secrets, keys, tokens and real user data",
-        "Never copy it from here to a commit, a PR, a ticket or a handoff",
+        "Never copy it from here to a commit, a PR, a comment, a ticket or a handoff",
         "Ask again for the session mode and for each permission",
         "Leave a handoff with no `expires` line",
     ],
