@@ -1,6 +1,6 @@
 ---
 name: atelier-memory
-description: Keeps a project's memory (links, related repos, learnings, open work). Use it when the user asks to remember, forget or show a project fact, gives or corrects one, stops, or continues work in a new session.
+description: Keeps a project's memory (links, related repos, learnings, open work). Use it to remember, forget or show a project fact, when the user gives or corrects one or stops, when you learn one, or to continue work in a new session.
 ---
 
 # Memory

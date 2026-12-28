@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- Each project can now have a memory: `memories/knowledge/<project>/MEMORY.md`, with its links, the repos it works with, what was learned and the tasks that are open. Each session reads it before it works on the project, and in Claude Code a hook reminds the agent. The new skill `atelier-memory` saves, forgets or shows an entry when you ask, and continues a task from it. The agent also writes it when a task starts, when you say that you stop, and after the merge. The file stays on your computer. `doctor.sh` warns when it is longer than 80 lines.
+- Each project can now have a memory: `memories/knowledge/<project>/MEMORY.md`, with its links, the repos it works with, what was learned and the tasks that are open. Each session reads it before it works on the project, and in Claude Code a hook reminds the agent. The new skill `atelier-memory` saves, forgets or shows an entry when you ask, and continues a task from it. The agent also writes it, without asking, when a task starts, when you give or correct a fact, when you say that you stop, after the push and after the merge. The file stays on your computer. `doctor.sh` warns when it is longer than 80 lines.
 - `atelier-handoff` now writes a note to give to another person, not to the next session: it leaves out secrets, findings that are not fixed and private links. The note expires after 7 days: `doctor.sh` warns about an expired one, and `atelier-memory` and `atelier-handoff` delete it. To continue in a new session, ask it to continue the task: it reads the memory.
 
 ## 0.15.0 - 2026-12-27
