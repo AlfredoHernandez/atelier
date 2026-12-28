@@ -3,6 +3,7 @@ import re
 from .decision import ask, deny, strictest
 from .flags import has_flag
 from .folders import IF_FULL, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
+from .hidden_options import WRITE_IT_LITERALLY, holds_an_option_in_a_variable
 from .repository import UnknownRepository
 from .shell import git_calls, unreadable_words
 
@@ -166,5 +167,11 @@ def check_local_work(command, repository_in=lambda directories: UnknownRepositor
             decisions.append(RUN_IT_ALONE)
     for call in calls:
         if call.subcommand in CHECKS:
-            decisions.append(CHECKS[call.subcommand](_arguments_of(call), Folders(call, repository_in)))
+            decisions.append(_check(call, command, repository_in))
     return strictest(decisions)
+
+
+def _check(call, command, repository_in):
+    if holds_an_option_in_a_variable(call.arguments, command):
+        return WRITE_IT_LITERALLY
+    return CHECKS[call.subcommand](_arguments_of(call), Folders(call, repository_in))

@@ -3,12 +3,13 @@ import re
 from .decision import ask, deny, strictest
 from .flags import has_flag
 from .folders import HARMLESS_BEFORE, NAME_THE_FOLDER, RUN_IT_ALONE, Folders
+from .hidden_options import WRITE_IT_LITERALLY, has_a_word_that_could_be_an_option, holds_an_option_in_a_variable
 from .repository import ONLY_THE_SHELL_KNOWS, UnknownRepository
 from .shell import git_calls, unreadable_words
 
 
 def _forced_push(arguments):
-    return has_flag(arguments, "f", "--force", "--force-with-lease") or any(
+    return has_flag(arguments, "f", "--force", "--force-with-lease", with_value="o") or any(
         argument.startswith("+") for argument in arguments
     )
 
@@ -18,13 +19,13 @@ def _hard_reset(arguments):
 
 
 def _forced_clean(arguments):
-    if has_flag(arguments, "n", "--dry-run"):
+    if has_flag(arguments, "n", "--dry-run", with_value="e"):
         return False
-    return has_flag(arguments, "f", "--force")
+    return has_flag(arguments, "f", "--force", with_value="e")
 
 
 def _cleans_ignored_files(arguments):
-    return has_flag(arguments, "x") or has_flag(arguments, "X")
+    return has_flag(arguments, "x", with_value="e") or has_flag(arguments, "X", with_value="e")
 
 
 def _add_everything(arguments):
@@ -71,6 +72,8 @@ HARMLESS_FOR_LOST_WORK = {
     "clean": HARMLESS_BEFORE | {"git clean", "git fetch"},
 }
 CAN_REPLACE_A_FOLDER = {"git worktree", "ln", "mv"}
+# `git add "$file"` is normal work, so `add` only counts a variable that the same command sets to an option.
+ANY_EXPANSION_CAN_BE_AN_OPTION = {"reset", "clean"}
 
 RUN_IT_AFTER_THE_REST = deny(
     "Atelier: nothing ran. An earlier part of this command can change what the git command would lose, and the hook looks "
@@ -112,10 +115,16 @@ def _can_change_before(call, folders):
     return not CAN_REPLACE_A_FOLDER.isdisjoint(call.earlier) or not folders.are_disposable()
 
 
-def _check_call(call, in_workspace, repository_in):
+def _hides_an_option(call, command):
+    if call.subcommand in ANY_EXPANSION_CAN_BE_AN_OPTION:
+        return has_a_word_that_could_be_an_option(call.arguments)
+    return call.subcommand == "add" and holds_an_option_in_a_variable(call.arguments, command)
+
+
+def _check_call(call, command, in_workspace, repository_in):
     is_risky, decision = RISKS.get(call.subcommand, (None, None))
     if not (is_risky and is_risky(call.arguments)):
-        return None
+        return WRITE_IT_LITERALLY if _hides_an_option(call, command) else None
     if decision.action == "deny":
         return decision
     if call.subcommand == "clean" and _cleans_ignored_files(call.arguments) and _may_be_in(in_workspace, call):
@@ -144,7 +153,7 @@ def check_git_safety(
     decisions = []
     try:
         for call in git_calls(command):
-            decisions.append(_check_call(call, in_workspace, repository_in))
+            decisions.append(_check_call(call, command, in_workspace, repository_in))
     except ValueError as error:
         if UNPARSEABLE_RISK.search(unreadable_words(error, command)):
             decisions.append(RUN_IT_ALONE)

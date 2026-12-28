@@ -148,6 +148,34 @@ class UnattendedModeTests(unittest.TestCase):
                 self.assertFalse(self.pending_file().exists())
                 self.assertFalse((self.folder / "pending.json").exists())
 
+    def test_rejects_a_limit_more_than_a_week_away(self):
+        for until in ["9999-12-31T23:59:59-12:00", "2026-12-21T09:01:00+00:00", "2027-01-01T00:00:00+14:00"]:
+            with self.subTest(until=until):
+                notice = self.write_request(dict(REQUEST, until=until))
+
+                self.assertIn("not valid", notice.context)
+                self.assertIn("at most 7 days", notice.context)
+                self.assertFalse(self.pending_file().exists())
+
+    def test_accepts_a_limit_a_week_away(self):
+        notice = self.write_request(dict(REQUEST, until="2026-12-21T09:00:00+00:00"))
+
+        self.assertIn("until 2026-12-21T09:00+00:00", notice.message)
+
+    def test_a_limit_at_the_start_of_the_calendar_has_passed(self):
+        notice = self.write_request(dict(REQUEST, until="0001-01-01T00:00:00+12:00"))
+
+        self.assertIn("'until' has passed", notice.context)
+
+    def test_asks_for_the_request_again_when_its_file_is_gone(self):
+        self.folder.mkdir(parents=True)
+
+        notice = self.mode.record_request(str(self.folder / "pending.json"), "s1", "")
+
+        self.assertIn("is not there", notice.context)
+        self.assertIn("Write it again", notice.context)
+        self.assertEqual(notice.message, "")
+
     def test_a_short_yes_turns_it_on_until_the_default_limit(self):
         for answer in ["yes", "Sí", "si", "dale!", " OK. ", "go"]:
             with self.subTest(answer=answer):

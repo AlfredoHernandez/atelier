@@ -65,7 +65,10 @@ def _correction(pushes, branches):
 
 
 def _is_single_git_command(command):
-    commands = split_commands(strip_heredocs(command))
+    try:
+        commands = split_commands(strip_heredocs(command))
+    except ValueError:
+        return False
     return len(commands) == 1 and commands[0][0] == "git"
 
 

@@ -118,6 +118,20 @@ class AgentsGateTests(unittest.TestCase):
     def test_matches_the_folder_name_regardless_of_case(self):
         self.assert_denied(self.root / "Repositories/demo/a.swift")
 
+    def in_another_case(self, path):
+        other = Path(str(self.root).upper()) / Path(path).relative_to(self.root)
+        if not other.parent.exists():
+            self.skipTest("this disk does not ignore the letter case")
+        return other
+
+    def test_a_path_typed_in_another_letter_case_is_still_in_the_project(self):
+        self.assert_denied(self.in_another_case(self.demo / "App.swift"))
+
+    def test_counts_a_read_through_a_path_in_another_letter_case(self):
+        self.read(self.in_another_case(self.agents))
+
+        self.assertIsNone(self.check(self.code))
+
     def test_hostile_session_ids_stay_inside_the_state_folder(self):
         self.read(self.agents, session="../../escape", agent="../x")
 

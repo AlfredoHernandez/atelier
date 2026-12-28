@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.git_safety import check_git_safety
@@ -498,6 +499,25 @@ class TemporaryRepositoryTests(QuestionTests):
         self.assertTrue(is_temporary(str(self.tmp)))
         self.assertFalse(is_temporary("/somewhere/else"))
         self.assertFalse(is_temporary(os.path.realpath("/tmp")))
+
+    def test_a_system_without_a_folder_to_write_in_does_not_stop_the_check(self):
+        def no_folder():
+            raise FileNotFoundError("No usable temporary directory found")
+
+        with mock.patch("tempfile.gettempdir", no_folder), mock.patch.dict(os.environ, {"TMPDIR": "/elsewhere/tmp"}):
+            is_temporary = temporary_check("/somewhere/atelier")
+
+        self.assertTrue(is_temporary(os.path.realpath("/tmp/x")))
+        self.assertTrue(is_temporary("/elsewhere/tmp/x"))
+        self.assertFalse(is_temporary("/somewhere/else"))
+
+    def test_without_that_folder_and_its_variable_only_tmp_is_temporary(self):
+        with mock.patch("tempfile.gettempdir", side_effect=FileNotFoundError), mock.patch.dict(os.environ):
+            os.environ.pop("TMPDIR", None)
+            is_temporary = temporary_check("/somewhere/atelier")
+
+        self.assertTrue(is_temporary(os.path.realpath("/tmp/x")))
+        self.assertFalse(is_temporary("/elsewhere/tmp/x"))
 
 
 if __name__ == "__main__":

@@ -147,6 +147,25 @@ class LocalWorkTests(unittest.TestCase):
             "git status",
         )
 
+    def test_rejects_a_switch_with_a_variable_that_holds_an_option(self):
+        for command in (
+            "git checkout ${FORCE:--f} main",
+            "FORCE=-f; git checkout $FORCE main",
+            'FORCE="--discard-changes"; git switch "$FORCE" main',
+            "FORCE=--force; git checkout ${FORCE}",
+        ):
+            self.assert_rejects_with("literally", command, lambda directories: DIRTY)
+
+    def test_allows_a_switch_to_the_branch_in_a_variable(self):
+        self.assert_action(
+            None,
+            DIRTY,
+            "git checkout $branch",
+            'branch=fix/x; git checkout "$branch"',
+            "git switch ${BRANCH:-main}",
+            "LEVEL=-1; git checkout $branch",
+        )
+
     def test_asks_before_a_forced_switch_that_discards_changes(self):
         self.assert_action("ask", DIRTY, *FORCED_SWITCH)
 

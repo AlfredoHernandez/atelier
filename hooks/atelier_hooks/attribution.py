@@ -5,11 +5,22 @@ from .decision import deny
 from .shell import git_calls
 
 # Only as a line of its own: a message may talk about these texts without using them.
-LINE_START = r"(?:^|\\n|--trailer[= ]|--message=|^-[A-Za-z]*m)[ \t]*"
+def _starts_of(option, shortest):
+    """Git also takes a long option by the start of its name, when no other option starts like it."""
+    return "(?:{})".format("|".join(option[:length] for length in range(len(option), shortest - 1, -1)))
+
+
+LINE_START = r"(?:^|\\n|{}[= ]|{}=|^-[A-Za-z]*m)[ \t]*".format(_starts_of("--trailer", 4), _starts_of("--message", 3))
+AI_NAMES = (
+    r"(?:(?:github|openai|anthropic|google)[ \t]+)?"
+    r"(?:claude|cursor|copilot|codex|chatgpt|gpt-?\d|gemini|aider|devin|windsurf|cline)"
+)
 ATTRIBUTION = re.compile(
     LINE_START
     + r"(?:co-authored-by[ \t]*[:=]"
-    + r"|(?:\U0001F916[ \t]*)?(?:generated|made)[ \t]+(?:with|by)[ \t]+\[?(?:claude|cursor|copilot|codex)\b)",
+    + r"|(?:\U0001F916[ \t]*)?(?:generated|made|created)[ \t]+(?:with|by)[ \t]+\[?"
+    + AI_NAMES
+    + r"\b)",
     re.IGNORECASE | re.MULTILINE,
 )
 FILE_OPTION = re.compile(r"^(?:--file(?:=(?P<long>.*))?|-[A-Za-z]*?F(?P<short>.*))$", re.DOTALL)
@@ -61,6 +72,8 @@ def check_attribution(command, cwd):
     if any(ATTRIBUTION.search(text) for text in _commit_texts(command, cwd)):
         return deny(
             "Atelier: commits cannot include 'Co-Authored-By' or attribution text "
-            "such as 'Generated with'. Remove that line and commit again."
+            "such as 'Generated with'. Remove that line from the commit message and commit again. If the line is in "
+            "another part of this command, such as a file that it writes, write that file in a command of its own "
+            "and commit after it."
         )
     return None
