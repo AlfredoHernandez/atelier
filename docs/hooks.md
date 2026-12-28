@@ -19,6 +19,7 @@ A hook is a script that runs on its own. `setup.sh` installs them in Atelier, wi
 - In Claude Code, does not let the agent schedule a prompt that is the release command or a short yes. A scheduled prompt arrives like a message from you, so the agent could approve its own release or turn on unattended mode.
 - Rejects commits with attribution text.
 - Does not let a project's code be edited before its `AGENTS.md` is read.
+- In Claude Code, when the agent reads a project's `AGENTS.md` and the project has a `MEMORY.md` in `memories/knowledge/`, tells the agent to read it too. It only reminds: it does not reject an edit.
 - Rejects `gh pr merge --admin`, which bypasses branch protection.
 - In Claude Code, keeps the state of unattended mode: it shows you a request that the agent wrote, turns the mode on only after your short yes in the next message, shows the mode again after compaction and ends it with the session. It is still a trial. See [ADR 0011](adr/0011-unattended-mode.md).
 

@@ -15,11 +15,12 @@ class AgentsGate:
 
     def record_read(self, path, session, agent):
         target = os.path.realpath(path)
-        for project in self._projects():
-            if os.path.realpath(self._agents_file(project)) == target:
-                marker = self._marker(project, session, agent)
-                os.makedirs(os.path.dirname(marker), exist_ok=True)
-                open(marker, "w").close()
+        read = [project for project in self._projects() if os.path.realpath(self._agents_file(project)) == target]
+        for project in read:
+            marker = self._marker(project, session, agent)
+            os.makedirs(os.path.dirname(marker), exist_ok=True)
+            open(marker, "w").close()
+        return sorted(read)
 
     def check_edit(self, path, session, agent):
         project = self._project_of(path)

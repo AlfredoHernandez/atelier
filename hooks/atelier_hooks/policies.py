@@ -8,6 +8,7 @@ from .git_safety import check_git_safety
 from .local_work import check_local_work
 from .own_files import OwnFiles
 from .paths import temporary_check, workspace_check
+from .project_memory import memory_reminder
 from .publishing import check_publishing
 from .release import ReleasePermission
 from .repository import git_repository_in
@@ -46,7 +47,7 @@ def evaluate(event, root):
         states = [state.check_edit(event.path, event.tool) for state in (unattended, release, OwnFiles(root))]
         return strictest(states + [gate.check_edit(event.path, event.session, event.agent)])
     if event.kind == "read":
-        gate.record_read(event.path, event.session, event.agent)
+        return memory_reminder(root, gate.record_read(event.path, event.session, event.agent))
     elif event.kind == "written":
         return unattended.record_request(event.path, event.session, event.agent)
     elif event.kind == "prompt":

@@ -419,6 +419,17 @@ class ClaudeRunnerTests(RunnerTestCase):
 
                 self.assertEqual(self.decision(output) if output else None, "ask")
 
+    def test_reading_the_agents_file_reminds_the_agent_of_the_project_memory(self):
+        memory = self.root / "memories/knowledge/demo/MEMORY.md"
+        memory.parent.mkdir(parents=True)
+        memory.write_text("# Memory\n")
+
+        output = self.output(self.payload("PostToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")}))
+
+        self.assertEqual(output["hookSpecificOutput"]["hookEventName"], "PostToolUse")
+        self.assertIn("memories/knowledge/demo/MEMORY.md", output["hookSpecificOutput"]["additionalContext"])
+        self.assertNotIn("systemMessage", output)
+
     def test_lets_the_other_files_of_the_workspace_and_a_clone_of_atelier_change(self):
         (self.root / "repositories/atelier").mkdir()
         agents = self.root / "repositories/atelier/AGENTS.md"
