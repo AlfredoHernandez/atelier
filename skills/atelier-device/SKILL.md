@@ -97,7 +97,7 @@ python3 <Atelier root>/scripts/device.py release
 
 It shuts down every device that this session booted, and deletes only those that it created for this session. Run it again with each other `--session` that you used. To release one device, add its `id`. `left_running` lists the devices that someone else started: leave them. If the user did something by hand on a created device, such as signing in, ask before you release it. Never delete or erase a device in another way without permission.
 
-If the session's ID changed, such as after `/clear`, `list` shows the devices of the old one as `taken`, with their `session`. Release them with `--session <old id>` only if you know that they are from this conversation. For a created device of another session with many `hours`, tell the user: its session may have ended without a release.
+If the session's ID changed, such as after `/clear`, `list` shows the devices of the old one as `taken`, with their `session`. Release them with `--session <old id>` only if you know that they are from this conversation. For a created device of another session with many `hours`, tell the user: its session may have ended without a release. A created device with no `session` lost its note and is of nobody: `release <id>` deletes it, but ask the user first.
 
 ## 8. Report
 

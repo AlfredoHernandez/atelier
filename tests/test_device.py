@@ -4,6 +4,7 @@ import os
 import re
 import shlex
 import subprocess
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -28,7 +29,11 @@ if arguments[0] == "create":
     state[runtime].append({"udid": udid, "name": name, "state": "Shutdown", "deviceTypeIdentifier": kind})
     print(udid)
 else:
-    [(runtime, device)] = [found for found in devices if found[1]["udid"] == arguments[1]]
+    found = [found for found in devices if found[1]["udid"] == arguments[1]]
+    if not found:
+        print("Invalid device: " + arguments[1], file=sys.stderr)
+        sys.exit(148)
+    [(runtime, device)] = found
     settings = device.setdefault("settings", {})
     if arguments[0] == "shutdown":
         if device.get("isStuck"):
@@ -37,6 +42,8 @@ else:
             sys.exit("Unable to shutdown device in current state: Shutdown")
         device["state"] = "Shutdown"
     elif arguments[0] == "delete":
+        if device.get("isKept"):
+            sys.exit("it cannot be deleted")
         state[runtime].remove(device)
     elif arguments[0] == "bootstatus" and device["state"] == "Shutdown":
         device.update(state="Booted", settingsInUse=dict(settings))
@@ -393,6 +400,63 @@ class SimulatorTests(DeviceFixture):
 
         self.assertEqual(self.output("one", "release")["released"], ["A"])
 
+    def test_release_deletes_the_one_it_created_when_its_system_is_not_installed_any_more(self):
+        created = self.take("one", "A", "--new")["id"]
+        self.change(created, isAvailable=False)
+
+        self.assertEqual(self.output("one", "release")["released"], [created])
+
+        self.assertNotIn(created, self.devices())
+
+    def test_release_fails_when_it_cannot_delete_the_one_whose_system_is_not_installed_any_more(self):
+        created = self.take("one", "A", "--new")["id"]
+        self.change(created, isAvailable=False, isKept=True)
+
+        self.assert_fails("it cannot be deleted", "one", "release")
+
+        self.change(created, isKept=False)
+        self.assertEqual(self.output("one", "release")["released"], [created])
+        self.assertNotIn(created, self.devices())
+
+    def test_release_keeps_the_simulator_of_the_user_whose_system_is_not_installed_any_more(self):
+        self.take("one", "A")
+        self.change("A", isAvailable=False)
+
+        self.assertEqual(self.output("one", "release")["released"], ["A"])
+
+        self.assertIn("A", self.devices())
+
+    def note_of(self, identifier):
+        return self.home / ".local/state/atelier/devices" / (identifier + ".json")
+
+    def test_release_by_id_takes_a_created_simulator_whose_note_was_lost(self):
+        for lost in ("", "{", '{"id": "x", "platform": "ios"}', None):
+            with self.subTest(note=lost):
+                created = self.take("one", "A", "--new")["id"]
+                if lost is None:
+                    self.note_of(created).unlink()
+                else:
+                    self.note_of(created).write_text(lost)
+
+                self.assertEqual(self.output("one", "release")["released"], [])
+                self.assertEqual(self.output("two", "release", created)["released"], [created])
+
+                self.assertNotIn(created, self.devices())
+                self.assertFalse(self.note_of(created).exists())
+
+    def test_release_by_id_does_not_take_a_simulator_of_the_user_whose_note_was_lost(self):
+        self.take("one", "A")
+        self.note_of("A").write_text("")
+
+        self.assert_fails("not taken by this session", "two", "release", "A")
+
+    def test_release_by_id_does_not_take_a_created_simulator_of_another_session(self):
+        created = self.take("one", "A", "--new")["id"]
+
+        self.assert_fails("not taken by this session", "two", "release", created)
+
+        self.assertIn(created, self.devices())
+
     def test_says_which_ones_are_installed_when_the_wanted_one_is_not(self):
         self.assert_fails("iPhone 18 Pro (iOS 27.3)", "one", "take", "ios", "iPhone 4")
 
@@ -527,6 +591,26 @@ class EmulatorTests(DeviceFixture):
         self.assertEqual(log.read_text(), "no space left\n")
         self.assertIn(self.home, log.parents)
 
+    def test_release_leaves_an_emulator_that_the_user_started_after_its_boot_failed(self):
+        working_emulator = (self.tools / "emulator").read_text()
+        self.write_tool("emulator", "#!/bin/sh\necho no space left\nexit 1\n")
+        self.take("one", "Medium_Phone")
+        self.assert_fails("the emulator stopped", "one", "boot", "Medium_Phone")
+        self.write_tool("emulator", working_emulator)
+        self.start("Medium_Phone")
+
+        self.assertEqual(self.output("one", "release")["left_running"], ["Medium_Phone"])
+
+        self.assertIn("-avd Medium_Phone ", self.processes.read_text())
+
+    def test_release_removes_the_data_of_the_one_it_created_when_its_ini_file_is_gone(self):
+        created = self.take("one", "Medium_Phone", "--new")["id"]
+        (self.avds / (created + ".ini")).unlink()
+
+        self.assertEqual(self.output("one", "release")["released"], [created])
+
+        self.assertFalse((self.avds / (created + ".avd")).exists())
+
     def test_release_stops_and_deletes_the_one_it_created(self):
         self.start("Silent")
         self.start("Medium_Phone")
@@ -578,11 +662,49 @@ class EmulatorTests(DeviceFixture):
         self.assertEqual(self.take("one", "Medium_Phone")["id"], created)
 
 
+def load_device_module():
+    spec = importlib.util.spec_from_file_location("device", str(REPO_ROOT / "scripts/device.py"))
+    device = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(device)
+    return device
+
+
+class NotesTests(unittest.TestCase):
+    def test_a_write_that_is_cut_keeps_the_note_that_was_there(self):
+        device = load_device_module()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        notes = device.Notes(Path(folder.name))
+        notes.write({"id": "A", "session": "one"})
+
+        def cut_write(path, text):
+            path.open("w").close()
+            raise OSError("killed")
+
+        with mock.patch.object(device.Path, "write_text", cut_write):
+            with self.assertRaises(OSError):
+                notes.write({"id": "A", "session": "two"})
+
+        self.assertEqual(notes.get("A"), {"id": "A", "session": "one"})
+        self.assertEqual(notes.of("one"), {"A": {"id": "A", "session": "one"}})
+
+
+class CreateTests(unittest.TestCase):
+    def test_says_how_to_delete_a_simulator_when_its_creation_does_not_answer(self):
+        device = load_device_module()
+        like = device.Device("A", "iPhone 18 Pro", PHONE, IOS_27_0, "iOS 27.0", False)
+        with mock.patch.object(device.subprocess, "run", side_effect=subprocess.TimeoutExpired("xcrun", 1)):
+            with self.assertRaises(device.DeviceError) as raised:
+                device.Simulators().create(like)
+
+        message = str(raised.exception)
+        self.assertIn("may exist", message)
+        self.assertRegex(message, r'xcrun simctl delete "Atelier iPhone 18 Pro [0-9a-f]{8}"')
+
+
 class RunTests(unittest.TestCase):
     def test_a_tool_that_does_not_answer_is_an_error_and_not_a_wait(self):
-        spec = importlib.util.spec_from_file_location("device", str(REPO_ROOT / "scripts/device.py"))
-        device = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(device)
+        device = load_device_module()
         with mock.patch.object(device.subprocess, "run", side_effect=subprocess.TimeoutExpired("adb", 1)) as run:
             with self.assertRaisesRegex(device.DeviceError, "adb devices did not answer"):
                 device.run("adb", "devices")

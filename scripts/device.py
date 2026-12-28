@@ -30,6 +30,14 @@ class DeviceError(Exception):
     pass
 
 
+class NoAnswer(DeviceError):
+    pass
+
+
+class StoppedBeforeBooting(DeviceError):
+    pass
+
+
 class Device(NamedTuple):
     id: str
     name: str
@@ -63,7 +71,7 @@ def run(*command, timeout=SECONDS_TO_ANSWER):
     try:
         result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        raise DeviceError("{} did not answer".format(shown))
+        raise NoAnswer("{} did not answer".format(shown))
     except OSError as error:
         raise DeviceError("cannot run {}: {}".format(shown, error.strerror))
     if result.returncode:
@@ -98,7 +106,13 @@ class Simulators:
 
     def create(self, like):
         name = "Atelier {} {}".format(like.base_name, secrets.token_hex(4))
-        udid = run("xcrun", "simctl", "create", name, like.model, like.image).split()[-1]
+        try:
+            udid = run("xcrun", "simctl", "create", name, like.model, like.image).split()[-1]
+        except NoAnswer as error:
+            raise DeviceError(
+                '{}. The simulator may exist: if "xcrun simctl list devices" shows it, '
+                'delete it with: xcrun simctl delete "{}"'.format(error, name)
+            )
         return like._replace(id=udid, name=name, is_running=False)
 
     def boot(self, device):
@@ -115,6 +129,18 @@ class Simulators:
 
     def delete(self, device):
         run("xcrun", "simctl", "delete", device.id)
+
+    def delete_unlisted(self, identifier):
+        """`devices` leaves out a simulator whose system is not installed any more, but it still exists."""
+        groups = json.loads(run("xcrun", "simctl", "list", "--json"))["devices"].values()
+        names = [device["name"] for group in groups for device in group if device["udid"] == identifier]
+        if not any(CREATED_NAME.match(name) for name in names):
+            return
+        try:
+            run("xcrun", "simctl", "delete", identifier)
+        except DeviceError as error:
+            if "Invalid device" not in str(error):
+                raise
 
     def _wait_until_booted(self, device):
         run("xcrun", "simctl", "bootstatus", device.id, "-b", timeout=SECONDS_TO_BOOT)
@@ -183,7 +209,7 @@ class Emulators:
             if serial and output_or_nothing(*self._adb(serial), "shell", "getprop", "sys.boot_completed") == "1":
                 return serial
             if process and process.poll():
-                raise DeviceError("the emulator stopped. Its log: {}".format(self._log(device)))
+                raise StoppedBeforeBooting("the emulator stopped. Its log: {}".format(self._log(device)))
             time.sleep(1)
         raise DeviceError("{} did not boot. Its log: {}".format(device.name, self._log(device)))
 
@@ -198,13 +224,20 @@ class Emulators:
             time.sleep(0.5)
 
     def delete(self, device):
-        data = self._folder() / (device.name + ".avd")
-        if data.exists():
-            shutil.rmtree(data)
-        if self._log(device).exists():
-            self._log(device).unlink()
+        self._delete_data(device.name)
         # Last, so that a delete that was cut can run again: without this file, the emulator is not listed.
         (self._folder() / (device.name + ".ini")).unlink()
+
+    def delete_unlisted(self, identifier):
+        if CREATED_NAME.match(identifier):
+            self._delete_data(identifier)
+
+    def _delete_data(self, name):
+        data = self._folder() / (name + ".avd")
+        if data.exists():
+            shutil.rmtree(data)
+        if self._log_of(name).exists():
+            self._log_of(name).unlink()
 
     def _start(self, device):
         with self._log(device).open("w") as log:
@@ -217,7 +250,10 @@ class Emulators:
             )
 
     def _log(self, device):
-        return STATE / (device.name + ".log")
+        return self._log_of(device.name)
+
+    def _log_of(self, name):
+        return STATE / (name + ".log")
 
     def _device(self, ini, running):
         config = self._read(self._data_folder(ini.stem) / "config.ini")
@@ -290,7 +326,10 @@ class Notes:
         return time.time() - self._path(identifier).stat().st_mtime
 
     def write(self, note):
-        self._path(note["id"]).write_text(json.dumps(note))
+        """Through another file, so that a write that is cut never leaves half a note."""
+        unfinished = self._path(note["id"]).with_suffix(".unfinished")
+        unfinished.write_text(json.dumps(note))
+        os.replace(str(unfinished), str(self._path(note["id"])))
 
     def remove(self, identifier):
         self._path(identifier).unlink()
@@ -362,25 +401,58 @@ def boot(options):
         if use_of(device, notes, options.session) != "yours":
             raise DeviceError("someone else started {}: run take again to get another one".format(device.name))
         notes.write(dict(note, booted=True))
-    return {"id": device.id, "serial": platform.boot(device)}
+    try:
+        return {"id": device.id, "serial": platform.boot(device)}
+    except StoppedBeforeBooting:
+        forget_boot(note)
+        raise
+
+
+def forget_boot(note):
+    """So that `release` does not stop the device if the user starts it later."""
+    with locked_notes() as notes:
+        if notes.get(note["id"]).get("session") == note["session"]:
+            notes.write(dict(note, booted=False))
 
 
 def put_away(note):
     """Returns False if it left the device running, because someone else started it."""
     platform = PLATFORMS[note["platform"]]()
-    for device in platform.devices():
-        if device.id == note["id"]:
-            if device.is_running and not (device.is_created or note["booted"]):
-                return False
-            if device.is_running:
-                platform.stop(device)
-            if device.is_created:
-                platform.delete(device)
+    listed = [device for device in platform.devices() if device.id == note["id"]]
+    if not listed:
+        platform.delete_unlisted(note["id"])
+    for device in listed:
+        if device.is_running and not (device.is_created or note["booted"]):
+            return False
+        if device.is_running:
+            platform.stop(device)
+        if device.is_created:
+            platform.delete(device)
     return True
+
+
+def platform_of_created(identifier):
+    for name, platform in PLATFORMS.items():
+        try:
+            devices = platform().devices()
+        except (DeviceError, OSError):
+            continue
+        if any(device.id == identifier and device.is_created for device in devices):
+            return name
+    return None
+
+
+def adopt_lost_devices(notes, session, identifiers):
+    """A created device with no session in its note is of nobody, and only `release <id>` can remove it."""
+    for identifier in identifiers:
+        platform = None if notes.get(identifier).get("session") else platform_of_created(identifier)
+        if platform:
+            notes.write({"id": identifier, "platform": platform, "session": session, "booted": True})
 
 
 def release(options):
     with locked_notes() as notes:
+        adopt_lost_devices(notes, options.session, options.devices)
         own = own_notes(notes, options.session, options.devices)
         for note in own:
             # As new, so that no other session takes the device while this one stops it without the lock.
