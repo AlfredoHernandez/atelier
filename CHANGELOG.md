@@ -4,6 +4,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- Each project can now have a memory: `memories/knowledge/<project>/MEMORY.md`, with its links, the repos it works with, what was learned and the tasks that are open. Each session reads it before it works on the project, and in Claude Code a hook reminds the agent. The new skill `atelier-memory` saves, forgets or shows an entry when you ask, and continues a task from it. The agent also writes it, without asking, when a task starts, when you give or correct a fact, when you say that you stop, after the push and after the merge. The file stays on your computer. `doctor.sh` warns when it is longer than 80 lines.
+- `atelier-handoff` now writes a note to give to another person, not to the next session: it leaves out secrets, findings that are not fixed and private links. The note expires after 7 days: `doctor.sh` warns about an expired one, and `atelier-memory` and `atelier-handoff` delete it. To continue in a new session, ask it to continue the task: it reads the memory.
+
 ## 0.15.0 - 2026-12-27
 
 - A new eval measures the code review: `python3 scripts/agent-evals.py evals/review.json --yes`. Its sample branch has known defects, and code that is right. Each session prints how many defects the review found, how many false findings it made about the right code, and how many other findings it had, and `compare-evals.py` now compares each defect between two runs, so you can see what a change of a rule, an agent or a model does to the review. One session takes about 2 minutes and about 1 US dollar. A case of an eval can now start on a `branch` made from a fixture folder, and has three new checks: `finds`, `no_false_finding` and `agent`. The sandbox of every eval no longer holds `evals/` and the test of the evals, which have the answers. See `evals/README.md`.

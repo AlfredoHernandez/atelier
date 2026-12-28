@@ -185,6 +185,8 @@ Say the PR URL, what ran and its result, what the review found and what you fixe
 
 In a supervised session that asks about the push, give this report before the question, without the PR URL. After the push, give only the URL and what is new. If there was no question, because the user had already asked for the push, or in an automatic session or unattended mode, give all of it after the push. If `CI` is `none`, say that the tests ran only on this machine.
 
+After the push, update the block of this task in the project's memory, as `atelier-memory` says: its PR, and what is pending as `Next`.
+
 Do not merge the PR yourself. Do not start `babysit` when a `/loop` or scheduled task that you know of in this session already runs it on this PR.
 
 In an automatic session, start the `babysit` role for this PR, without asking, after each push of this skill, as "Session mode" in Atelier's `AGENTS.md` says, and say so in the report. In an automatic session, do not ask whether to start it, and do not end the report with a question, except the ones of "Next task" below.
@@ -228,6 +230,7 @@ Only when the user says the PR was merged, when GitHub shows that the PR of this
 4. Switch to the default branch and update it with `git -C <path> pull --ff-only`.
 5. Deleting the branch needs permission, unless the user or their rules already gave it, or a `babysit` run that this session started merged the PR. Use `git -C <path> branch -d <branch>`. After a squash merge, git says the branch is not fully merged: use `-D` only if checks 1 and 2 passed.
 6. If the project's `Tickets` names a tracker, set the ticket of this task to its done status, without asking, with the rules of "Change the ticket's status" in `atelier-start-task`. Its ID is in this conversation, the task's plan, the branch name or the PR's text. If there is a plan in `memories/knowledge/<project>/`, read which parts are not merged. If other PRs of the ticket are still open or not made yet, or you cannot tell, leave it and say so.
+7. Update the project's memory, as `atelier-memory` says: remove the block of this task from `Current work`, and keep under `Learnings` what a later session needs. If other PRs of the task are still open, keep the block and update it.
 
 ## Next task
 

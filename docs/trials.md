@@ -118,4 +118,4 @@ Not tried: the new checks on a real run, a project with a lot of dead code, a re
 
 ### Not recorded yet
 
-`atelier-compare-platforms` (added on 2026-12-17) and `atelier-handoff` (added on 2026-12-18) have no trial written here.
+`atelier-compare-platforms` (added on 2026-12-17), `atelier-handoff` (added on 2026-12-18, and changed on 2026-12-27 to write for a person) and `atelier-memory` (added on 2026-12-27) have no trial written here.
