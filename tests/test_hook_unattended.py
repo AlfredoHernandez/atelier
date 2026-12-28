@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.digest import digest as session_digest
@@ -270,6 +271,33 @@ class UnattendedModeTests(unittest.TestCase):
 
         self.assertIsNone(self.mode.restore("s1"))
         self.assertFalse(self.active_file().exists())
+
+    def test_drops_an_active_file_with_a_time_that_no_time_zone_can_show(self):
+        self.turn_on()
+        active = json.loads(self.active_file().read_text())
+        self.active_file().write_text(json.dumps(dict(active, expires_at="9999-12-31T23:59:59-12:00")))
+
+        self.assertIsNone(self.mode.restore("s1"))
+        self.assertFalse(self.active_file().exists())
+
+    def test_says_so_when_the_request_cannot_be_kept(self):
+        with mock.patch("atelier_hooks.unattended.os.replace", side_effect=OSError(28, "No space left on device")):
+            notice = self.write_request()
+
+        self.assertIn("could not be saved", notice.context)
+        self.assertIn("No space left on device", notice.context)
+        self.assertIsNone(self.mode.answer("s1", "yes"))
+
+    def test_says_so_when_the_mode_cannot_be_turned_on(self):
+        self.write_request()
+
+        with mock.patch("atelier_hooks.unattended.json.dump", side_effect=OSError(28, "No space left on device")):
+            notice = self.mode.answer("s1", "yes")
+
+        self.assertIn("could not be turned on", notice.context)
+        self.assertIn("No space left on device", notice.context)
+        self.assertEqual(notice.message, notice.context)
+        self.assertIsNone(self.mode.restore("s1"))
 
     def test_the_end_of_the_session_deletes_its_files(self):
         self.turn_on()

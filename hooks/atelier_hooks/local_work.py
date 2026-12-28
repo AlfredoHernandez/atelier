@@ -149,6 +149,14 @@ CHECKS = {
 }
 
 
+OPTIONS_WITH_VALUE = {
+    "checkout": ("-b", "-B", "--orphan"),
+    "switch": ("-c", "-C", "--orphan"),
+    "restore": ("-s", "--source"),
+    "stash": ("-m", "--message"),
+}
+
+
 def _arguments_of(call):
     if not call.is_fed_by_xargs:
         return call.arguments
@@ -172,6 +180,6 @@ def check_local_work(command, repository_in=lambda directories: UnknownRepositor
 
 
 def _check(call, command, repository_in):
-    if holds_an_option_in_a_variable(call.arguments, command):
+    if holds_an_option_in_a_variable(call.arguments, command, OPTIONS_WITH_VALUE.get(call.subcommand, ())):
         return WRITE_IT_LITERALLY
     return CHECKS[call.subcommand](_arguments_of(call), Folders(call, repository_in))

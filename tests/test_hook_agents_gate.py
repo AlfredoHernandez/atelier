@@ -1,6 +1,9 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import hooks_support  # noqa: F401
 from atelier_hooks.agents_gate import AgentsGate
@@ -131,6 +134,16 @@ class AgentsGateTests(unittest.TestCase):
         self.read(self.in_another_case(self.agents))
 
         self.assertIsNone(self.check(self.code))
+
+    def test_still_names_the_project_when_the_read_cannot_be_noted(self):
+        errors = io.StringIO()
+        with mock.patch("atelier_hooks.agents_gate.os.makedirs", side_effect=OSError(28, "No space left on device")):
+            with contextlib.redirect_stderr(errors):
+                read = self.gate.record_read(str(self.agents), "s1", "")
+
+        self.assertEqual(read, ["demo"])
+        self.assertIn("No space left on device", errors.getvalue())
+        self.assert_denied(self.code)
 
     def test_hostile_session_ids_stay_inside_the_state_folder(self):
         self.read(self.agents, session="../../escape", agent="../x")

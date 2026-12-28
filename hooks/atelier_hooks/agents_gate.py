@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 
 from .decision import deny
 from .digest import digest
@@ -25,10 +26,15 @@ class AgentsGate:
         target = self._real(path)
         read = [project for project in self._projects() if self._real(self._agents_file(project)) == target]
         for project in read:
-            marker = self._marker(project, session, agent)
+            self._note_read(self._marker(project, session, agent))
+        return sorted(read)
+
+    def _note_read(self, marker):
+        try:
             os.makedirs(os.path.dirname(marker), exist_ok=True)
             open(marker, "w").close()
-        return sorted(read)
+        except OSError as problem:
+            print("Atelier: the read could not be noted: {}".format(problem), file=sys.stderr)
 
     def check_edit(self, path, session, agent):
         project = self._project_of(path)

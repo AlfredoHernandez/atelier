@@ -83,6 +83,28 @@ class PoliciesTests(unittest.TestCase):
         self.assertTrue(own.exists())
         self.assertTrue(stray_file.exists())
 
+    def test_a_step_that_fails_at_the_end_of_a_session_does_not_stop_the_others(self):
+        for failing in ((policies.ReleasePermission, "end"), (policies.UnattendedMode, "end")):
+            with self.subTest(failing=failing):
+                old = self.reads_of("old " + failing[0].__name__, folder_age=15, marker_age=15)
+
+                with mock.patch.object(*failing, broken):
+                    decision, errors = self.end_session("s1")
+
+                self.assertIsNone(decision)
+                self.assertIn("broken check", errors)
+                self.assertFalse(old.exists())
+
+    def test_reads_that_cannot_be_deleted_do_not_stop_the_end_of_the_unattended_mode(self):
+        active = self.root / ".state/unattended" / "{}.json".format(digest("s1"))
+        active.parent.mkdir(parents=True)
+        active.write_text("{}")
+
+        with mock.patch.object(policies.AgentsGate, "forget_sessions_unused_since", broken):
+            self.end_session("s1")
+
+        self.assertFalse(active.exists())
+
     def test_the_end_of_a_session_with_no_reads_says_nothing(self):
         decision, errors = self.end_session("s1")
 

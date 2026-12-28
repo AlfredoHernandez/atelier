@@ -13,7 +13,8 @@ from .expansions import (
 
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
-SHELL_OPTIONS_WITH_VALUE = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
+SHELL_OPTIONS_WITH_VALUE = re.compile(r"[-+][A-Za-z]*[oO][A-Za-z]*|--rcfile|--init-file")
+GROUPED_OPTIONS = re.compile(r"-[A-Za-z0-9]+")
 RUNS_ITS_TEXT = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 PREFIXES = {
     "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs",
@@ -25,6 +26,7 @@ PREFIX_OPTIONS_WITH_VALUE = {
         "--command-timeout --other-user".split()
     ),
     "env": {"-u", "--unset", "-C", "--chdir", "-P"},
+    "exec": {"-a"},
     "nice": {"-n", "--adjustment"},
     "caffeinate": {"-t", "-w"},
     "timeout": {"-s", "-k", "--signal", "--kill-after"},
@@ -219,8 +221,14 @@ def _text_that_a_shell_runs(arguments):
         if word[:1] not in ("-", "+"):
             break
         runs_text = runs_text or RUNS_ITS_TEXT.fullmatch(word) is not None
-        index += 2 if word in SHELL_OPTIONS_WITH_VALUE else 1
+        index += 2 if SHELL_OPTIONS_WITH_VALUE.fullmatch(word) else 1
     return arguments[index] if runs_text and index < len(arguments) else None
+
+
+def _takes_a_value(word, options_with_value):
+    """Also the last option of a group, as the `u` in `sudo -nu me`."""
+    is_last_of_a_group = GROUPED_OPTIONS.fullmatch(word) is not None and "-" + word[-1] in options_with_value
+    return word in options_with_value or is_last_of_a_group
 
 
 def _skip_prefixes(words):
@@ -231,7 +239,7 @@ def _skip_prefixes(words):
         if name in PREFIXES:
             prefix, pending_arguments = name, PREFIX_ARGUMENTS.get(name, 0)
         elif prefix and word.startswith("-"):
-            if word in PREFIX_OPTIONS_WITH_VALUE.get(prefix, ()):
+            if _takes_a_value(word, PREFIX_OPTIONS_WITH_VALUE.get(prefix, ())):
                 index += 1
         elif pending_arguments:
             pending_arguments -= 1

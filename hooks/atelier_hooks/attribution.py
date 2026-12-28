@@ -4,21 +4,21 @@ import re
 from .decision import deny
 from .shell import git_calls
 
-# Only as a line of its own: a message may talk about these texts without using them.
 def _starts_of(option, shortest):
     """Git also takes a long option by the start of its name, when no other option starts like it."""
     return "(?:{})".format("|".join(option[:length] for length in range(len(option), shortest - 1, -1)))
 
 
+# Only as a line of its own: a message may talk about these texts without using them.
 LINE_START = r"(?:^|\\n|{}[= ]|{}=|^-[A-Za-z]*m)[ \t]*".format(_starts_of("--trailer", 4), _starts_of("--message", 3))
 AI_NAMES = (
     r"(?:(?:github|openai|anthropic|google)[ \t]+)?"
-    r"(?:claude|cursor|copilot|codex|chatgpt|gpt-?\d|gemini|aider|devin|windsurf|cline)"
+    r"(?:claude|cursor|copilot|codex|chatgpt|gpt-?\d\w*|gemini|aider|devin|windsurf|cline)"
 )
 ATTRIBUTION = re.compile(
     LINE_START
     + r"(?:co-authored-by[ \t]*[:=]"
-    + r"|(?:\U0001F916[ \t]*)?(?:generated|made|created)[ \t]+(?:with|by)[ \t]+\[?"
+    + r"|(?:\U0001F916[ \t]*)?(?:generated|made|created|written)[ \t]+(?:with|by|using)[ \t]+\[?"
     + AI_NAMES
     + r"\b)",
     re.IGNORECASE | re.MULTILINE,

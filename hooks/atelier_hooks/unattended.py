@@ -110,6 +110,8 @@ class UnattendedMode:
             self._keep_pending(session, content)
         except FileNotFoundError:
             return Notice("", "Atelier: the unattended mode request is not there. Write it again as {}.".format(EXPECTED))
+        except OSError as problem:
+            return Notice("", "Atelier: the unattended mode request could not be saved, so the mode stays off: {}".format(problem))
         except InvalidRequest as problem:
             _remove(self._request_file)
             return Notice("", "Atelier: the unattended mode request is not valid: {}. Write it again as {}.".format(problem, EXPECTED))
@@ -130,7 +132,10 @@ class UnattendedMode:
         if request is None:
             cancelled = "Atelier: the unattended mode request was cancelled. To try again, write a new request."
             return Notice(cancelled, cancelled)
-        line = self._turn_on(session, request)
+        try:
+            line = self._turn_on(session, request)
+        except OSError as problem:
+            line = "Atelier: unattended mode could not be turned on, so it is off: {}".format(problem)
         return Notice(line, line)
 
     def restore(self, session):
@@ -142,7 +147,7 @@ class UnattendedMode:
                 active = json.load(source)
             line = self._line(session, active)
             expired = self._now() >= _time(active["expires_at"])
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             expired = True
         if expired:
             _remove(active_file)
@@ -172,10 +177,7 @@ class UnattendedMode:
         return request
 
     def _check_limit(self, moment):
-        try:
-            remaining = moment - self._now()
-        except OverflowError:
-            remaining = timedelta.max
+        remaining = moment - self._now()
         if remaining <= timedelta(0):
             raise InvalidRequest("'until' has passed")
         if remaining > LONGEST_LIMIT:

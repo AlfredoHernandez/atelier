@@ -44,6 +44,11 @@ class AdminMergeTests(unittest.TestCase):
             "gh pr merge 12 --squash $(cat flags)",
             "gh pr merge 12 --squash --$MODE",
             'gh pr merge "$PR" --squash',
+            "gh pr merge 12 -b -b $A",
+            "gh pr merge 12 -sb text $A",
+            "A=' --admin'; gh pr merge 12$A",
+            "gh pr merge 12${A:+ --admin}",
+            "gh pr -R owner/repo merge 12 $A",
         ]:
             with self.subTest(command=command):
                 decision = check_admin_merge(command)
@@ -62,6 +67,11 @@ class AdminMergeTests(unittest.TestCase):
             'gh pr merge 12 --squash -- "$BRANCH"',
             'gh pr view "$PR" --json state',
             "gh pr merge 12 --squash --body '{a,b}'",
+            'gh pr list --label merge --search "$QUERY"',
+            'gh pr create --base merge --title "$TITLE"',
+            'gh pr merge 12 -sb "$BODY"',
+            'gh pr merge 12 --squash --body --admin',
+            'gh issue list --label pr --search merge "$QUERY"',
         ]:
             with self.subTest(command=command):
                 self.assertIsNone(check_admin_merge(command))

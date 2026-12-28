@@ -164,6 +164,9 @@ class LocalWorkTests(unittest.TestCase):
             'branch=fix/x; git checkout "$branch"',
             "git switch ${BRANCH:-main}",
             "LEVEL=-1; git checkout $branch",
+            "MSG='- wip'; git stash push -m \"$MSG\"",
+            'NAME=-old; git checkout -b "$NAME"',
+            'tar -cf x --file=- a; git checkout "$file"',
         )
 
     def test_asks_before_a_forced_switch_that_discards_changes(self):
