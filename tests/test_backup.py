@@ -128,9 +128,21 @@ class BackupTests(BackupFixture):
 
         result = self.backup()
 
-        self.assert_refused(result, "memories/knowledge/other/plans")
+        self.assert_refused(result, "memories/knowledge/other/plans: Permission denied. Nothing was copied")
         self.assertFalse(self.destination.exists())
         self.assertFalse((self.root / ".state/backup.json").exists())
+
+    def test_a_media_folder_that_cannot_be_read_does_not_stop_the_backup(self):
+        self.write("memories/knowledge/demo/MEMORY.md")
+        self.write("memories/knowledge/demo/demo-pr11/step.md")
+        locked = self.write("memories/knowledge/demo/demo-pr12/step.md").parent
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o700)
+
+        result = self.backup_done()
+
+        self.assertEqual(self.copied(), ["config/repositories.local.json", "memories/knowledge/demo/MEMORY.md"])
+        self.assertIn("Skipped 1: 1 in a media folder.", result.stdout)
 
     def test_a_copy_that_stops_halfway_does_not_look_finished(self):
         self.write("memories/knowledge/demo/MEMORY.md")
@@ -300,6 +312,16 @@ class BackupStatusTests(BackupFixture):
 
     def test_says_nothing_in_a_workspace_with_no_projects_and_no_notes(self):
         self.assertEqual(self.status(), "")
+
+    def test_says_that_the_notes_cannot_be_backed_up_when_a_folder_cannot_be_read(self):
+        locked = self.write("memories/knowledge/demo/plans/plan.md").parent
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o700)
+
+        self.assertEqual(
+            self.status(),
+            f"your notes cannot be backed up: cannot read {locked}: Permission denied\n",
+        )
 
     def test_says_that_notes_were_never_backed_up(self):
         self.write("memories/knowledge/demo/MEMORY.md")

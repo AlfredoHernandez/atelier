@@ -23,6 +23,18 @@ class DoctorBackupTests(DoctorFixture):
             "Run: atelier backup <folder>, with a folder outside Atelier\n",
         )
 
+    def test_warns_when_a_folder_of_notes_cannot_be_read(self):
+        self.add_note()
+        self.note_backup(age_in_days=0)
+        locked = self.root / "memories/knowledge/demo/plans"
+        locked.mkdir(mode=0)
+        self.addCleanup(locked.chmod, 0o700)
+
+        self.assertIn(
+            f"warning: your notes cannot be backed up: cannot read {locked}: Permission denied\n",
+            self.assert_healthy().stderr,
+        )
+
     def test_warns_when_the_last_backup_is_older_than_14_days(self):
         self.add_note()
         self.note_backup(age_in_days=15)

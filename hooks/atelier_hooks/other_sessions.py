@@ -1,5 +1,6 @@
 import contextlib
 import json
+import math
 import os
 import re
 from datetime import timedelta
@@ -23,8 +24,10 @@ def _ago(seconds):
 
 
 def _valid_mark(mark):
-    is_valid = isinstance(mark, dict) and isinstance(mark.get("time"), (int, float)) and isinstance(mark.get("branch", ""), str)
-    return mark if is_valid else None
+    if not isinstance(mark, dict) or not isinstance(mark.get("branch", ""), str):
+        return None
+    time = mark.get("time")
+    return mark if isinstance(time, (int, float)) and math.isfinite(time) else None
 
 
 def _valid_told(told):
@@ -36,7 +39,7 @@ def _read(path):
     try:
         with open(path, encoding="utf-8") as file:
             state = json.load(file)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         state = {}
     state = state if isinstance(state, dict) else {}
     return {"mark": _valid_mark(state.get("mark")), "told": _valid_told(state.get("told"))}

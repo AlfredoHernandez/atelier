@@ -40,6 +40,10 @@ class BackupError(Exception):
     pass
 
 
+class UnreadableNotes(BackupError):
+    pass
+
+
 def now():
     """Seconds since 1970. The tests set ATELIER_NOW."""
     return int(os.environ.get("ATELIER_NOW") or time.time())
@@ -69,11 +73,12 @@ def is_media_folder(name):
 
 
 def cannot_read(error):
-    raise BackupError(f"cannot read {error.filename}: {error.strerror}. Nothing was copied")
+    raise UnreadableNotes(f"cannot read {error.filename}: {error.strerror}")
 
 
 def count_files(folder):
-    return sum(len(files) for _, _, files in os.walk(folder, onerror=cannot_read))
+    """Counts what it can read: the backup skips this folder anyway."""
+    return sum(len(files) for _, _, files in os.walk(folder))
 
 
 def walk_notes(root, skipped):
@@ -208,7 +213,10 @@ def skipped_text(skipped):
 
 def back_up(argument, root):
     destination = checked_destination(argument, root)
-    files, skipped = files_to_copy(root)
+    try:
+        files, skipped = files_to_copy(root)
+    except UnreadableNotes as error:
+        raise BackupError(f"{error}. Nothing was copied")
     if not files:
         print("Nothing to back up: no notes and no local config.")
         return
@@ -241,7 +249,10 @@ def last_backup(root):
 
 
 def status(root):
-    files, _ = files_to_copy(root)
+    try:
+        files, _ = files_to_copy(root)
+    except UnreadableNotes as error:
+        return f"your notes cannot be backed up: {error}"
     if not is_worth_a_backup(root, files):
         return None
     last = last_backup(root)

@@ -279,8 +279,18 @@ class OtherSessionsTests(unittest.TestCase):
     def test_a_state_that_cannot_be_read_counts_as_no_marks(self):
         state = self.root / ".state/checkout-sessions/demo/0123.json"
         now = START.timestamp()
-        for broken in ("{", "[]", '{"mark": []}', '{"mark": {"time": "soon"}}', '{"mark": {"time": %d, "branch": 3}}' % now):
-            with self.subTest(broken=broken):
+        cases = (
+            "{",
+            "[]",
+            '{"mark": []}',
+            '{"mark": {"time": "soon"}}',
+            '{"mark": {"time": %d, "branch": 3}}' % now,
+            '{"mark": {"time": Infinity}}',
+            '{"mark": {"time": NaN}}',
+            "[" * 100_000,
+        )
+        for broken in cases:
+            with self.subTest(broken=broken[:40]):
                 state.parent.mkdir(parents=True, exist_ok=True)
                 state.write_text(broken)
 
