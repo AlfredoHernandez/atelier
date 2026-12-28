@@ -122,6 +122,68 @@ class ProjectMemoryTests(unittest.TestCase):
         for kept in ("handoff-new.md", "handoff-plain.md", "handoff-odd.md", "pending.md", "handoff-body.md"):
             self.assertNotIn(kept, context)
 
+    def lock(self, path, mode=0):
+        path.chmod(mode)
+        self.addCleanup(path.chmod, 0o700)
+
+    def context_with_the_private_facts_rule(self):
+        context = self.reminder("demo").context
+        self.assertIn("memories/knowledge/demo/MEMORY.md", context)
+        self.assertIn("never put one in a commit, a PR, a comment, a ticket or a handoff", context)
+        return context
+
+    def test_still_reminds_when_a_handoff_cannot_be_read(self):
+        self.project("demo")
+        notes = self.root / "memories/knowledge/demo"
+        (notes / "handoff-link.md").symlink_to(notes / "missing.md")
+        (notes / "handoff-folder.md").mkdir()
+        self.handoff("handoff-locked.md", "2026-01-30")
+        self.lock(notes / "handoff-locked.md")
+        self.handoff("handoff-old.md", "2026-01-30")
+
+        context = self.context_with_the_private_facts_rule()
+
+        self.assertIn("handoff-old.md", context)
+        for unread in ("handoff-link.md", "handoff-folder.md", "handoff-locked.md"):
+            self.assertNotIn(unread, context)
+
+    def test_still_reminds_when_the_memory_cannot_be_read(self):
+        self.project("demo")
+        self.lock(self.root / "memories/knowledge/demo/MEMORY.md")
+
+        self.assertNotIn("lines of", self.context_with_the_private_facts_rule())
+
+    def test_still_reminds_when_the_notes_cannot_be_listed(self):
+        self.project("demo")
+        self.handoff("handoff-old.md", "2026-01-30")
+        self.lock(self.root / "memories/knowledge/demo", 0o100)
+
+        self.assertNotIn("handoff-old.md", self.context_with_the_private_facts_rule())
+
+    def test_reads_a_date_in_quotes(self):
+        self.project("demo")
+        self.handoff("handoff-double.md", '"2026-01-30"')
+        self.handoff("handoff-single.md", "'2026-01-30'")
+
+        context = self.reminder("demo").context
+
+        self.assertIn("handoff-double.md", context)
+        self.assertIn("handoff-single.md", context)
+
+    def test_an_impossible_date_is_no_date(self):
+        self.project("demo")
+        self.handoff("handoff-pay.md", "2025-99-99")
+
+        self.assertNotIn("handoff-pay.md", self.reminder("demo").context)
+
+    def test_the_expired_handoffs_come_after_the_rule_about_the_memory(self):
+        self.project("demo")
+        self.handoff("handoff-pay.md", "2026-01-30")
+
+        context = self.reminder("demo").context
+
+        self.assertLess(context.index("It may hold private facts"), context.index("handoff-pay.md"))
+
     def test_the_gate_reports_the_project_whose_agents_file_was_read(self):
         demo = self.project("demo")
         self.project("other")

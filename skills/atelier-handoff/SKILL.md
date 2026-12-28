@@ -53,6 +53,7 @@ The memory is private. The note is not. Before you save it, leave out:
 
 - Secrets, keys and real user data.
 - Security and privacy findings that are not fixed yet.
+- What the project's memory marks `(private)`, and any fact from such an entry.
 - Links that only the user can open, such as a private artifact or a dashboard, unless the user asks for them.
 - What a tool's own memory says about the user.
 - Names, URLs, IDs or data from employers or clients that the reader should not see.

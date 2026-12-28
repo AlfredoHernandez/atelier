@@ -40,6 +40,8 @@ The questions are the choices that step 2 of [plan.md](plan.md) lists. `Ticket r
 - Unattended mode: never ask. Choose yourself, and create the ticket. For a large task, [plan.md](plan.md) comes first and wins: a question that blocks the feature there still blocks it, and then there is no ticket.
 - A release: no questions.
 
+The exception, in every mode: a task that fixes a `(private)` finding of the project's memory. Step 3 of `atelier-memory` says what to ask, and that unattended mode blocks the feature.
+
 When a large task also needs a plan, the questions of both are the same: ask them once.
 
 ## 4. Write it

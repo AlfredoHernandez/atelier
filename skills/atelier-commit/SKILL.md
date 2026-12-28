@@ -56,6 +56,7 @@ Check the proposal against the diff:
 - Every file of the task is in a commit.
 - The message says only what that diff does. Fix or remove claims that the diff does not show.
 - The message follows the format you passed.
+- The message has no fact from a `(private)` entry of the project's memory.
 
 ## 4. Commit, one at a time
 
