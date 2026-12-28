@@ -15,12 +15,28 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The runner's PATH starts with Homebrew: without this, a newer bash and Python would run.
+      - name: Use the bash and Python of macOS
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/system-tools"
+          ln -s /bin/bash /usr/bin/python3 "$RUNNER_TEMP/system-tools/"
+          echo "$RUNNER_TEMP/system-tools" >> "$GITHUB_PATH"
+
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: shellcheck -x setup.sh update.sh scripts/*.sh scripts/checks/*.sh
 
       - name: Tests
         run: python3 scripts/run-tests.py
