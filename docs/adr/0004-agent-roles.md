@@ -64,7 +64,7 @@ The user wants these agents in every project too, without a second copy that wou
 - A replacement that is a skill runs in the caller's context. A review done that way is not independent.
 - When the tool does not offer one of Atelier's agents or cannot start it, the main agent starts a general agent, with no model, that follows its file. It gets the role's limits and the tools in that file. If in the same session the error showed that one of these agents did not start because of its model, the caller may skip the attempt for another agent whose file names the same model, and says so with the reason. This saves a start that is expected to fail the same way. Only if the general agent fails does the caller follow the file in its own context, and a review done there is not independent. Why: see the last trials in "Verified".
 - The caller's final report does not list who did the job of each role, unless the user asks: in every report, that list was noise. It says who did a role only when the agent that the role resolves to did not do it, because then the job may not follow that agent's file, and a review may not be independent. It calls an agent failed only if it tried to start it, and quotes the error.
-- These instructions are written once, in `AGENTS.md`. Skills and rules only name the role.
+- These instructions are written once. Skills and rules only name the role. Until 2026-12-28 they were all in `AGENTS.md`, which loads in every session. Now `AGENTS.md` keeps how to find who does a role, and tells the caller to read all of [roles.md](../roles.md) before it calls one: what to pass to the called agent, what to do when it cannot start, and what the report says.
 
 ### Contracts
 
@@ -87,7 +87,7 @@ The table is what a replacement must respect. Atelier's own agents are not edite
 
 No role pushes without the user's permission. For `babysit`, the user's request is that permission: it does what its row says without asking again, only in that run. The publishing hook asks before each push that is not of a task branch ([ADR 0009](0009-push-the-task-branch-without-asking.md)), so an unattended run pushes only with the command that ADR describes. Any other push stops it. A `/loop` or scheduled task that the user sets up is a request for each of its runs, until they stop it. No agent starts it on its own, except up to three runs, which may merge that PR, after each push of an automatic session to its PR and when that session finds failing checks, review comments or conflicts on it ([ADR 0010](0010-session-mode.md)), and up to three runs per PR, none of which merges, in unattended mode ([ADR 0011](0011-unattended-mode.md)). Otherwise, Atelier suggests it when an open PR has failing checks, review comments or conflicts.
 
-Added on 2026-12-24: `babysit`'s own file looks for the project's rules and checks in `CLAUDE.md`, and Atelier's projects keep them in `AGENTS.md`. The agent file was not edited for this. Whoever starts it, also on a direct request from the user, gives it the commands of `## Project commands`, as step 7 of `atelier-finish-feature` says.
+Added on 2026-12-24: `babysit`'s own file looks for the project's rules and checks in `CLAUDE.md`, and Atelier's projects keep them in `AGENTS.md`. The agent file was not edited for this. Whoever starts it, also on a direct request from the user, gives it the commands of `## Project commands`, as `babysit.md` in the `atelier-finish-feature` skill says.
 
 Added on 2026-12-24, when the user asked for it: `babysit` reads every comment of the PR, fixes the valid ones and answers them. Its file said not to post replies, so this change is in the file itself: a rule passed by the caller would contradict it. The choices:
 
@@ -207,7 +207,7 @@ One code change trial in the Claude Code CLI on 2026-11-26, with the same real p
 
 - The skills are renamed, so the way to call them changes.
 - Agents are linked from `.claude/agents` and `.cursor/agents` to `agents/`, like the skills.
-- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. That is why `AGENTS.md` asks the caller to pass those rules.
+- An agent may not see the user's commit format in `config/rules.local.md` or in a project's `AGENTS.md`. That is why `docs/roles.md` asks the caller to pass those rules.
 - A role that must not edit files cannot rely on `tools` in Cursor. Cursor documents `readonly`, which also blocks commands that change state. Test it with `code-review` on a PR, because it runs `git fetch`.
 - Agents that mention `~/.claude/CLAUDE.md` or the global rules keep doing so. Another user may not have that file.
 - Some agents use `memory: user`. They keep it, so they save notes in the user's home folder. With the same names, the author's old notes still apply.

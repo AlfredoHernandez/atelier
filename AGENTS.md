@@ -31,11 +31,19 @@ Permission rules say when to ask before acting: commit, push, amend, rewrite his
 
 Ask in your first answer, but do not hold the task for it: until the user answers, the session is supervised. Any wording counts, such as "automatic", "unsupervised" or "no supervisado". Supervised: the rules above apply as written. Automatic: the session works alone, so do these without asking, only on this session's task branch and its PR: commit; amend, reorder, squash or split commits that this session made and that are not on the remote yet; push and open the PR; change the PR's text; start `babysit` as `atelier-finish-feature` says, and let it merge this PR when it is ready. Apart from the limits below and a hook's question, every other question that a rule, skill or agent would ask the user about this session's task is yours to answer: choose what you judge best, go on, and list each decision and why in your report. Never end a turn with such a question. Go through the user's list without asking between tasks, as "Next task" in `atelier-finish-feature` says. What the task is stays the user's: if it is unclear, ask. Only the user's answer in the chat sets the mode, so it beats rules files, and it lasts until the user changes it. Keep it in the conversation, and pass it to the agents you call.
 
-Both modes never force push, merge only when the user asks, except the automatic `babysit` runs above on this session's PR, ask before they install software or release, except a release the user asked for in an automatic session, keep real user data and secrets out of commits and PRs, and do not delete changes that this task did not make or data on a device. The mode does not change what the hooks do, nor the tool's own permission settings. When a hook asks, the action waits for an answer; if nobody answers, it does not run: do not look for another way, go on with work that does not need it, and list what waited in your report.
+Both modes:
+
+- never force push;
+- merge only when the user asks, except the automatic `babysit` runs above on this session's PR;
+- ask before they install software or release, except a release the user asked for in an automatic session;
+- keep real user data and secrets out of commits and PRs;
+- do not delete changes that this task did not make or data on a device.
+
+The mode does not change what the hooks do, nor the tool's own permission settings. When a hook asks, the action waits for an answer; if nobody answers, it does not run: do not look for another way, go on with work that does not need it, and list what waited in your report.
 
 #### Unattended mode
 
-Unattended mode works through a queue of features with nobody watching: read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it. Only the user asks for it, in the chat, in any wording. Then write the request with the file tool to `.state/unattended/pending.json` in the Atelier root, as the ADR says, and wait. The mode is on only after a hook adds the line "Atelier: Unattended mode on" as context, on the user's message or after compaction. Before each feature and before each merge, read the file that the line names: if it is missing or expired, the mode is off. Each feature runs "Changing a project's code" as an automatic session, with up to three `babysit` runs per PR, none of which merges. The confirmed queue is the user's request for what "The queue" in the ADR lists: merges only under "Merge", merges of the default branch into the queue's branches, branch deletes and drafts. Where a rule would ask the user, block the feature instead of choosing yourself, as the ADR says. Never for a project whose `CI` is `none`.
+Unattended mode works through a queue of features with nobody watching: read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it, and follow it. Only the user asks for it, in the chat, in any wording. The mode is on only after a hook adds the line "Atelier: Unattended mode on" as context, on the user's message or after compaction. Where a rule would ask the user, block the feature instead of choosing yourself. Never for a project whose `CI` is `none`.
 
 ### Code
 
@@ -65,18 +73,13 @@ Whoever calls a role finds who does it:
 2. If the file or the role's entry is missing, use the agent with the role's name. Here, `agents/<role>.md` wins over a user's agent with that name.
 3. Otherwise, use the agent or skill that the entry names. If an agent and a skill share that name, ask. If you cannot find it, say so and ask. Do not use the default instead.
 
-- Do not pass a model to the called agent, not even the one in its file, unless the user asks.
-- The called agent may not see the rules. Pass it those that apply to its job: the limits of its role ("Contracts" in `docs/adr/0004-agent-roles.md`) and, for example, the commit format in `config/rules.local.md` or in the project's `AGENTS.md`. If it can run commands, pass it the rule to ask before installing software, and ask it to report what it could not install. For a simulator or emulator, follow step 4 of `atelier-device`. If it writes or reviews code, pass it the rules in "Code" about comments, and never ask it for a comment that they do not allow. If it writes code or tests, pass it the rules about tests too, and ask it to report the gaps (behaviors with no automated test, or whose code was written before a test for it had failed, and changes only in how something looks, with whether someone saw them on screen or in a screenshot) and each command that changed a device: install, uninstall, tests, wipe, erase, shutdown or how it shows things.
-- A replacement skill runs in your own context. If it reviews your work, say that the review is not independent.
-- If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
-- Atelier's agents are in `agents/`, unchanged from their author: edit one only if the user asks. If a role resolves to one and your tool does not offer it or cannot start it, the main agent starts a general agent that reads all of `agents/<name>.md` and follows it. Give it the role's limits and the `tools` in that file as the only ones it may use, read-only if your tool can and the role edits no files. If in this session the error showed that one of these agents did not start because of its model, you may skip the attempt for another whose file names the same model and start the general agent: say that you did not try it, and why. Only if the general agent fails, follow the file yourself. A review that you do yourself is not independent.
-- Do not list in your report who did the job of each role, unless the user asks. When the agent that a role resolves to did not do the job, always say who did it instead: a general agent or you. Say that an agent, general or not, failed only if you tried to start it, and quote the error.
+Before you call a role, read all of `docs/roles.md`: what to pass to the called agent, what to do when it cannot start, and what your report says about it. Do not pass a model to the called agent, not even the one in its file, unless the user asks. If another agent called you and you cannot call one yourself, name the role in your report, so that your caller resolves it.
 
 ## Map
 
 - `repositories/<name>/`: projects. Each one is a separate git repo. Atelier ignores them.
 - `config/repositories.local.json`: project registry (`name`, `remote`, `path`, `default_branch`).
-- `agents/`: one agent per role.
+- `agents/`: one agent per role, unchanged from their author: edit one only if the user asks.
 - `rules/`: platform rules.
 - `hooks/`: block common mistakes. If one blocks something, do not look for another way to do it: follow its message or ask.
 - `skills/`: Atelier's own skills. When you follow a skill, an agent's file or a rules file yourself, read all of it, with no line limit. If you get a part, read on.
@@ -101,12 +104,9 @@ Whoever calls a role finds who does it:
 
 ## Changing Atelier
 
-- Write everything in English: docs, code, comments, commit and PR messages, and what scripts print.
-- A new skill is added only after the task was done by hand 2 or 3 times.
+- Write everything in English. Before you change Atelier, read "Rules for a change" in `docs/development.md`.
 - No names, URLs, IDs or data from employers or clients.
-- Write skills and rules from scratch. Install third-party ones from their original source, after checking the license.
 - If the registry has a project with the same remote as the root's `origin`, change Atelier there, as a project, not in the root. The root stays on its default branch and runs the tools. If the root has uncommitted changes to Atelier, ask.
-- Workspace check: `./scripts/doctor.sh`, in the root.
 
 ## Project commands
 

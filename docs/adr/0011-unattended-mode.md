@@ -17,7 +17,7 @@ A new mode, **unattended mode**. It is the automatic mode of ADR 0010, plus a qu
 ### Turning it on
 
 1. The user asks in any wording, such as "work on these three features until they are done" or "hazlo sin supervisión".
-2. The agent writes the request, with the file tool, to `.state/unattended/pending.json`: one project, the queue, the user's limit if they gave one, and the device for slow tests if the project needs one. It does not act on it yet, and asks nothing else in that answer.
+2. The agent writes the request with the file tool to `.state/unattended/pending.json` in the Atelier root: one project, the queue, the user's limit if they gave one, and the device for slow tests if the project needs one. It does not act on it yet, and asks nothing else in that answer.
 3. A hook after that write (`PostToolUse` on `Write`) renames it to `pending-<digest>.json`. `<digest>` is the session id hashed as for the `AGENTS.md` reads (SHA-256, first 32 characters). So the pending request belongs to that session. A file written by a shell command has no owner and is ignored. So is a write from a subagent (a non-empty `agent_id`): a subagent may read hostile text, such as a CI log.
 4. The same hook shows the user the request as the file says it, and keeps a hash of that text: "Atelier: unattended mode for <project>: <features>, until <time>. Slow tests may uninstall the app and its data on <device>. Answer yes in your next message to turn it on." The sentence about the device appears only when the request names one. The agent then waits for the answer.
 5. A hook on the user's message (`UserPromptSubmit` in Claude Code, `beforeSubmitPrompt` in Cursor) reads only its own session's pending request. If the file still matches the hash and the user's next message is a short yes ("sí", "dale", "ok", "yes", "go"), it renames the file to `<digest>.json` and stores `expires_at`: the user's limit, or 12 hours. It adds a line to the context and shows it to the user: "Unattended mode on until <time> for: …, file .state/unattended/<digest>.json", with the same sentence about the device when the request names one.
@@ -41,6 +41,8 @@ Before each feature and before each merge, the agent reads the file that the lin
 - Gradle's slow tests can uninstall the app from an Android emulator and lose its data, so `atelier-test` runs them on an emulator that `scripts/device.py` creates, which has no data of the user and needs no question. Only if the tests must run on an emulator of the user, the agent asks which installed one to use, before it writes the request, and names it in `device` by its AVD name, such as `Medium_Phone`. The hook accepts only such a name and shows it, so the yes also covers those runs on that emulator, and only there: before each run, the emulator must report that name, which a physical device cannot do. A feature whose slow tests would ask is blocked only when the script cannot create an emulator and `device` names none.
 
 ### Each feature
+
+Each feature runs "Changing a project's code" of `AGENTS.md` as an automatic session, with up to three `babysit` runs per PR, none of which merges:
 
 1. `atelier-start-task`, which creates the feature's ticket if it has none.
 2. Tests first and code, as in "Code".
@@ -66,7 +68,15 @@ It uses the merge method that the repository allows, as `babysit` does. If `gh p
 
 ### When a feature is blocked
 
-A feature is blocked when a skill or rule would ask the user anything, such as an unclear "done", a review finding that needs a choice, or software to install. In this mode the agent does not ask: it blocks the feature. It is also blocked when the review or CI is still failing after the tries above, when CI has not finished after 60 minutes, when a comment or a thread still stops the merge and no other run would change that, or the three runs are used, when the PR is still not `CLEAN` after CI passed and one more wait for GitHub, unless it is only behind the default branch or has conflicts, which "The queue" handles once per feature, or when the merge fails. Then the agent:
+A feature is blocked when a skill or rule would ask the user anything, such as an unclear "done", a review finding that needs a choice, or software to install. In this mode the agent does not ask: it blocks the feature. It is also blocked:
+
+- when the review or CI is still failing after the tries above;
+- when CI has not finished after 60 minutes;
+- when a comment or a thread still stops the merge and no other run would change that, or the three runs are used;
+- when the PR is still not `CLEAN` after CI passed and one more wait for GitHub. A PR that is only behind the default branch, or only has conflicts, is not blocked for that: "The queue" handles it, once per feature;
+- when the merge fails.
+
+Then the agent:
 
 - opens its PR as a draft if it has none (`gh pr create --draft`), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why. The comment ends with the line `<!-- atelier:blocked -->`, so a later `babysit` run does not read it as the owner's feedback. A feature blocked by a `(private)` finding gets no PR and no comment, as step 3 of `atelier-memory` says;
 - writes the question for the user in the report;
@@ -105,7 +115,7 @@ At the end, in the chat and as a notification where the tool can send one:
 - each feature with its PR, merged or blocked, and why;
 - the questions for the user;
 - the actions that waited for a hook;
-- the gaps in the tests, as the "Roles" section asks.
+- the gaps in the tests, as [roles.md](../roles.md) asks.
 
 ### Hooks
 
@@ -157,7 +167,7 @@ Each step is its own PR:
 2. The rules: a short "Unattended mode" section in `AGENTS.md` that points to this ADR, with the extra `babysit` runs, and the same change in ADR 0004's `babysit` row.
 3. A trial on a test repository with two or three small features, written up in "Verified" here.
 
-A skill for the loop comes only after two or three runs by hand, as "Changing Atelier" says.
+A skill for the loop comes only after two or three runs by hand, as "Rules for a change" in [development.md](../development.md) says.
 
 ## Step 1: the hooks
 
@@ -174,6 +184,8 @@ Done on 2026-12-13, with unit tests only. The rules came in step 2.
 ## Step 2: the rules
 
 Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it. The mode can be used now, but the status stays "proposed" until the trial of step 3 checks what "To be verified" lists.
+
+Changed on 2026-12-28: `AGENTS.md` loads in every session, and this mode is rare. Its part there now keeps only the rules that must hold before this ADR is read: only the user asks for the mode, only the hook's line turns it on, a question blocks the feature, and never with `CI: none`. It tells the agent to read all of this ADR first. The rest was already here: the request file, the check of the file before each feature and each merge, the `babysit` runs and what the confirmed queue covers.
 
 ## Step 3: the first trial
 
