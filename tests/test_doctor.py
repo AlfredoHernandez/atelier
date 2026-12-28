@@ -6,6 +6,8 @@ import unittest
 from support import WorkspaceTestCase
 from test_key_rules import MAX_AGENTS_LINES
 
+NOW = 1798452000
+DAY = 24 * 60 * 60
 RULE = """---
 description: Swift
 globs: "**/*.swift"
@@ -27,6 +29,12 @@ class DoctorFixture(WorkspaceTestCase):
         self.write("rules/swift.md", RULE)
         (self.root / "skills").mkdir()
         self.assertEqual(self.run_script("../setup.sh").returncode, 0)
+        self.env["ATELIER_NOW"] = str(NOW)
+        self.note_backup(age_in_days=0)
+
+    def note_backup(self, age_in_days):
+        state = {"time": NOW - age_in_days * DAY, "folder": "/backups/atelier"}
+        self.write(".state/backup.json", json.dumps(state))
 
     def write(self, relative, content):
         path = self.root / relative
@@ -81,8 +89,9 @@ class DoctorTests(DoctorFixture):
 
     def test_only_warns_when_a_project_has_no_agents_file(self):
         self.add_project()
+        (self.root / "repositories/demo/AGENTS.md").unlink()
 
-        self.assertIn("AGENTS.md", self.assert_healthy().stderr)
+        self.assertIn("demo has no AGENTS.md", self.assert_healthy().stderr)
 
     def test_warns_when_a_project_names_a_tracker_but_not_where_its_tickets_go(self):
         self.add_project(files={"AGENTS.md": "# Demo\n\n## Project commands\n\n- Tickets: plane\n"})

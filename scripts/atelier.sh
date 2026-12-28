@@ -30,6 +30,8 @@ usage: atelier [<command> [<arguments>]]
   atelier doctor                  check the workspace
   atelier setup [<options>]       run the setup again, or change one setting
   atelier friction [<options>]    show what stopped the agent (atelier friction --help)
+  atelier backup <folder>         copy your notes and local config to that folder
+  atelier check-project <name>    check the ## Project commands of a project
   atelier help                    show this help
 EOF
 }
@@ -49,6 +51,8 @@ update) shift && run update.sh "$@" ;;
 doctor) shift && run scripts/doctor.sh "$@" ;;
 setup) shift && run setup.sh "$@" ;;
 friction) shift && run scripts/friction-report.py "$@" ;;
+backup) shift && run scripts/backup.py "$@" ;;
+check-project) shift && run scripts/check-project-commands.py "$@" ;;
 help | -h | --help) usage ;;
 *)
   if is_opener "$command"; then
