@@ -82,6 +82,78 @@
     setTimeout(type, 600);
   }
 
+  function playFlow() {
+    const flow = document.querySelector(".flow");
+    if (!flow) return;
+    const steps = all(".steps li", flow);
+    const track = document.createElement("div");
+    const fill = document.createElement("span");
+    const toggle = document.createElement("button");
+    let current = 0;
+
+    const buttons = steps.map((step, index) => {
+      const title = step.querySelector("h3").textContent;
+      const button = document.createElement("button");
+      const dot = document.createElement("i");
+      const label = document.createElement("span");
+      button.type = "button";
+      button.setAttribute("aria-label", `Step ${index + 1}: ${title}`);
+      dot.textContent = index + 1;
+      label.textContent = title;
+      button.append(dot, label);
+      button.addEventListener("click", () => {
+        setPlaying(false);
+        show(index);
+      });
+      return button;
+    });
+
+    function show(index) {
+      current = index;
+      steps.forEach((step, position) => {
+        step.classList.toggle("current", position === index);
+        step.classList.toggle("past", position < index);
+      });
+      buttons.forEach((button, position) => {
+        button.classList.toggle("done", position < index);
+        if (position === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+      track.style.setProperty("--at", index);
+    }
+
+    function setPlaying(playing) {
+      flow.classList.toggle("playing", playing);
+      toggle.textContent = playing ? "Pause" : "Play";
+    }
+
+    track.className = "track";
+    track.setAttribute("role", "group");
+    track.setAttribute("aria-label", "Steps of a code change");
+    fill.className = "fill";
+    track.append(fill, ...buttons);
+    toggle.type = "button";
+    toggle.className = "play";
+    toggle.addEventListener("click", () => setPlaying(!flow.classList.contains("playing")));
+    flow.prepend(track);
+    flow.append(toggle);
+    flow.classList.add("live");
+
+    flow.addEventListener("animationend", (event) => {
+      if (event.animationName === "dwell") show((current + 1) % steps.length);
+    });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => flow.classList.toggle("inview", entry.isIntersecting), {
+        threshold: 0.4,
+      }).observe(flow);
+    } else {
+      flow.classList.add("inview");
+    }
+
+    show(0);
+    setPlaying(!reducedMotion);
+  }
+
   function chooseMode() {
     const buttons = all(".modes button");
     const steps = document.querySelector(".steps");
@@ -137,6 +209,7 @@
   switchTheme();
   revealOnScroll();
   playSession();
+  playFlow();
   chooseMode();
   openHookCases();
   followPointerOnSkills();
