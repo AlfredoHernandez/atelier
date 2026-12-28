@@ -15,13 +15,7 @@ If it is missing or `none`, ask. Do not invent a command.
 
 ## 2. Build
 
-Run the command from the project root. Save the output to a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-build.log`:
-
-```bash
-(cd <path> && set -o pipefail && <command>) > <log> 2>&1; echo "exit $?"
-```
-
-The parentheses leave your terminal in the folder it was in. `pipefail` keeps the failure when the command has a pipe (`|`). Do not add pipes after it: the exit code must be the command's.
+Run the command from the project root. Save the output to a log in the temporary folder, outside Atelier, for example `${TMPDIR:-/tmp}/atelier-<project>-build.log`. Use the form that step 3 of `atelier-test` gives and explains, with no pipe after it: `(cd <path> && set -o pipefail && <command>) > <log> 2>&1; echo "exit $?"`.
 
 The exit code decides whether it built. `Build` may not compile the tests: if the error is in a test file, check it with the test command.
 

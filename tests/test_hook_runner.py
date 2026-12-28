@@ -189,6 +189,15 @@ class ClaudeRunnerTests(RunnerTestCase):
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "gh pr merge 12 --admin"})), "deny")
 
+    def test_denies_a_commit_that_skips_the_project_hooks(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "git commit -n -m 'Fix the list'"})), "deny")
+
+    def test_denies_simctl_on_whichever_simulator_is_booted(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "xcrun simctl erase booted"})), "deny")
+
+    def test_asks_before_connected_tests_that_name_no_device(self):
+        self.assertEqual(self.decision(self.pre("Bash", {"command": "./gradlew connectedDebugAndroidTest"})), "ask")
+
     def test_deny_wins_over_ask(self):
         command = 'git reset --hard && git commit -m "Made by Claude"'
 
@@ -542,6 +551,12 @@ class CursorRunnerTests(RunnerTestCase):
 
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.shell("gh pr merge 12 --admin")["permission"], "deny")
+
+    def test_denies_a_push_that_skips_the_project_hooks(self):
+        self.assertEqual(self.shell("git push --no-verify origin feature/x")["permission"], "deny")
+
+    def test_denies_simctl_on_whichever_simulator_is_booted(self):
+        self.assertEqual(self.shell("xcrun simctl install booted Demo.app")["permission"], "deny")
 
     def test_lets_the_task_branch_and_its_pr_go_out_without_asking(self):
         self.make_demo_repository()

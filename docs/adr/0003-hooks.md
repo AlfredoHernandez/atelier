@@ -26,6 +26,9 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | No attribution: `Co-Authored-By` or "Generated with / Made by / Created with" an AI, as a line of its own in a commit | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
+| No skipped hooks: `git commit --no-verify` or `-n`, also in a group such as `-nm`, and `git push --no-verify`, added on 2026-12-28 | `deny` |
+| Named device: `simctl` with `booted` in the place of the device, in any subcommand but `list` and `help`, added on 2026-12-28 | `deny` |
+| Named device: a Gradle `connected*AndroidTest` or `connectedCheck` task with no `ANDROID_SERIAL=<serial>` in the command, added on 2026-12-28 | `ask`: asks for your permission |
 | Unattended mode state: writing in `.state/unattended/` other than `pending.json`, as ADR 0011 says | `deny` |
 | Release permission: writing in `.state/release/`, as [ADR 0013](0013-release-on-request.md) says | `deny` |
 | Scheduled prompts: a `ScheduleWakeup` or `CronCreate` whose prompt is the release command or a short yes, as ADR 0013 says. Only Claude Code | `deny` |
@@ -71,6 +74,10 @@ ADR 0011 also adds hooks that answer nothing to allow or deny: after the write o
 - Cursor also runs the hooks in `.claude/settings.json`, so some run twice. It does not change the result.
 - In Cursor, commands are decided only in `beforeShellExecution`.
 - The neutral response in Cursor is `{}`. Do not use `allow`: it could approve commands without asking you.
+- Added on 2026-12-28, three rules that were only text in the skills, in `atelier-commit` and `atelier-device`:
+  - `git commit --no-verify`, `git commit -n` and `git push --no-verify` are rejected, and the answer says to fix what the project's hook reports. The value of an option such as `-m` or `-F` is not read as flags, so a message that talks about `-n` passes. In `git push`, `-n` is a dry run and passes. A variable is rejected only when the same command sets it to an option, as for `git add`. When braces hide the words of the commit and one of them could be the option, such as `git commit {-n,-q}`, the answer asks for each option written literally.
+  - `simctl` with `booted` as the device is rejected: it is whichever simulator is on, which can be the one of another session. The device is the first word after the subcommand that is not an option, or any of them for `erase`, `delete`, `shutdown`, `pbsync` and `pair`. `simctl list devices booted` passes, and so does the word in another place, such as a path or the text of a `push`.
+  - A Gradle task named `connected...AndroidTest` or `connectedCheck` asks when the command has no `ANDROID_SERIAL=<serial>`: without it the tests run on every connected device. An empty serial, such as `ANDROID_SERIAL=""`, is not one. Gradle started by a shell, such as `bash ./gradlew`, is read too. A dry run (`-m` or `--dry-run`) passes, and so does a task that is only the value of `-x`, `--exclude-task` or `--task`. It is a question and not a rejection, because one device may be all there is. When nobody can answer, the command does not run, so `atelier-test` always sets the serial.
 
 ## If something fails
 
@@ -98,6 +105,7 @@ A hook filters common mistakes. It is not a security barrier.
 - Editing with a command (`sed -i`, redirections, `mv`) does not go through the `AGENTS.md` hook. In a trial on 2026-11-30, a Claude Code session wrote its Kotlin code with commands, so this hook did not check those edits. `AGENTS.md` now asks for the file tools to write and change files, which is only an instruction. It lets commands move, delete and restore files, and the hook does not check those either.
 - Since 2026-12-19, a substitution such as `$(pwd)` or a redirection such as `2>/dev/null` among the words of a command no longer hides it, nor does a comment with an apostrophe, such as `# Don't keep it`. The substitutions in the body of an unquoted heredoc (`<<EOF`) are checked too, since the shell runs them. Before, `git -C $(pwd) push origin main` and `git -C $(pwd) reset --hard` ran without a question.
 - Not checked: git aliases, git inside a script or in text sent to a shell (`bash <<EOF`), a program name from a substitution (`$(which git) push`), `eval`, messages created by another command (`-m "$(cat file)"`), `merge -m` and PR descriptions.
+- Hooks can still be skipped in ways that the hook does not see: `git -c core.hooksPath=<folder> commit`, the `core.hooksPath` setting, `HUSKY=0` and the like, and `--no-verify` in `git merge`, `git rebase` or `git am`. `booted` is not seen in a variable, in `xcodebuild -destination`, or in a tool other than `simctl`. A message that talks about `-n` is rejected by mistake when braces or a quote that is not closed keep the hook from reading the commit, such as `git commit src/{a,b}.py -m 'Drop the -n flag'`: name each file. For Gradle, a task written in short form, such as `cDAT`, is not seen, nor Gradle after a shell option that takes a value, such as `bash -o pipefail ./gradlew`. Any `ANDROID_SERIAL=` text with a value in the command counts as set, also in an `echo`. A serial that the shell exported in an earlier command is not seen, so that command asks.
 - Reading a single line of `AGENTS.md` counts as reading it. The hook does not check that the rules are followed.
 - The hooks only load in sessions opened at the Atelier root.
 

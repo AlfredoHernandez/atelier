@@ -51,13 +51,7 @@ Propose a version with semantic versioning: a minor version when something was a
 
 ## 3. Make the release branch
 
-Check the state first, as steps 3 and 5 of the `atelier-start-task` skill do. If the working tree is not clean, if it says `HEAD (no branch)`, or if the current branch has commits that are not on the remote, ask. Then:
-
-```bash
-git -C <path> switch <default_branch>
-git -C <path> pull --ff-only
-git -C <path> status --short --branch
-```
+Check the state first, as steps 3 and 5 of the `atelier-start-task` skill do. If the working tree is not clean, if it says `HEAD (no branch)`, or if the current branch has commits that are not on the remote, ask. Then update the default branch with the commands of that step 5, and run `git -C <path> status --short --branch` again.
 
 If it says `ahead`, stop and ask: those unpushed commits would ship with no review.
 

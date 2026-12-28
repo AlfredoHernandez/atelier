@@ -72,3 +72,12 @@ To change Atelier itself, add it as one of your projects:
 ```
 
 It clones Atelier in `repositories/<name>`, named after the remote, such as `repositories/atelier`. The agent then changes Atelier there, with the same flow as any project, and the root stays on `main` and runs the tools. A merged change reaches the root with `./update.sh` after a release, or with `./update.sh --main` before one. See [ADR 0008](adr/0008-change-atelier-from-its-clone.md).
+
+## Rules for a change
+
+The agent reads these before it changes Atelier. "Changing Atelier" in [AGENTS.md](../AGENTS.md) has the others.
+
+- Write everything in English: docs, code, comments, commit and PR messages, and what scripts print.
+- A new skill is added only after the task was done by hand 2 or 3 times.
+- Write skills and rules from scratch. Install third-party ones from their original source, after checking the license.
+- Workspace check: `./scripts/doctor.sh`, in the root.

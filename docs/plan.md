@@ -169,13 +169,13 @@ Each project declares its own values. This keeps the skills generic.
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |
 | `atelier-firebase` | Remote config and Crashlytics. Not built |
 
-The other skills in both tables are built. Atelier has 14 skills, and the target below is fewer than 15, so building either of the last two would break it.
+The other skills in both tables are built. Atelier has 15 skills, and the target below is at most 15, so building either of the last two would break it. A test compares both numbers with the folders in `skills/`.
 
 To clean up branches or review PRs, use your rules and the `babysit` role first. Do not create a skill yet.
 
 Adding a project is a script (`add-project.sh`), not a skill.
 
-**Target:** fewer than 15 skills of our own. To stay under it, planning a large task and explaining a PR, added on 2026-12-19 at the user's request, are parts of `atelier-start-task` and `atelier-ci-check`, and not new skills. So is writing a ticket, added on 2026-12-25.
+**Target:** at most 15 skills of our own. It was fewer than 15 until 2026-12-27, when `atelier-memory` was added at the user's request as the 15th: the old target was broken by one, so it now says what is true. To stay within it, planning a large task and explaining a PR, added on 2026-12-19 at the user's request, are parts of `atelier-start-task` and `atelier-ci-check`, and not new skills. So is writing a ticket, added on 2026-12-25.
 
 ## 8. Hooks
 
@@ -186,6 +186,8 @@ Adding a project is a script (`add-project.sh`), not a skill.
 | No attribution | Rejects `Co-Authored-By` and "Generated with" text in commits | 2 |
 | Read `AGENTS.md` first | Blocks editing code in `repositories/<name>/` if the session did not read that project's `AGENTS.md` | 2 |
 | No admin merge | Rejects `gh pr merge --admin` (ADR 0011) | 5 |
+| No skipped hooks | Rejects `git commit --no-verify`, `git commit -n` and `git push --no-verify` | 5 |
+| Named device | Rejects `simctl` with `booted` as the device. Asks before Gradle's connected tests with no `ANDROID_SERIAL` in the command | 5 |
 | Unattended mode | Shows the request, checks the user's yes, keeps and ends the mode's state (ADR 0011) | 5 |
 | Format | After editing, formats only that file | Later, and only if needed |
 

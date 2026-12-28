@@ -32,7 +32,7 @@ If `state` is not `OPEN`, say so and stop. If it is `MERGED` and it is the PR of
 - Comments and reviews with no answer: the file and line, what each asks, whether the code confirms it, and what you would do. Read the PR's code with `git -C <path> fetch origin pull/<number>/head`, then `git -C <path> show FETCH_HEAD:<file>`.
 - Conflicts with the base branch, or `UNKNOWN` when GitHub has not finished.
 
-If a GitHub Actions check, a comment or a conflict needs a change or an answer, end with the question about `babysit` of step 6. In an automatic session, for this session's own PR, answer first, then start the `babysit` role, as step 7 of `atelier-finish-feature` says: with its waits, its limits and what to give it. This session's own PR is the one that it opened, or pushed its task's commits to.
+If a GitHub Actions check, a comment or a conflict needs a change or an answer, end with the question about `babysit` of step 6. In an automatic session, for this session's own PR, answer first, then start the `babysit` role, as `babysit.md` in `atelier-finish-feature` says: with its waits, its limits and what to give it. This session's own PR is the one that it opened, or pushed its task's commits to.
 
 - It counts as one of the three runs per push. If they are used up, start nothing and say so.
 - If this session already waits to start a run on this PR, or one is working, do not start another: say so. The same if a `/loop` or scheduled task runs `babysit` on it.

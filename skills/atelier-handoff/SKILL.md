@@ -17,12 +17,7 @@ If the user did not say who the note is for and what it is about, ask once. The 
 
 Do not write the state from memory. Read the project's `memories/knowledge/<project>/MEMORY.md`, then check it against git. Find each repo of the task in the registry, with its `path` and `default_branch`. For Atelier with no clone there, use its root: `git -C <path> symbolic-ref --short refs/remotes/origin/HEAD` shows its default branch, after `origin/`. If a folder has no `.git`, skip it and say so: `git` and `gh` would act on the Atelier repo.
 
-```bash
-git -C <path> fetch origin
-git -C <path> status --short --branch --untracked-files=all
-git -C <path> log --oneline origin/<default_branch>..HEAD
-(cd <path> && gh pr list --head <branch> --state all --json number,state,url)
-```
+In each repo, run the commands of step 7 of `atelier-memory`, all but the `switch` and the `pull`: the handoff changes no branch and no file. They fetch, list the task's branch and its PRs, and show the status and the commits that the default branch does not have.
 
 ## 3. Write the note
 
