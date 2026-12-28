@@ -93,7 +93,7 @@ The mode does not change what the hooks do. No rules file does (ADR 0003). In an
 - `babysit` on a `/loop` until the PR is merged. Repeating it is the user's choice. Still rejected on 2026-12-14: the session repeats it at most three times per push, not until the PR is merged.
 - Letting the automatic `babysit` run merge. A merge writes to the default branch, and the user did not ask for it. Reversed on 2026-12-14: choosing an automatic session is that request, for its own PR. The checks that `babysit` needs before a merge, and branch protection on GitHub, still guard the default branch.
 - Letting automatic mode rewrite pushed commits. That needs a force push.
-- A limit on review rounds in an automatic session, as the two of unattended mode. On 2026-12-24 the user chose no limit: the agent decides when to stop, and says why in the report.
+- A limit on review rounds in an automatic session, as the two of unattended mode. On 2026-12-24 the user chose no limit: the agent decides when to stop, and says why in the report. Since ATL-15, a round with a blocker or a major finding always gets a second round on the fixes; after it, the agent still decides.
 
 - Going on with a roadmap when the user asked for one of its tasks. In the sessions read on 2026-12-24, the user often changed the order or added details when they started the next task.
 

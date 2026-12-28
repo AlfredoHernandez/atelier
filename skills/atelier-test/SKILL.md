@@ -13,7 +13,7 @@ Follow "Working on a project" in Atelier's `AGENTS.md`. Use `Fast tests` and `Sl
 
 If the command you need is missing, or `Fast tests` is `none`, ask. Do not invent a command.
 
-To write or change tests, follow the platform rule. While you work on a task, keep a list of each test that you add or change, with whether it failed before the code was written, and on what. Write it down when you run the test, not from memory at the end: `atelier-finish-feature` puts it in the PR, and a test that passed the first time is a gap to name there.
+To write or change tests, follow the platform rule. While you work on a task, keep a list of each test that you add or change, with whether it failed before the code was written, and on what. Write it down when you run the test, in a file in the temporary folder, not from memory at the end: `atelier-finish-feature` puts it in the PR, and a test that passed the first time is a gap to name there.
 
 ## 2. Choose what to run
 
@@ -50,7 +50,7 @@ In an automatic session that is not in unattended mode, do not run them when ste
 
 An agent that cannot ask the user does not run those tests when step 2 says to ask. It tells its caller. The caller asks the user, or in unattended mode follows the paragraph above, and runs them itself, after its own check. A caller that cannot ask either tells its own caller.
 
-When you ask an agent to write or run tests, pass it this section. If the tests use a simulator or emulator, also reserve and boot the device for it, and give it what step 4 of `atelier-device` says and the first paragraph of step 3 below. An agent that got no device does not run those tests: it tells its caller.
+When you ask an agent to write or run tests, pass it this section. If it writes tests, ask it to return this list for its tests, as step 1 says. If the tests use a simulator or emulator, also reserve and boot the device for it, and give it what step 4 of `atelier-device` says and the first paragraph of step 3 below. An agent that got no device does not run those tests: it tells its caller.
 
 ## 3. Run
 
