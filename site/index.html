@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="dark light">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
-  <script>document.documentElement.classList.add("js")</script>
+  <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("atelier-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -27,6 +27,12 @@
       <a href="changelog.html">Changelog</a>
     </nav>
     <a class="repo" href="https://github.com/AlfredoHernandez/atelier">GitHub</a>
+    <button class="theme" type="button" aria-label="Switch theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+        <path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+      </svg>
+    </button>
   </header>
 
   <main id="main">
@@ -78,19 +84,28 @@
         <p data-for="automatic">The agent works alone on its task branch and its PR, and lists each decision in its report. It never force pushes.</p>
       </div>
 
-      <ol class="steps" data-mode="supervised" data-reveal>
-        <li><span>1</span><h3>You ask</h3><p>"Add a logout button to the settings screen." Plain words, no commands.</p></li>
-        <li><span>2</span><h3>Branch</h3><p>The agent reads the project's <code>AGENTS.md</code>, creates the ticket, if the project has a tracker, and the task branch.</p></li>
-        <li><span>3</span><h3>Tests first</h3><p>A test fails on what it checks. Then the code makes it pass.</p></li>
-        <li><span>4</span><h3>Commit</h3><p>One logical change in each commit, with a clear message.</p></li>
-        <li><span>5</span><h3>Review</h3><p>Format, the full tests and a code review. The real findings get fixed.</p></li>
-        <li><span>6</span><h3>Pull request</h3>
-          <p data-for="supervised">The agent shows you the commits and the PR text, and asks before it pushes.</p>
-          <p data-for="automatic">The agent pushes the branch and opens the PR without asking.</p></li>
-        <li><span>7</span><h3>Merge</h3>
-          <p data-for="supervised">You decide: more changes, <code>babysit</code>, or merge it yourself.</p>
-          <p data-for="automatic"><code>babysit</code> fixes failing checks and valid comments, then merges when the PR is ready.</p></li>
-      </ol>
+      <div class="flow" data-reveal>
+        <ol class="steps" data-mode="supervised">
+          <li><span>1</span><h3>You ask</h3><p>Plain words, no commands. You do not name a skill.</p>
+            <pre class="trace"><b>you</b> Add a logout button to the settings screen</pre></li>
+          <li><span>2</span><h3>Branch</h3><p>The agent reads the project's <code>AGENTS.md</code>, creates the ticket, if the project has a tracker, and the task branch.</p>
+            <pre class="trace"><b>git</b> switch -c feature/ABC-12-logout-button</pre></li>
+          <li><span>3</span><h3>Tests first</h3><p>A test fails on what it checks. Then the code makes it pass.</p>
+            <pre class="trace"><b>test</b> logout clears the session   <i>fails</i> → <em>passes</em></pre></li>
+          <li><span>4</span><h3>Commit</h3><p>One logical change in each commit, with a clear message.</p>
+            <pre class="trace"><b>git</b> commit   Add logout button to settings</pre></li>
+          <li><span>5</span><h3>Review</h3><p>Format, the full tests and a code review. The real findings get fixed.</p>
+            <pre class="trace"><b>review</b> 0 blockers, 1 minor   <em>fixed</em></pre></li>
+          <li><span>6</span><h3>Pull request</h3>
+            <p data-for="supervised">The agent shows you the commits and the PR text, and asks before it pushes.</p>
+            <p data-for="automatic">The agent pushes the branch and opens the PR without asking.</p>
+            <pre class="trace"><b>gh</b> pr create   [ABC-12] Add logout button</pre></li>
+          <li><span>7</span><h3>Merge</h3>
+            <p data-for="supervised">You decide: more changes, <code>babysit</code>, or merge it yourself.</p>
+            <p data-for="automatic"><code>babysit</code> fixes failing checks and valid comments, then merges when the PR is ready.</p>
+            <pre class="trace"><b>main</b> [ABC-12] Add logout button   <em>merged</em></pre></li>
+        </ol>
+      </div>
       <p class="note" data-reveal>These are instructions: the agent may not follow all of them. Only the hooks are checked by a program.</p>
     </section>
 
