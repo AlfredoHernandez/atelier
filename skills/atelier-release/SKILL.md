@@ -91,6 +91,8 @@ git -C <path> push -u origin release/<version>:refs/heads/release/<version>
 
 Repeat `--label` for each label, and leave it out if none fits.
 
+Then add a block for the release under `Current work` in the project's memory, as `atelier-memory` says: the version, the PR's number, the commit that you pushed, which is the one that is built, and "do not merge other PRs until the tag".
+
 ## 5. Report and wait for the store
 
 Report the PR URL, the version, the release changes, what ran and its result, and what the push started. For a store, then say:
@@ -119,3 +121,4 @@ Only when the user says the store published the version or, with no store, once 
 
 5. Merging the release PR needs the user's word in the chat. "In an automatic session" says when the request already gave it.
 6. After the merge, update the default branch and delete the release branch as "After the merge" in the `atelier-finish-feature` skill says. A merge that you made in an automatic session counts there as one by `babysit`, also to delete the branch.
+7. Once the tag is pushed, remove the block of the release from the project's memory.

@@ -26,7 +26,7 @@ git -C <path> log --oneline origin/<default_branch>..HEAD
 
 ## 3. Write the note
 
-Save it in the Atelier root, as `memories/knowledge/<project>/handoff-<name>.md`, where `<name>` is short, such as the topic or the branch without its type. Git ignores that folder. With more than one project, write one note, in the main one. If the file exists, read it and replace what is no longer true.
+Save it in the Atelier root, as `memories/knowledge/<project>/handoff-<name>.md`, where `<name>` is short, such as the topic or the branch without its type. Git ignores that folder. With more than one project, write one note, in the main one. If the file exists, read it, replace what is no longer true and set its `expires` date again.
 
 The note starts with the day that it expires, 7 days after today, so that an old copy is not taken for the current state:
 
@@ -63,4 +63,4 @@ If you are not sure about a fact, leave it out, and list it for the user in the 
 
 Give the path of the note and the day that it expires. Say what you left out and why. Say what is only on this computer, such as changes with no commit or commits with no push: the reader cannot see them.
 
-Add a line for the note under `Notes` in the project's memory. Delete the handoffs of the project that expired, as step 8 of `atelier-memory` says.
+Add a line for the note under `Notes` in the project's memory. Delete the handoffs of the project that expired, without asking, and name each one, as step 8 of `atelier-memory` says.

@@ -118,7 +118,15 @@ Only with a ticket from step 4 or one that you created, and only if the work sta
 
 ### Add the task to the project's memory
 
-Only if the work starts now, not for a plan alone. Add a block for this task under `Current work` in the project's memory, as `atelier-memory` says, with its branch, its ticket and its goal in the user's words. Create the file if it is missing. Do not ask, in any session mode: the file stays on this computer.
+Only if the work starts now, not for a plan alone. First remove each block under `Current work` whose branch has a PR and no open one:
+
+```bash
+(cd <path> && gh pr list --head <branch> --state all --json state,number)
+```
+
+Keep a block with no PR, and the block of a task that this session works on. If `gh` fails, such as with no network, leave the block and say so.
+
+Then add a block for this task under `Current work` in the project's memory, as `atelier-memory` says, with its branch, its ticket and its goal in the user's words. Create the file if it is missing. Do not ask, in any session mode: the file stays on this computer.
 
 ## 7. Report
 

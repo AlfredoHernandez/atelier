@@ -70,6 +70,7 @@ A feature is blocked when a skill or rule would ask the user anything, such as a
 
 - opens its PR as a draft if it has none (`gh pr create --draft`), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why. The comment ends with the line `<!-- atelier:blocked -->`, so a later `babysit` run does not read it as the owner's feedback;
 - writes the question for the user in the report;
+- writes why it is blocked in the task's block of the project memory, as `atelier-memory` says;
 - goes on with the next feature, unless the user said it depends on this one.
 
 A review finding that needs the user's choice does not block the feature only when all of these are true: the reviewer marks it as minor or a nit, not as a blocker or major; it is not about a bug, security, data loss, a failing "done" or a broken rule; and the reviewer says that keeping the code is a valid option. Then the agent keeps the code, writes the question in the PR description and in the report, not as a review thread, and goes on. The user can still change it in a later task.

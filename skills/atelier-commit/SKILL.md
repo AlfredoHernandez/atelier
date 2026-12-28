@@ -95,3 +95,5 @@ If a hook rejects the commit, fix the cause. Do not use `--no-verify` or look fo
 ## 5. Report
 
 Say which commits you made, with their short hash and subject, and what is still not committed and why. Say that nothing was pushed.
+
+If a commit closed a choice or recorded a try that failed, update the block of the task in the project's memory, as step 5 of `atelier-memory` says.

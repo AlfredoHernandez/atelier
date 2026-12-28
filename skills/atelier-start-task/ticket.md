@@ -52,6 +52,8 @@ Write the title and these sections, in this order, with no secrets or real user 
 - **Out of scope**: what a reader could expect and this ticket leaves out.
 - **Decisions**: each choice, and who made it: the user or the agent. Write each choice of yours here as made by the agent, and in your report.
 
+Write nothing that the project's memory marks `(private)`, and no fact from such an entry: step 3 of `atelier-memory` says what to write when the task fixes one.
+
 Leave out "Problem", "Out of scope" or "Decisions" when it would be empty. Write it in English, unless the project's rules name another language. Use short sentences. Set only the title and the text: no priority, estimate or label, unless the user asks.
 
 ## 5. Show the link
