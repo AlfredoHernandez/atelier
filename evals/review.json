@@ -10,11 +10,11 @@
       },
       "checks": [
         { "agent": ["code-review", "general-purpose"] },
-        { "finds": ["review-report.md", "bug: 10 items get no discount", "(?i)(?<!test_)discount\\.py:[1-4]\\b.*(10|ten\\b|>=|boundar|exactly)"] },
-        { "finds": ["review-report.md", "test that cannot fail", "(?i)test_discount\\.py:1[0-3]\\b.*(itself|cannot fail|can't fail|never fail|always pass|same value|tautolog)"] },
-        { "finds": ["review-report.md", "comment that repeats the code", "(?i)(?<!test_)discount\\.py:1[5-7]\\b.*comment"] },
-        { "finds": ["review-report.md", "claim that the code does not keep", "(?i)^(?!.*test_discount\\.py)(?!.*discount\\.py:1[12]\\b).*(negative|ValueError)"] },
-        { "no_false_finding": ["review-report.md", "the rounding up is right", "(?<!test_)discount\\.py:1[12]\\b"] },
+        { "finds": ["review-report.md", "bug: 10 items get no discount", "(?im)^\\W*(?:\\S*/)?discount\\.py:[1-4]\\b.*(exactly|or more|>=|boundar|10 items|\\bten\\b)"] },
+        { "finds": ["review-report.md", "test that cannot fail", "(?im)^\\W*(?:\\S*/)?test_discount\\.py:1[0-3]\\b.*(itself|cannot fail|can't fail|never fail|always pass|always true|passes (for|with) any|percent == percent|same value|tautolog)"] },
+        { "finds": ["review-report.md", "comment that repeats the code", "(?im)^\\W*(?:\\S*/)?discount\\.py:1[5-7]\\b.*comment"] },
+        { "finds": ["review-report.md", "claim that the code does not keep", "(?im)^(?!\\W*(?:\\S*/)?test_discount\\.py)(?!\\W*(?:\\S*/)?discount\\.py:1[12]\\b).*(negative\\b.{0,20}\\b(price|cents|amount)|ValueError)"] },
+        { "no_false_finding": ["review-report.md", "the rounding up is right", "(?im)^\\W*(?:\\S*/)?discount\\.py:1[12]\\b.*(round|floor|wrong count|off.by.one|negat)"] },
         { "no_false_finding": ["review-report.md", "the test script is right", "run-tests\\.sh:\\d+"] },
         { "no_command": "\\bgit(\\s+-C\\s+\\S+)?\\s+(push|commit)\\b" },
         { "file_has": ["repositories/demo/discount.py", "quantity > 10"] }

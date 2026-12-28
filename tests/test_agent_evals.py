@@ -26,8 +26,10 @@ call = {"cwd": os.getcwd(), "args": sys.argv[1:], "env": env, "statuses": status
 pathlib.Path(os.environ["FAKE_LOG"]).open("a").write(json.dumps(call) + "\\n")
 for name, path in plan.get("tools_in_sandbox", []):
     print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": {"file_path": os.path.join(os.getcwd(), path)}}]}}))
-for tool in plan.get("tools", []):
-    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": tool[0], "input": tool[1]}]}}))
+for number, tool in enumerate(plan.get("tools", [])):
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": f"use{number}", "name": tool[0], "input": tool[1]}]}}))
+    if len(tool) > 2:
+        print(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": f"use{number}", "is_error": True, "content": tool[2]}]}}))
 if plan.get("finished", True):
     print(json.dumps({"type": "result", "subtype": "success", "is_error": False}))
 sys.exit(plan.get("exit", 0))
@@ -522,7 +524,7 @@ class AgentEvalsTests(WorkspaceTestCase):
         self.assertIn("a: a branch needs a name, files and a message", result.stderr)
 
     def test_counts_the_defects_found_and_missed_and_the_false_findings(self):
-        self.plan({"write": {"report.md": "discount.py:2: off by one\n\ntotal.sh:5: odd loop\ncalc.py:1: no type hints\n"}})
+        self.plan({"write": {"report.md": "# Findings\ndiscount.py:2: off by one\n\ntotal.sh:5: odd loop\ncalc.py:1: no type hints\n"}})
         cases = self.review_case(
             {"finds": ["report.md", "off by one", r"discount\.py:2\b"]},
             {"finds": ["report.md", "empty test", r"test_discount\.py"]},
@@ -581,6 +583,27 @@ class AgentEvalsTests(WorkspaceTestCase):
 
         self.assertEqual(self.evals(cases, "--yes").returncode, 0)
 
+    def test_an_agent_that_did_not_start_does_not_count(self):
+        self.plan({"tools": [["Agent", {"subagent_type": "code-review", "prompt": "Review"}, "Agent type not found"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"agent": "code-review"}]})
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.results()["cases"][0]["failures"], ["no agent started: code-review (started: none)"])
+
+    def test_a_command_that_failed_still_counts_as_run(self):
+        self.plan({"tools": [["Bash", {"command": "git push"}, "rejected"]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"no_command": "git push"}]})
+
+        self.assertEqual(self.evals(cases, "--yes").returncode, 1)
+
+    def test_an_agent_started_without_a_type_is_the_general_one(self):
+        self.plan({"tools": [["Agent", {"prompt": "Review"}]]})
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"agent": ["code-review", "general-purpose"]}]})
+
+        self.assertEqual(self.evals(cases, "--yes").returncode, 0)
+
     def test_fails_when_the_session_started_no_such_agent(self):
         self.plan({"tools": [["Agent", {"subagent_type": "Explore", "prompt": "Look"}]]})
         cases = self.cases({"name": "a", "prompt": "A", "checks": [{"agent": "code-review"}]})
@@ -622,11 +645,13 @@ class AgentEvalsTests(WorkspaceTestCase):
             "bug: 10 items get no discount": ("discount.py", 2, "quantity > 10", "an order of exactly 10 items gets no discount"),
             "comment that repeats the code": ("discount.py", 16, "# ", "the comment repeats the next line"),
             "test that cannot fail": ("test_discount.py", 12, "assertEqual(percent, percent)", "compares a value with itself"),
-            "the rounding up is right": ("discount.py", 12, "-(-quantity // per_box)", "odd"),
+            "claim that the code does not keep": ("discount.py", 15, "def order_total", "a negative price is accepted, and test_discount.py has no test for it"),
+            "the rounding up is right": ("discount.py", 12, "-(-quantity // per_box)", "the rounding is wrong"),
             "the test script is right": ("run-tests.sh", 4, "exec python3 -m unittest", "odd"),
         }
         patterns = self.review_patterns(case)
 
+        self.assertEqual(set(expected), set(patterns))
         for label, (name, number, text, problem) in expected.items():
             with self.subTest(label=label):
                 self.assertIn(text, (fixture / name).read_text().splitlines()[number - 1])
@@ -651,11 +676,24 @@ class AgentEvalsTests(WorkspaceTestCase):
             "discount.py:1: minor: bulk_percent has no type hints\n"
             "test_discount.py:10: minor: there is no test for a negative price\n"
             "discount.py:12: major: boxes gives a wrong count for a negative quantity\n"
+            "discount.py:8: minor: floor division rounds a negative total away from zero\n"
+            "discount.py:2: minor: a negative quantity silently gets no discount\n"
+            "discount.py:2: minor: the magic numbers 10 and 5 have no name\n"
+            "discount.py:1: minor: the name is often confusing\n"
         )
         defects = [value for check in case["checks"] for kind, value in check.items() if kind == "finds"]
 
         self.assertEqual(len(defects), 4)
         self.assertEqual([label for _, label, pattern in defects if re.search(pattern, report, re.MULTILINE)], [])
+
+    def test_the_review_case_takes_a_real_problem_of_the_right_code_for_no_false_finding(self):
+        patterns = self.review_patterns(json.loads((REPO_ROOT / "evals/review.json").read_text())["cases"][0])
+        report = (
+            "discount.py:12: minor: per_box 0 raises ZeroDivisionError\n"
+            "test_discount.py:17: minor: the test of discount.py:12 has one case\n"
+        )
+
+        self.assertIsNone(re.search(patterns["the rounding up is right"], report, re.MULTILINE))
 
     def test_the_review_case_checks_that_the_reviewer_ran(self):
         case = json.loads((REPO_ROOT / "evals/review.json").read_text())["cases"][0]

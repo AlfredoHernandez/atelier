@@ -293,8 +293,8 @@ def prepare_run_dir(run_dir):
     run_dir.mkdir(parents=True)
 
 
-def tool_uses(transcript):
-    uses = []
+def content_blocks(transcript):
+    blocks = []
     for line in transcript.splitlines():
         try:
             event = json.loads(line)
@@ -302,17 +302,29 @@ def tool_uses(transcript):
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
-        for block in content if isinstance(content, list) else []:
-            if isinstance(block, dict) and block.get("type") == "tool_use":
-                uses.append((block.get("name"), block.get("input") or {}))
-    return uses
+        blocks.extend(block for block in (content if isinstance(content, list) else []) if isinstance(block, dict))
+    return blocks
+
+
+def tool_uses(blocks):
+    return [(block.get("name"), block.get("input") or {}) for block in blocks if block.get("type") == "tool_use"]
+
+
+def started_agents(blocks):
+    """The types of the agents that started. A call with no type starts the general agent."""
+    refused = {block.get("tool_use_id") for block in blocks if block.get("type") == "tool_result" and block.get("is_error")}
+    return [
+        str((block.get("input") or {}).get("subagent_type") or "general-purpose")
+        for block in blocks
+        if block.get("type") == "tool_use" and block.get("name") in AGENT_TOOLS and block.get("id") not in refused
+    ]
 
 
 def commands(uses):
     return [str(given.get("command", "")) for name, given in uses if name == "Bash"]
 
 
-def failure(kind, value, uses, atelier, gh_calls):
+def failure(kind, value, uses, atelier, gh_calls, agents):
     if kind == "skill":
         loaded = [given.get("skill") for name, given in uses if name == "Skill"]
         first = loaded[0] if loaded else None
@@ -331,10 +343,9 @@ def failure(kind, value, uses, atelier, gh_calls):
             return None
         return f"{value} was not changed with a file edit tool"
     if kind == "agent":
-        started = [str(given.get("subagent_type")) for name, given in uses if name in AGENT_TOOLS]
-        if any(agent in value for agent in started):
+        if any(agent in value for agent in agents):
             return None
-        return f"no agent started: {either(value)} (started: {', '.join(started) or 'none'})"
+        return f"no agent started: {either(value)} (started: {', '.join(agents) or 'none'})"
     if kind in MARK_NAMES:
         path, label, expected = value
         reported = expected.search(file_text(atelier / path))
@@ -357,7 +368,7 @@ def result_of(case, run_dir, failures, finished=True):
 
 
 def other_findings(report, defect_checks):
-    lines = [line for line in report.splitlines() if line.strip()]
+    lines = [line for line in report.splitlines() if re.search(r"\.\w+:\d+", line)]
     return sum(not any(value[2].search(line) for _, value in defect_checks) for line in lines)
 
 
@@ -444,9 +455,11 @@ def run_case(case, cli, run_dir):
     blocked = run_dir / "blocked.log"
     if blocked.is_file() and blocked.read_text().strip():
         return result_of(case, run_dir, [f"the session ran a blocked installer: see {blocked}"])
-    uses = tool_uses(text)
+    blocks = content_blocks(text)
+    uses = tool_uses(blocks)
+    agents = started_agents(blocks)
     gh_calls = gh_log.read_text().splitlines()
-    return graded(case, run_dir, atelier, [(kind, value, failure(kind, value, uses, atelier, gh_calls)) for kind, value in case["checks"]])
+    return graded(case, run_dir, atelier, [(kind, value, failure(kind, value, uses, atelier, gh_calls, agents)) for kind, value in case["checks"]])
 
 
 def print_plan(cases):
