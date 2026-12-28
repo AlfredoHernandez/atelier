@@ -168,6 +168,11 @@ register() {
   mv "$updated" "$REGISTRY"
 }
 
+draft_agents_file() {
+  command -v python3 >/dev/null 2>&1 &&
+    python3 "$ATELIER_ROOT/scripts/draft-agents.py" "$destination" >/dev/null 2>&1
+}
+
 require_tool git
 require_tool jq
 parse_arguments "$@"
@@ -192,6 +197,10 @@ if command -v codegraph >/dev/null 2>&1; then
   echo ".codegraph/" >>"$destination/.git/info/exclude"
   echo "To index it with CodeGraph: codegraph init repositories/$name"
 fi
-if [ ! -f "$destination/AGENTS.md" ]; then
-  warn "the project has no AGENTS.md; create it before editing code"
+if [ ! -e "$destination/AGENTS.md" ] && [ ! -L "$destination/AGENTS.md" ]; then
+  if draft_agents_file; then
+    warn "the project has no AGENTS.md. A draft is in repositories/$name/AGENTS.md: its commands are guesses, so review each line, then commit it in the project. Its format is in docs/project-commands.md, and 'atelier check-project $name' checks it"
+  else
+    warn "the project has no AGENTS.md; create it before editing code"
+  fi
 fi

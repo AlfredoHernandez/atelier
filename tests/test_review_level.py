@@ -8,7 +8,7 @@ SCRIPT = "review-level.py"
 class ReviewLevelTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
-        self.install("scripts/" + SCRIPT, "scripts/branch_diff.py")
+        self.install("scripts/" + SCRIPT, "scripts/branch_diff.py", "scripts/project_commands.py")
         self.project = self.tmp / "project"
         self.git("init", "-q", "-b", "main", str(self.project))
 

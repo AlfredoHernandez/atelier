@@ -58,6 +58,41 @@ class AddProjectTests(WorkspaceTestCase):
 
         self.assertIn("AGENTS.md", result.stderr)
 
+    def test_writes_a_draft_agents_file_for_a_project_without_one(self):
+        result = self.add(self.make_remote(files={"Package.swift": "// swift-tools-version:6.0\n"}))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        draft = (self.root / "repositories/demo/AGENTS.md").read_text()
+        self.assertIn("## Project commands\n\n- Platform: ios\n- Build: `swift build`\n", draft)
+        self.assertEqual(
+            result.stderr,
+            "warning: the project has no AGENTS.md. A draft is in repositories/demo/AGENTS.md: its commands are "
+            "guesses, so review each line, then commit it in the project. Its format is in docs/project-commands.md, "
+            "and 'atelier check-project demo' checks it\n",
+        )
+
+    def test_leaves_the_draft_out_of_the_commits_of_the_project(self):
+        self.add(self.make_remote())
+
+        status = self.git("-C", str(self.root / "repositories/demo"), "status", "--porcelain")
+
+        self.assertEqual(status, "?? AGENTS.md")
+
+    def test_keeps_the_agents_file_that_a_project_has(self):
+        self.add(self.make_remote(files={"AGENTS.md": "# Demo\n", "Package.swift": ""}))
+
+        self.assertEqual((self.root / "repositories/demo/AGENTS.md").read_text(), "# Demo\n")
+
+    def test_still_adds_the_project_when_the_draft_cannot_be_written(self):
+        (self.root / "scripts/draft-agents.py").write_text("#!/bin/sh\nexit 2\n")
+
+        result = self.add(self.make_remote())
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.root / "repositories/demo/AGENTS.md").exists())
+        self.assertIn("the project has no AGENTS.md; create it before editing code", result.stderr)
+        self.assertEqual([entry["name"] for entry in self.read_registry()], ["demo"])
+
     def test_does_not_warn_when_the_project_has_an_agents_file(self):
         result = self.add(self.make_remote(files={"AGENTS.md": "# Demo\n"}))
 

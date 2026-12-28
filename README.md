@@ -32,13 +32,14 @@ If the terminal does not find `atelier`, add `~/.local/bin` to your `PATH` (see 
 
 Then ask for what you need, for example: "Add a logout button to the settings screen in my-app-ios".
 
-Other commands: `atelier update` gets a new version, `atelier doctor` checks the workspace and `atelier help` lists them all.
+Other commands: `atelier update` gets a new version, `atelier doctor` checks the workspace, `atelier backup <folder>` copies your notes and local config, which git ignores, and `atelier help` lists them all.
 
 ## Documentation
 
 - [How it works](docs/how-it-works.md): the flow of a code change, session modes and the skills.
 - [Architecture](docs/architecture.md): a diagram of the parts of Atelier and how they work together.
-- [Setup](docs/setup.md): install, open Atelier and use its agents in other projects.
+- [Setup](docs/setup.md): install, open Atelier, back up your notes and use its agents in other projects.
+- [Project commands](docs/project-commands.md): what each project's `AGENTS.md` declares, the draft for a new project and its check.
 - [Updating](docs/updating.md): get new versions of Atelier.
 - [Your own rules and roles](docs/customizing.md)
 - [Hooks](docs/hooks.md)

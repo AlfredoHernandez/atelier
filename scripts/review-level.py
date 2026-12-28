@@ -8,13 +8,13 @@ import sys
 from pathlib import Path
 
 from branch_diff import BranchDiffError, git, read_diff
+from project_commands import section_lines
 
 USAGE = "usage: review-level.py <project-path> <base-ref>"
 LEVELS = ["light", "balanced", "strict"]
 DEFAULT_LEVEL = "balanced"
 BASE_FIELD = "Review"
 SKIP_TESTS_FIELD = "Skip tests for"
-SECTION = re.compile(r"^## Project commands\n(.*?)(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 FIELD = re.compile(r"^- ([^:]+): (\S.*)$")
 REVIEW_LABEL = re.compile(
     r"^\W*(?:(?:light|balanced|strict)\W+)?reviews?(?:\W+(?:for|level)\b.*)?\W*$", re.IGNORECASE
@@ -30,8 +30,8 @@ READ_FIELDS = [*REVIEW_FIELDS, SKIP_TESTS_FIELD]
 
 
 def project_commands(text, source):
-    section = SECTION.search(text)
-    return read_fields(section.group(1).splitlines(), source) if section else {}
+    lines = section_lines(text)
+    return read_fields(lines, source) if lines is not None else {}
 
 
 def read_fields(lines, source):

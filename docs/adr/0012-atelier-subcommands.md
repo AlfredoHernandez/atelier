@@ -19,6 +19,8 @@ The `atelier` command only opened a session. To add a project, update Atelier or
 | `doctor` | `scripts/doctor.sh` |
 | `setup` | `setup.sh` |
 | `friction` | `scripts/friction-report.py` |
+| `backup`, added on 2026-12-28 | `scripts/backup.py` |
+| `check-project`, added on 2026-12-28 | `scripts/check-project-commands.py` |
 | `help`, `-h`, `--help` | prints the list |
 
 - The arguments after the subcommand go to the script as they are. It runs in the folder where the user is, so a relative path to a local remote still works.

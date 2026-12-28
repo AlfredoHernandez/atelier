@@ -26,6 +26,8 @@ set -euo pipefail
 . "$(dirname "$0")/checks/optional-tools.sh"
 # shellcheck source=scripts/checks/notes.sh
 . "$(dirname "$0")/checks/notes.sh"
+# shellcheck source=scripts/checks/backup.sh
+. "$(dirname "$0")/checks/backup.sh"
 # shellcheck source=scripts/checks/roles.sh
 . "$(dirname "$0")/checks/roles.sh"
 # shellcheck source=scripts/swift-hook-install.sh
@@ -58,6 +60,7 @@ check_hook_runner
 check_codegraph
 check_optional_tools
 check_notes
+check_backup
 
 if [ "$errors" -gt 0 ]; then
   echo "Problems found: $errors" >&2

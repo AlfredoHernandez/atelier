@@ -478,6 +478,35 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIn("never put one in a commit", context)
         self.assertNotIn("with the file read tool", context)
 
+    def test_tells_a_session_that_another_one_works_in_the_same_project(self):
+        self.read_agents()
+        self.read_agents(session_id="s2")
+        self.assertIsNone(self.pre("Edit", {"file_path": self.code}))
+
+        output = self.pre("Edit", {"file_path": self.code}, session_id="s2")
+
+        self.assertEqual(list(output), ["hookSpecificOutput"])
+        self.assertEqual(sorted(output["hookSpecificOutput"]), ["additionalContext", "hookEventName"])
+        self.assertIn("another session worked on this checkout", self.context(output, "PreToolUse"))
+        self.assertIsNone(self.pre("Edit", {"file_path": self.code}, session_id="s2"))
+
+    def test_tells_it_when_the_other_session_reads_the_agents_file(self):
+        self.read_agents()
+        self.pre("Edit", {"file_path": self.code})
+
+        output = self.output(self.payload("PostToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")}, session_id="s2"))
+
+        self.assertIn("another session worked on this checkout", self.context(output, "PostToolUse"))
+        self.assertNotIn("systemMessage", output)
+
+    def test_a_commit_in_a_project_tells_the_next_session(self):
+        self.make_demo_repository()
+        self.pre("Bash", {"command": "git commit --allow-empty -m Work"}, cwd=str(self.demo))
+
+        output = self.output(self.payload("PostToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")}, session_id="s2"))
+
+        self.assertIn("on branch main", self.context(output, "PostToolUse"))
+
     def test_lets_the_other_files_of_the_workspace_and_a_clone_of_atelier_change(self):
         (self.root / "repositories/atelier").mkdir()
         agents = self.root / "repositories/atelier/AGENTS.md"
@@ -593,6 +622,16 @@ class CursorRunnerTests(RunnerTestCase):
 
                     self.assertEqual(output["permission"] if output else None, "deny")
                     self.assertIn("the user makes this change", output["agent_message"])
+
+    def test_says_nothing_about_another_session_but_notes_the_work(self):
+        agents = {"file_path": str(self.demo / "AGENTS.md")}
+        self.tool("postToolUse", "Read", agents)
+        self.tool("preToolUse", "Write", {"file_path": self.code})
+        other = self.payload("postToolUse", tool_name="Read", tool_input=agents)
+        other.update(session_id="s2", conversation_id="s2")
+
+        self.assertEqual(self.output(other), {})
+        self.assertTrue(list((self.root / ".state/checkout-sessions/demo").glob("*.json")))
 
     def test_reading_the_agents_file_unlocks_edits_until_compaction(self):
         self.tool("postToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")})
