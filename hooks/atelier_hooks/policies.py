@@ -6,6 +6,7 @@ from .admin_merge import check_admin_merge
 from .agents_gate import AgentsGate
 from .attribution import check_attribution
 from .decision import joined, strictest
+from .device_names import check_device_names
 from .git_safety import check_git_safety
 from .local_work import check_local_work
 from .own_files import OwnFiles
@@ -15,6 +16,7 @@ from .publishing import check_publishing
 from .release import ReleasePermission
 from .repository import git_repository_in
 from .scheduling import check_scheduled_prompt
+from .skipped_hooks import check_skipped_hooks
 from .unattended import UnattendedMode
 
 
@@ -49,6 +51,8 @@ def _check_command(event, release, root):
                 lambda: check_publishing(event.command, repository_in, release_covers),
                 lambda: check_attribution(event.command, event.cwd),
                 lambda: check_admin_merge(event.command),
+                lambda: check_skipped_hooks(event.command),
+                lambda: check_device_names(event.command),
             ]
         )
     )
