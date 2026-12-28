@@ -76,6 +76,21 @@ class DoctorMemoryTests(DoctorFixture):
 
         self.assertIn("handoff-pay.md: cannot read its expires date 'next week'", self.assert_healthy().stderr)
 
+    def test_a_date_that_no_calendar_has_is_not_an_expired_one(self):
+        for impossible in ("2025-99-99", "2025-02-29", "2025-04-31", "2025-01-00", "0000-01-01"):
+            with self.subTest(date=impossible):
+                self.handoff(f"expires: {impossible}\n")
+
+                warnings = self.assert_healthy().stderr
+
+                self.assertIn(f"handoff-pay.md: cannot read its expires date '{impossible}'", warnings)
+                self.assertNotIn("expired on", warnings)
+
+    def test_a_leap_day_is_a_date(self):
+        self.handoff("expires: 2024-02-29\n")
+
+        self.assertIn("handoff-pay.md expired on 2024-02-29", self.assert_healthy().stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

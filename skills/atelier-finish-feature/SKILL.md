@@ -98,6 +98,7 @@ Check the text yourself, after the role wrote it and before step 6:
 
 - Every claim comes from the diff or from something that ran: compare each claim with its source. For the code and the tests, that is the diff, the output of the tests and the list of tests. For the rest, it is what you gave the role above, such as the review's report, the output of the `Checks`, the scripts and the format, what was seen on a device, or a choice that you made. Fix or remove a claim that its source does not show, such as "the tests failed first" when one did not. Say what did not run, what failed and what was not reviewed.
 - The text names the gaps in the tests.
+- It has nothing that the project's memory marks `(private)`, and no fact from such an entry: step 3 of `atelier-memory` says what to write when the task fixes one.
 - If the project has a PR template, follow it.
 - Use only labels that exist in the repo: `gh label list --limit 500`. Without `--limit` it shows only some. Do not create labels.
 - No attribution text. If your tool adds a line about itself, remove it.
@@ -244,7 +245,7 @@ A task ends when its PR is merged, when its `babysit` runs are over, when a `/lo
 
 1. Release the devices that the next task does not need. Report the task that ended in two or three lines, with its PR and what is pending. Say which tasks are done and which are left, so that a summary of the conversation keeps the list. If you lose the list, ask.
 2. Start the next task with `atelier-start-task`, from the updated default branch. It is now this session's task, so what an automatic session may do without asking covers its branch and its PR too. The limits do not change: a hook's question still waits, and so do software and data on a device. A release needs the user's own words in the chat, not a line in a plan: run it with `atelier-release`, only when the tasks before it are merged.
-3. If a task is not clear, needs something that only the user can give, or cannot go on, skip it and the ones that depend on it, and go on with the others. A task also depends on another when it needs code from a PR that is not merged. Commit the work that you leave on its own branch.
+3. If a task is not clear, needs something that only the user can give, or cannot go on, skip it and the ones that depend on it, and go on with the others. A task also depends on another when it needs code from a PR that is not merged. Commit the work that you leave on its own branch, and write its state in the project's memory, as `atelier-memory` says.
 4. Stop when the list is done. An open release PR stops only the tasks of its project: other PRs must wait for it.
 
 A new message of the user wins over the list. If it is only a question, answer it and go on. When the list stops, give the report of step 7 for each task, first the ones that need the user, with all your questions together.

@@ -61,6 +61,8 @@ Without the connector or with `Tickets: none`, use the user's description and co
 
 If `Tickets` names a tracker and the task has no ticket, as step 1 of [ticket.md](ticket.md) says, the task gets one in "When the task has no ticket" below.
 
+If the task fixes a `(private)` finding of the project's memory, follow step 3 of `atelier-memory` first, before the ticket and the branch.
+
 ## 5. Update the default branch
 
 ```bash
@@ -118,7 +120,24 @@ Only with a ticket from step 4 or one that you created, and only if the work sta
 
 ### Add the task to the project's memory
 
-Only if the work starts now, not for a plan alone. Add a block for this task under `Current work` in the project's memory, as `atelier-memory` says, with its branch, its ticket and its goal in the user's words. Create the file if it is missing. Do not ask, in any session mode: the file stays on this computer.
+Only if the work starts now, not for a plan alone. First remove each block under `Current work` whose branch has a PR and no open one:
+
+```bash
+(cd <path> && gh pr list --head <branch> --state all --json state,number)
+```
+
+Never run it with an empty branch name: it would list other PRs. Keep the block when:
+
+- It names no branch, or its branch has no PR.
+- Other PRs of its task are open or not made yet, or you cannot tell from the task's plan, the block's `Next` and the PRs with its ticket ID in `gh pr list`.
+- It is a release that is not tagged yet.
+- It has a `(user)` entry: ask first, as step 4 of `atelier-memory` says.
+- This session works on its task.
+- `gh` fails, such as with no network: say so.
+
+Before you remove a block, move what a later session needs from its `Decided` and `Failed` lines to `Learnings`. Name each block that you removed in the report.
+
+Then add a block for this task under `Current work` in the project's memory, as `atelier-memory` says, with its branch, its ticket and its goal in the user's words. Create the file if it is missing. Do not ask, in any session mode: the file stays on this computer.
 
 ## 7. Report
 

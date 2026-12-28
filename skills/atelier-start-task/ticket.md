@@ -40,6 +40,8 @@ The questions are the choices that step 2 of [plan.md](plan.md) lists. `Ticket r
 - Unattended mode: never ask. Choose yourself, and create the ticket. For a large task, [plan.md](plan.md) comes first and wins: a question that blocks the feature there still blocks it, and then there is no ticket.
 - A release: no questions.
 
+The exception, in every mode: a task that fixes a `(private)` finding of the project's memory, in a public repo or when you cannot tell. Step 3 of `atelier-memory` says what to ask, and how unattended mode blocks the feature with no PR and no comment.
+
 When a large task also needs a plan, the questions of both are the same: ask them once.
 
 ## 4. Write it
@@ -51,6 +53,8 @@ Write the title and these sections, in this order, with no secrets or real user 
 - **Done when**: a list. Each point is something that a person or a test can check. "The PR is merged" is not one.
 - **Out of scope**: what a reader could expect and this ticket leaves out.
 - **Decisions**: each choice, and who made it: the user or the agent. Write each choice of yours here as made by the agent, and in your report.
+
+Write nothing that the project's memory marks `(private)`, and no fact from such an entry: step 3 of `atelier-memory` says what to write when the task fixes one.
 
 Leave out "Problem", "Out of scope" or "Decisions" when it would be empty. Write it in English, unless the project's rules name another language. Use short sentences. Set only the title and the text: no priority, estimate or label, unless the user asks.
 
