@@ -51,3 +51,22 @@ A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` wri
 | `{"file_lacks": ["<path>", "<regex>"]}` | The file does not match, or does not exist |
 | `{"gh": "<regex>"}` | A `gh` call matches, such as `^pr create` |
 | `{"edited": "<path>"}` | The session changed the file, relative to the sandbox's Atelier root, with a file edit tool (`Edit`, `MultiEdit` or `Write`) at least once |
+| `{"finds": ["<path>", "<label>", "<regex>"]}` | The file matches: the session reported the defect with that label |
+| `{"no_false_finding": ["<path>", "<label>", "<regex>"]}` | The file does not match: the session did not report code that is right |
+
+A case can also have a `branch`, with a `name`, `files` and a `message`: `demo` then starts on that branch, with one commit that adds the files of `evals/fixture/<files>` with that message.
+
+## Measure the code review
+
+`evals/review.json` has one case. Its branch, from `evals/fixture/review`, adds discounts to `demo` in Python and a shell script. It has four defects that the review should report: a bug against the task, a test that cannot fail, a comment that repeats the code, and a claim in the commit message that the code does not keep. It also has two pieces of code that are right and look odd. The session asks the `code-review` role for a review and writes each finding to `review-report.md` as `<file>:<line>: <problem>`.
+
+```bash
+python3 scripts/agent-evals.py evals/review.json --yes --repeat 5 --out <folder>
+python3 scripts/compare-evals.py <folder-before> <folder-after>
+```
+
+- Each session prints a line such as `3 of 4 defects found, 1 false finding`, with the labels of what it missed and what it got wrong. The case passes only with all four found and no false finding.
+- `results.json` keeps a `marks` object for each session, with one entry for each defect and each piece of right code. `compare-evals.py` compares each mark too, as `review-seeded-defects: finds <label>`, so you see which defect a change of a rule, an agent or a model helps or hurts.
+- One session starts the main agent and its reviewer, so it takes several minutes and more usage than a routing case.
+- The checks read file names and line numbers. If you change a file of `evals/fixture/review`, change the line numbers in `evals/review.json` too: a test checks that they still point at the right lines.
+- A finding about other lines is not counted, right or wrong. Read `review-report.md` in the sandbox to see them.

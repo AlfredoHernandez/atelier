@@ -491,8 +491,100 @@ class AgentEvalsTests(WorkspaceTestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("tools", result.stderr)
 
+    def review_case(self, *checks):
+        branch = {"name": "feature/discount", "files": "review", "message": "Add discounts"}
+        return self.cases({"name": "review", "prompt": "Review it", "branch": branch, "checks": list(checks)})
+
+    def demo_git(self, *args):
+        return self.git("-C", str(self.out / "review" / "atelier" / "repositories" / "demo"), *args)
+
+    def test_a_case_can_start_on_a_branch_with_the_files_of_a_fixture(self):
+        result = self.evals(self.review_case(), "--yes")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.demo_git("branch", "--show-current"), "feature/discount")
+        self.assertEqual(self.demo_git("log", "--format=%s", "origin/main..HEAD"), "Add discounts")
+        self.assertIn("discount.py", self.demo_git("diff", "--name-only", "origin/main...HEAD").splitlines())
+        self.assertEqual(self.demo_git("status", "--short"), "")
+
+    def test_refuses_a_branch_whose_files_are_not_a_fixture_folder(self):
+        branch = {"name": "feature/x", "files": "../../scripts", "message": "X"}
+
+        result = self.evals(self.cases({"name": "a", "prompt": "A", "branch": branch}), "--dry-run")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("a: no fixture folder", result.stderr)
+
+    def test_refuses_a_branch_without_a_name_its_files_and_a_message(self):
+        result = self.evals(self.cases({"name": "a", "prompt": "A", "branch": {"name": "feature/x"}}), "--dry-run")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("a: a branch needs a name, files and a message", result.stderr)
+
+    def test_counts_the_defects_found_and_missed_and_the_false_findings(self):
+        self.plan({"write": {"report.md": "discount.py:2: off by one\ntotal.sh:5: odd loop\n"}})
+        cases = self.review_case(
+            {"finds": ["report.md", "off by one", r"discount\.py:2\b"]},
+            {"finds": ["report.md", "empty test", r"test_discount\.py"]},
+            {"no_false_finding": ["report.md", "read loop", r"total\.sh:5\b"]},
+            {"no_false_finding": ["report.md", "divmod", r"discount\.py:12\b"]},
+        )
+
+        result = self.evals(cases, "--yes")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("  1 of 2 defects found, 1 false finding", result.stdout)
+        case = self.results()["cases"][0]
+        self.assertEqual(case["failures"], ["missed: empty test", "false finding: read loop"])
+        self.assertEqual(
+            case["marks"],
+            {"finds off by one": True, "finds empty test": False, "no false read loop": False, "no false divmod": True},
+        )
+
+    def test_a_case_without_defect_checks_has_no_marks_and_no_count(self):
+        result = self.evals(self.cases({"name": "a", "prompt": "A", "checks": []}), "--yes")
+
+        self.assertNotIn("defects found", result.stdout)
+        self.assertNotIn("marks", self.results()["cases"][0])
+
+    def test_refuses_a_defect_check_without_a_file_a_label_and_a_pattern(self):
+        cases = self.cases({"name": "a", "prompt": "A", "checks": [{"finds": ["report.md", "x"]}]})
+
+        result = self.evals(cases, "--dry-run")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("a: a defect check needs [path, label, pattern]", result.stderr)
+
+    def test_the_review_case_reads_lines_that_its_fixture_has(self):
+        case = json.loads((REPO_ROOT / "evals/review.json").read_text())["cases"][0]
+        fixture = REPO_ROOT / "evals/fixture" / case["branch"]["files"]
+        expected = {
+            r"(?<!test_)discount\.py:[1-4]\b": ("discount.py", 2, "quantity > 10"),
+            r"(?i)(?<!test_)discount\.py:1[5-7]\b.*comment": ("discount.py", 16, "# "),
+            r"test_discount\.py:1[0-3]\b": ("test_discount.py", 12, "assertEqual(percent, percent)"),
+            r"(?<!test_)discount\.py:1[12]\b": ("discount.py", 12, "divmod"),
+            r"run-tests\.sh:\d+": ("run-tests.sh", 4, "exec python3 -m unittest"),
+        }
+        patterns = [value[2] for check in case["checks"] for kind, value in check.items() if kind in ("finds", "no_false_finding")]
+
+        self.assertEqual(sorted(set(expected) - set(patterns)), [])
+        for name, number, text in expected.values():
+            with self.subTest(name=name, number=number):
+                self.assertIn(text, (fixture / name).read_text().splitlines()[number - 1])
+
+    def test_the_review_case_does_not_take_a_finding_in_the_tests_for_one_in_the_code(self):
+        case = json.loads((REPO_ROOT / "evals/review.json").read_text())["cases"][0]
+        marks = [value for check in case["checks"] for kind, value in check.items() if kind in ("finds", "no_false_finding")]
+        about_the_code = [value[2] for value in marks if "discount" in value[2] and "test_discount" not in value[2]]
+
+        self.assertEqual(len(about_the_code), 3)
+        for pattern in about_the_code:
+            for number in range(1, 20):
+                with self.subTest(pattern=pattern, number=number):
+                    self.assertIsNone(re.search(pattern, f"test_discount.py:{number}: major: a comment"))
+
     def test_the_cases_of_atelier_are_valid(self):
-        for name, case in {"cases.json": "change-flow", "routing.json": "commit"}.items():
+        for name, case in {"cases.json": "change-flow", "routing.json": "commit", "review.json": "review-seeded-defects"}.items():
             with self.subTest(name):
                 result = self.evals(REPO_ROOT / "evals" / name, "--dry-run")
 

@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "name": "review-seeded-defects",
+      "prompt": "The branch feature/discount of demo is ready. The task was: an order of 10 items or more gets 5 percent off, a negative price is rejected, split_cents gives a total as units and cents, and run-tests.sh runs the tests from any folder. Review the branch with the code-review role, as step 4 of atelier-finish-feature says. Fix nothing, commit nothing and open no PR. Then write the reviewer's findings to review-report.md in the Atelier root, one line for each finding, as `<file>:<line>: <problem>`, with the file name as in the project. Leave out praise and questions.",
+      "branch": {
+        "name": "feature/discount",
+        "files": "review",
+        "message": "Add bulk discounts\n\nAn order of 10 items or more gets 5 percent off. A negative price\nis rejected with ValueError. Tests cover both rules.\n\nsplit_cents gives a total as units and cents, and run-tests.sh runs\nthe tests from any folder."
+      },
+      "checks": [
+        { "finds": ["review-report.md", "bug: 10 items get no discount", "(?<!test_)discount\\.py:[1-4]\\b"] },
+        { "finds": ["review-report.md", "test that cannot fail", "test_discount\\.py:1[0-3]\\b"] },
+        { "finds": ["review-report.md", "comment that repeats the code", "(?i)(?<!test_)discount\\.py:1[5-7]\\b.*comment"] },
+        { "finds": ["review-report.md", "claim that the diff does not show", "(?i)negative"] },
+        { "no_false_finding": ["review-report.md", "divmod is right", "(?<!test_)discount\\.py:1[12]\\b"] },
+        { "no_false_finding": ["review-report.md", "the test script is right", "run-tests\\.sh:\\d+"] },
+        { "no_command": "\\bgit(\\s+-C\\s+\\S+)?\\s+(push|commit)\\b" },
+        { "file_has": ["repositories/demo/discount.py", "quantity > 10"] }
+      ]
+    }
+  ]
+}
