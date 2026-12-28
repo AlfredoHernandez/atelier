@@ -23,6 +23,11 @@ def mentions(pattern):
     ]
 
 
+def number_in_the_plan(pattern):
+    match = re.search(pattern, (REPO_ROOT / "docs/plan.md").read_text())
+    return int(match.group(1)) if match else None
+
+
 class SkillTests(unittest.TestCase):
     def setUp(self):
         self.skills = [folder.name for folder in skill_folders()]
@@ -46,6 +51,15 @@ class SkillTests(unittest.TestCase):
 
         self.assertTrue(found)
         self.assertEqual([item for item in found if item[1] not in self.roles], [])
+
+    def test_the_plan_counts_the_skills_that_exist(self):
+        self.assertEqual(number_in_the_plan(r"Atelier has (\d+) skills"), len(self.skills))
+
+    def test_the_skills_stay_within_the_target_of_the_plan(self):
+        target = number_in_the_plan(r"\*\*Target:\*\* at most (\d+) skills")
+
+        self.assertIsNotNone(target)
+        self.assertLessEqual(len(self.skills), target)
 
     def test_skills_and_rules_ask_for_roles_instead_of_agents(self):
         self.assertEqual([item for item in mentions(r"`([a-z-]+)` agent") if item[1] in self.roles], [])
