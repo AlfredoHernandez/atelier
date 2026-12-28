@@ -149,6 +149,8 @@ KEY_PHRASES = {
         "does not run tests or the app on a simulator or emulator, unless you give it a device",
         "call a finding confirmed only when it ran or read the proof",
         "Before the review, save the output of",
+        "branch --all --verbose --no-abbrev` and `git -C <path> worktree list`",
+        "posts nothing to GitHub, and does not run tests",
         "the project's files are as they were",
         "Add no list of what to look for",
         "met, not met or cannot be checked",
