@@ -873,7 +873,6 @@ html:not(.js) .modes button {
 }
 
 .terminal {
-  position: relative;
   margin-top: 2.2rem;
   background: var(--surface);
   border: 1px solid var(--line);
