@@ -52,11 +52,19 @@ check_memory_length() {
     warn "$name has $lines lines: keep it to $MAX_MEMORY_LINES or fewer"
 }
 
+is_calendar_date() {
+  [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 1
+  local year=$((10#${1:0:4})) month=$((10#${1:5:2})) day=$((10#${1:8:2}))
+  local days=(0 31 28 31 30 31 30 31 31 30 31 30 31)
+  if ((year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))); then days[2]=29; fi
+  ((year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= days[month]))
+}
+
 check_note_expiry() {
   local note="$1" name="$2" today="$3" expires
   expires="$(frontmatter_value "$note" expires)"
   [ -n "$expires" ] || return 0
-  if ! [[ $expires =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  if ! is_calendar_date "$expires"; then
     warn "$name: cannot read its expires date '$expires'"
   elif [[ $expires < $today ]]; then
     warn "$name expired on $expires: delete it"

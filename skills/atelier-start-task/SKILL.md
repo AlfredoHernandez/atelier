@@ -61,6 +61,8 @@ Without the connector or with `Tickets: none`, use the user's description and co
 
 If `Tickets` names a tracker and the task has no ticket, as step 1 of [ticket.md](ticket.md) says, the task gets one in "When the task has no ticket" below.
 
+If the task fixes a `(private)` finding of the project's memory, follow step 3 of `atelier-memory` first, before the ticket and the branch.
+
 ## 5. Update the default branch
 
 ```bash
@@ -127,7 +129,7 @@ Only if the work starts now, not for a plan alone. First remove each block under
 Never run it with an empty branch name: it would list other PRs. Keep the block when:
 
 - It names no branch, or its branch has no PR.
-- Other PRs of its task are open or not made yet, or you cannot tell.
+- Other PRs of its task are open or not made yet, or you cannot tell from the task's plan, the block's `Next` and the PRs with its ticket ID in `gh pr list`.
 - It is a release that is not tagged yet.
 - It has a `(user)` entry: ask first, as step 4 of `atelier-memory` says.
 - This session works on its task.

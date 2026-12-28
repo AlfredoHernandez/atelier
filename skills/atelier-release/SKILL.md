@@ -91,7 +91,7 @@ git -C <path> push -u origin release/<version>:refs/heads/release/<version>
 
 Repeat `--label` for each label, and leave it out if none fits.
 
-Then add a block for the release under `Current work` in the project's memory, as `atelier-memory` says: the version, the PR's number, the commit that you pushed, which is the one that is built, and "do not merge other PRs until the release PR is merged and tagged". If you push the release branch again, update the commit in the block.
+Then add a block for the release under `Current work` in the project's memory, as `atelier-memory` says: the version, the PR's number, the commit that you pushed, which is the one that is built, and "do not merge other PRs until the release PR is merged and tagged". If you push the release branch again, update the commit in the block when the new one is what will be built.
 
 ## 5. Report and wait for the store
 

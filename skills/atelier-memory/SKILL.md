@@ -65,9 +65,9 @@ Leave out:
 
 A fact about a project goes here, not in the tool's own memory, such as Claude's auto-memory: that one keeps only facts about the user, or about how to work across projects.
 
-A private fact, such as a security finding, may stay here. Start its entry with `(private)`, such as `- (private) 2026-01-31: ...`. When you read a private fact with no marker, add it. Never copy it from here to a commit, a PR, a comment, a ticket or a handoff, nor a fact from it. Tell this to an agent that you ask to work on the project: it may read the memory too.
+A private fact, such as a security finding, may stay here. Start its entry with `(private)`, such as `- (private) 2026-01-31: ...`. When you read a private fact with no marker, add it, also in another task's block or a `(user)` entry; a called agent tells its caller instead. Never copy it from here to a commit, a PR, a comment, a ticket or a handoff, nor a fact from it. Tell this to an agent that you ask to work on the project: it may read the memory too.
 
-When the task itself fixes a private finding, describe the fix in those places, not how to use the flaw. If the repo is public (`(cd <path> && gh repo view --json visibility)`), or you cannot tell, ask the user first what the branch name, the commits, the ticket and the PR may say, before you create the ticket or the branch, also in an automatic session: a private finding would leave this computer. In unattended mode, this blocks the feature.
+When the task itself fixes a private finding, describe the fix in those places, not how to use the flaw. If the repo is public (`(cd <path> && gh repo view --json visibility)`), or you cannot tell, ask the user first what the branch name, the commits, the ticket and the PR may say, before you create the ticket or the branch, also in an automatic session: a private finding counts as a secret for the limits of "Session mode" in Atelier's `AGENTS.md`, so this question stays the user's. In unattended mode, this blocks the feature: open no PR and write no comment about it, and put the question only in the report in the chat.
 
 ## 4. Write it
 
@@ -107,7 +107,11 @@ Before you trust a line that names a file, a branch, a PR or a command, check th
 
 ## 7. Continue a task
 
-When the user asks to continue the work of a project, read the block of the task under `Current work`. Run step 3 of `atelier-start-task`. Then check the block's branch and its PR before you switch: git knows the state better than the memory.
+When the user asks to continue the work of a project, read the block of the task under `Current work`.
+
+If the block names no branch, such as a task that was skipped before it had one, start it with `atelier-start-task`, with the block's ticket, and update this block instead of adding one. The rest of this step is for a block with a branch.
+
+Run step 3 of `atelier-start-task`. Then check the block's branch and its PR before you switch: git knows the state better than the memory.
 
 ```bash
 git -C <path> fetch origin
@@ -115,8 +119,8 @@ git -C <path> branch --all --list "<branch>" "origin/<branch>"
 (cd <path> && gh pr list --head <branch> --state all --json number,state,url)
 ```
 
-- The block is a release: go on with `atelier-release`, not with the rest of this step.
-- The PR is merged: follow "After the merge" of `atelier-finish-feature` and stop.
+- The block is a release: go on from step 5 of `atelier-release`, not with the rest of this step.
+- The PR is merged and none is open: follow "After the merge" of `atelier-finish-feature`. Then stop, unless the block has parts that are not done.
 - The PR is closed and none is open: ask.
 - The branch is gone, here and on the remote: say so and ask.
 
