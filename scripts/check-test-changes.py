@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Lists risky changes to the tests of a branch: real sleeps and clocks, skipped tests,
-and fewer tests or assertions than before. Exit 0: none. Exit 1: some. Exit 2: it could not run."""
+"""Lists risky changes to the tests of a branch: real sleeps and clocks, skipped tests, tests that expect to fail,
+test files moved to where they do not run, and fewer tests or assertions than before.
+Exit 0: none. Exit 1: some. Exit 2: it could not run."""
 import re
 import sys
 from collections import Counter
 
-from branch_diff import BranchDiffError, is_test_file, line_problems, source_changes
+from branch_diff import BranchDiffError, is_test_file, line_problems, renames, source_changes
 
 USAGE = "usage: check-test-changes.py <project-path> <base-ref>"
 LINE_CHECKS = [
     (
         "real sleep",
         re.compile(
-            r"\b(?:Thread|SystemClock|Task)\.sleep\s*\(|\bTimeUnit\.\w+\.sleep\s*\("
-            r"|(?<![.\w])(?<!fun )(?<!func )u?sleep\s*\("
+            r"\b(?:Thread|SystemClock|Task(?:<[^>]*>)?)\.sleep\s*\(|\bTimeUnit\.\w+\.sleep\s*\("
+            r"|(?<![.\w])(?<!fun )(?<!func )u?sleep\s*\(|\bRunLoop\.(?:current|main)\.run\s*\("
         ),
     ),
     (
@@ -25,12 +26,48 @@ LINE_CHECKS = [
             r"|\b(?:Continuous|Suspending)Clock\(\)|\bDispatchTime\.now\(|\bCFAbsoluteTimeGetCurrent\b"
         ),
     ),
-    ("skipped test", re.compile(r"\bXCTSkip\w*|@(?:Test|Suite)\b.*\.disabled\(|@Ignore\b|@Disabled\w*")),
+    (
+        "skipped test",
+        re.compile(
+            r"\bXCTSkip\w*|@(?:Test|Suite)\b.*\.disabled\(|@(?:[\w.]+\.)?(?:Ignore\b|Disabled\w*)"
+            # A trait takes a comment or `if:`; the view modifier of the same name takes a Bool.
+            r"|\.disabled\(\s*(?:\"|if:|\))|\.enabled\(\s*if:\s*false\b"
+        ),
+    ),
+    ("expected failure", re.compile(r"\bXCTExpectFailure\s*[({]|\bwithKnownIssue\b")),
 ]
-TEST_DECLARATION = re.compile(r"@Test\b|\bfunc\s+test\w*\s*\(")
-ASSERTION = re.compile(
-    r"\bXCTAssert\w*|\bXCTFail\b|#expect\b|#require\b|\bassert\w*\s*[(<{]|\bfail\s*\("
+REAL_TIME_SCOPE = re.compile(r"\brunBlocking\b")
+VIRTUAL_TIME_SCOPE = re.compile(r"\brunTest\b")
+DELAY = re.compile(r"(?<![.\w])(?<!fun )delay\s*\(")
+TEST_DECLARATION = re.compile(
+    r"@(?:Parameterized|Repeated)?Test\b|@Test(?:Factory|Template)\b|\bfunc\s+test\w*\s*\("
 )
+ASSERTION = re.compile(
+    r"\bXCTAssert\w*|\bXCTFail\b|#expect\b|#require\b|\bassert\w*\s*[(<{]|\bfail\s*\(|\bshould[A-Z]\w*"
+)
+
+
+def real_delay_problems(added):
+    """A delay waits for real time under runBlocking and skips it under runTest.
+    Only the added lines say which one it is: a delay added to a scope that was there before is not seen."""
+    problems = []
+    real_time = {}
+    for change in added:
+        if VIRTUAL_TIME_SCOPE.search(change.text):
+            real_time[change.path] = False
+        elif REAL_TIME_SCOPE.search(change.text):
+            real_time[change.path] = True
+        if real_time.get(change.path) and DELAY.search(change.text):
+            problems.append(f"{change.path}:{change.number}: real sleep: {change.text.strip()}")
+    return problems
+
+
+def moved_out_of_tests(renames):
+    return [
+        f"{old}: moved to {new}, where it does not run as a test"
+        for old, new in renames
+        if is_test_file(old) and not is_test_file(new)
+    ]
 
 
 def count_tests_and_assertions(text):
@@ -56,13 +93,14 @@ def loss_problems(changes):
 def find_problems(branch_changes):
     changes = [change for change in branch_changes if is_test_file(change.path)]
     added = [change for change in changes if change.sign == "+"]
-    return [problem for change in added for problem in line_problems(change, LINE_CHECKS)] + loss_problems(changes)
+    line_findings = [problem for change in added for problem in line_problems(change, LINE_CHECKS)]
+    return line_findings + real_delay_problems(added) + loss_problems(changes)
 
 
 def main(arguments):
     if len(arguments) != 2:
         raise BranchDiffError(USAGE)
-    problems = find_problems(source_changes(*arguments))
+    problems = find_problems(source_changes(*arguments)) + moved_out_of_tests(renames(*arguments))
     for problem in problems:
         print(problem)
     if not problems:

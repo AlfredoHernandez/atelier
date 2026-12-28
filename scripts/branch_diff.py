@@ -30,10 +30,16 @@ def is_test_file(path):
 
 def is_test_folder(name):
     return (
-        name.endswith(("Test", "Tests"))
+        name.endswith("Tests")
+        or is_source_set_of_tests(name)
         or name.lower().endswith("testkit")
         or any(TEST_SOURCE_SET.fullmatch(part) for part in re.split(r"[-_.]", name))
     )
+
+
+def is_source_set_of_tests(name):
+    # commonTest is a source set of tests; SpeedTest is a feature of an app.
+    return name.endswith("Test") and name[:1].islower()
 
 
 def is_comment(text):
@@ -65,6 +71,16 @@ def source_changes(project, base):
         for change in parse_diff(read_diff(project, base))
         if change.path and is_source_file(change.path) and not is_comment(change.text)
     ]
+
+
+def renames(project, base):
+    """Old and new path of each file that the branch moved, as git pairs them.
+    Raises BranchDiffError when git cannot compare them."""
+    result = git(project, "diff", "--name-status", "--diff-filter=R", "-M", "-z", base + "...HEAD")
+    if result.returncode != 0:
+        raise BranchDiffError(result.stderr.strip() or "git diff failed")
+    fields = result.stdout.split("\0")
+    return list(zip(fields[1::3], fields[2::3]))
 
 
 def read_diff(project, base):

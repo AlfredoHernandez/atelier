@@ -13,9 +13,11 @@ LINE_CHECKS = [
         re.compile(
             r"(?<![.\w])(?<!func )(?<!fun )(?<!void )(?:print|println|debugPrint|dump|NSLog)\s*\("
             r"|\bSystem\.(?:out|err)\.print|\bprintStackTrace\s*\(|\b_(?:print|log)Changes\s*\("
+            # Combine's print starts a line of a chain; printer.print(page) does not.
+            r"|\bSwift\.(?:print|debugPrint|dump)\s*\(|^\s*\.print\s*\("
         ),
     ),
-    ("debug log", re.compile(r"\b(?:Log|Timber)\.[dv]\s*\(")),
+    ("debug log", re.compile(r"\b(?:Log|Timber(?:\.tag\([^)]*\))?)\.[dv]\s*\(|\b\w*[Ll]ogger\.debug\s*\(")),
 ]
 
 

@@ -65,6 +65,28 @@ class CheckDebugLeftoversTests(WorkspaceTestCase):
             ],
         )
 
+    def test_reports_debug_output_behind_another_name(self):
+        prints = ['Swift.print("a")', '.print("cart")']
+        logs = ['Timber.tag("cart").d("a")', 'logger.debug("a")', 'self.appLogger.debug("a")']
+
+        result = self.check_added("App/A.swift", *prints, *logs, before=["let a = cart"])
+
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                f"App/A.swift:{number}: {'debug print' if line in prints else 'debug log'}: {line}"
+                for number, line in enumerate(prints + logs, start=2)
+            ],
+        )
+
+    def test_reports_a_print_in_an_app_folder_whose_name_ends_with_test(self):
+        result = self.check_added("App/SpeedTest/Meter.swift", 'print("fast")')
+
+        self.assert_finding(result, 'App/SpeedTest/Meter.swift:1: debug print: print("fast")')
+
+    def test_accepts_logs_of_other_levels(self):
+        self.assert_clean(self.check_added("App/A.swift", 'logger.info("a")', 'Timber.tag("cart").w("a")'))
+
     def test_accepts_logs_of_warnings_and_errors(self):
         self.assert_clean(self.check_added("app/src/main/java/A.kt", "Log.w(TAG, message)", "Log.e(TAG, message)"))
 
