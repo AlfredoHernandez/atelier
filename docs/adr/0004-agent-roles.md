@@ -74,7 +74,7 @@ The table is what a replacement must respect. Atelier's own agents are not edite
 
 | Role | Returns or does | Limits |
 |---|---|---|
-| `code-review` | Findings ordered by severity | No file edits, nothing posted to GitHub |
+| `code-review` | Findings ordered by severity. With a ticket, one line for each of its points: met, not met or cannot be checked. In a second round, whether each finding is closed | No file edits, nothing posted to GitHub |
 | `git-commit-messages` | Messages and the files of each commit | Does not commit |
 | `pr-description` | Title, body and labels | Does not create the PR |
 | `release-notes` | Notes for a range of commits | No file edits |
