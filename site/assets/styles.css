@@ -238,8 +238,12 @@ pre {
 
 [data-shown="dark"] .theme .moon,
 [data-shown="light"] .theme .sun,
-html:not([data-shown]) .theme {
+html:not(.js) .theme {
   display: none;
+}
+
+html:not([data-shown]) .theme {
+  visibility: hidden;
 }
 
 main {
@@ -766,9 +770,14 @@ html:not(.js) .modes button {
   animation: dwell 4s linear forwards;
 }
 
-.live.playing:not(.inview) .steps li.current::before,
-.live.playing .steps:hover li.current::before {
+.live.playing:not(.inview) .steps li.current::before {
   animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .live.playing .steps:hover li.current::before {
+    animation-play-state: paused;
+  }
 }
 
 .live .steps span {
@@ -779,7 +788,7 @@ html:not(.js) .modes button {
   place-items: start;
   font-size: 3.4rem;
   line-height: 1;
-  opacity: 0.55;
+  opacity: 0.75;
   border: 0;
 }
 

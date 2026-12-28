@@ -24,6 +24,16 @@
       describe();
     });
     system.addEventListener("change", describe);
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+      try {
+        const saved = localStorage.getItem("atelier-theme");
+        if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+      } catch {
+        return;
+      }
+      describe();
+    });
     describe();
   }
 
