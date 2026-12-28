@@ -123,6 +123,63 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "repositories/copy").exists())
 
+    def test_rejects_a_registered_remote_written_in_another_form(self):
+        local = "https://127.0.0.1:1/Org/App.git"
+        for registered, added in (
+            ("git@127.0.0.1:Org/App.git", local),
+            ("ssh://git@127.0.0.1/Org/App.git", local),
+            ("ssh://git@127.0.0.1:2222/Org/App", local),
+            ("https://user@127.0.0.1/Org/App/", local),
+            ("git@EXAMPLE.INVALID:Org/App.git", "https://example.invalid/Org/App"),
+        ):
+            with self.subTest(registered=registered):
+                entry = {"name": "app", "remote": registered, "path": "repositories/app", "default_branch": "main"}
+                self.write_registry([entry])
+
+                result = self.add(added, "--name", "copy")
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("already has this remote as 'app'", result.stderr)
+                self.assertEqual(self.read_registry(), [entry])
+
+    def test_rejects_a_registered_local_remote_written_as_a_file_url(self):
+        remote = self.make_remote("demo")
+        self.add(remote)
+
+        result = self.add("file://" + remote, "--name", "copy")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("already has this remote as 'demo'", result.stderr)
+        self.assertFalse((self.root / "repositories/copy").exists())
+
+    def test_adds_another_project_of_the_same_host(self):
+        entry = {"name": "app", "remote": "git@127.0.0.1:Org/App.git", "path": "repositories/app", "default_branch": "main"}
+        self.write_registry([entry])
+
+        result = self.add("https://127.0.0.1:1/Org/Other.git")
+
+        self.assertIn("could not clone", result.stderr)
+
+    def test_refuses_a_remote_with_a_password_and_never_prints_it(self):
+        for remote in ("https://user:SECRET@127.0.0.1:1/org/app.git", "ssh://user:SECRET@127.0.0.1:1/org/app.git"):
+            with self.subTest(remote=remote):
+                result = self.add(remote)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("password", result.stderr)
+                self.assertNotIn("SECRET", result.stdout + result.stderr)
+                self.assertEqual(self.read_registry(), [])
+
+    def test_resolves_a_relative_local_remote_from_this_folder_with_cdpath_set(self):
+        remote = self.make_remote("demo")
+        (self.tmp / "elsewhere/remotes/demo.git").mkdir(parents=True)
+        self.env["CDPATH"] = str(self.tmp / "elsewhere")
+
+        result = self.add("remotes/demo.git")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.read_registry()[0]["remote"], remote)
+
     def test_rejects_names_that_could_leave_the_repositories_folder(self):
         remote = self.make_remote()
         for name in ["..", ".", "../escape", "a/b", "-flag", ".hidden", "a b", "ok\n../escape"]:

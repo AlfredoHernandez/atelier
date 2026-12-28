@@ -1,5 +1,6 @@
 import json
 import shutil
+import subprocess
 import unittest
 
 from support import WorkspaceTestCase
@@ -52,6 +53,26 @@ class DoctorFixture(WorkspaceTestCase):
 class DoctorTests(DoctorFixture):
     def test_passes_on_a_fresh_workspace(self):
         self.assertEqual(self.assert_healthy().stderr, "")
+
+    def test_finds_its_own_folder_with_cdpath_set(self):
+        (self.tmp / "elsewhere/scripts").mkdir(parents=True)
+        self.env["CDPATH"] = str(self.tmp / "elsewhere")
+
+        result = subprocess.run(
+            ["bash", "scripts/doctor.sh"], cwd=str(self.root), env=self.env, capture_output=True, text=True
+        )
+
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_the_atelier_command_finds_its_own_folder_with_cdpath_set(self):
+        (self.tmp / "elsewhere/scripts").mkdir(parents=True)
+        self.env["CDPATH"] = str(self.tmp / "elsewhere")
+
+        result = subprocess.run(
+            ["bash", "scripts/atelier.sh", "doctor"], cwd=str(self.root), env=self.env, capture_output=True, text=True
+        )
+
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
     def test_passes_with_a_registered_project(self):
         self.add_project(files={"AGENTS.md": "# Demo\n"})
@@ -142,6 +163,69 @@ class DoctorTests(DoctorFixture):
 
         self.assert_reports("disableAllHooks")
 
+    def test_reports_hooks_that_the_local_settings_disable(self):
+        self.write(".claude/settings.local.json", '{"disableAllHooks": true}')
+
+        self.assert_reports(".claude/settings.local.json has disableAllHooks")
+
+    def test_accepts_local_settings_that_keep_the_hooks_on(self):
+        self.write(".claude/settings.local.json", '{"disableAllHooks": false, "model": "x"}')
+
+        self.assert_healthy()
+
+    def change_claude_settings(self, change):
+        path = self.root / ".claude/settings.json"
+        settings = json.loads(path.read_text())
+        change(settings["hooks"])
+        path.write_text(json.dumps(settings))
+
+    def test_reports_a_hook_command_that_only_contains_the_atelier_one(self):
+        def never_run(hooks):
+            for group in sum(hooks.values(), []):
+                for hook in group["hooks"]:
+                    hook["command"] = "true || " + hook["command"]
+
+        self.change_claude_settings(never_run)
+
+        self.assert_reports(".claude/settings.json is missing the Atelier hooks")
+
+    def test_reports_a_matcher_that_lacks_only_monitor(self):
+        def drop_monitor(hooks):
+            matcher = hooks["PreToolUse"][0]["matcher"]
+            self.assertIn("|Monitor|", matcher)
+            hooks["PreToolUse"][0]["matcher"] = matcher.replace("|Monitor|", "|")
+
+        self.change_claude_settings(drop_monitor)
+
+        self.assert_reports(".claude/settings.json is missing the Atelier hooks")
+
+    def test_reports_a_matcher_that_only_contains_the_atelier_one(self):
+        def widen(hooks):
+            hooks["PreToolUse"][0]["matcher"] = "x" + hooks["PreToolUse"][0]["matcher"]
+
+        self.change_claude_settings(widen)
+
+        self.assert_reports(".claude/settings.json is missing the Atelier hooks")
+
+    def test_accepts_extra_keys_in_the_atelier_hooks(self):
+        def add_keys(hooks):
+            hooks["PreToolUse"][0]["hooks"][0]["timeout"] = 30
+            hooks["PreToolUse"][0]["hooks"].append({"type": "command", "command": "true"})
+            hooks["Stop"] = [{"hooks": [{"type": "command", "command": "true"}]}]
+
+        self.change_claude_settings(add_keys)
+
+        self.assert_healthy()
+
+    def test_reports_a_cursor_hook_command_that_only_contains_the_atelier_one(self):
+        path = self.root / ".cursor/hooks.json"
+        settings = json.loads(path.read_text())
+        for hook in sum(settings["hooks"].values(), []):
+            hook["command"] = "true || " + hook["command"]
+        path.write_text(json.dumps(settings))
+
+        self.assert_reports(".cursor/hooks.json is missing the Atelier hooks")
+
     def test_reports_a_hook_that_cannot_run(self):
         (self.root / "hooks/atelier_hooks/policies.py").write_text("broken(")
 
@@ -228,6 +312,33 @@ class DoctorTests(DoctorFixture):
         self.git("-C", str(self.root / "repositories/demo"), "remote", "set-url", "origin", "elsewhere")
 
         self.assert_reports("origin")
+
+    def set_default_branch(self, branch):
+        entries = self.read_registry()
+        entries[0]["default_branch"] = branch
+        self.write_registry(entries)
+
+    def test_reports_a_default_branch_that_origin_does_not_have(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n"})
+        self.set_default_branch("develop")
+
+        self.assert_reports("demo: origin has no branch 'develop'")
+
+    def test_accepts_any_default_branch_for_an_empty_project(self):
+        remote = self.tmp / "remotes" / "empty.git"
+        self.git("init", "-q", "--bare", "-b", "trunk", str(remote))
+        self.assertEqual(self.run_script("add-project.sh", str(remote)).returncode, 0)
+
+        self.assertNotIn("branch", self.assert_healthy().stderr)
+
+    def test_accepts_a_default_branch_when_the_clone_has_no_branches_of_origin(self):
+        self.add_project(files={"AGENTS.md": "# Demo\n"})
+        project = str(self.root / "repositories/demo")
+        for ref in self.git("-C", project, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").splitlines():
+            self.git("-C", project, "update-ref", "--no-deref", "-d", ref)
+        self.set_default_branch("develop")
+
+        self.assert_healthy()
 
     def test_reports_a_path_outside_the_repositories_folder(self):
         self.write_registry(

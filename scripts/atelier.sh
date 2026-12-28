@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset CDPATH
 
 # This script runs as the `atelier` link, so find its real folder.
 script="$0"

@@ -7,10 +7,15 @@ check_hook_configs() {
       report "$file does not exist; run ./setup.sh"
     elif ! has_hook_config "$file" "$template"; then
       report "$file is missing the Atelier hooks; compare it with $template"
-    elif jq -e '.disableAllHooks == true' "$ATELIER_ROOT/$file" >/dev/null; then
-      report "$file has disableAllHooks: the hooks are turned off"
     fi
   done < <(hook_configs)
+}
+
+check_hooks_are_on() {
+  local file
+  for file in .claude/settings.json .claude/settings.local.json; do
+    ! disables_all_hooks "$file" || report "$file has disableAllHooks: the hooks are turned off"
+  done
 }
 
 check_hook_runner() {

@@ -29,6 +29,8 @@ parse_arguments() {
     esac
   done
   [ -n "$remote" ] || usage
+  ! has_password "$remote" ||
+    fail "the remote has a password in it, and the registry would keep it. Use the URL without it, with SSH or a credential helper"
   # git stores the path it receives as origin; a relative one only works from this folder.
   if [ -d "$remote" ]; then
     remote="$(cd "$remote" && pwd -P)"
@@ -38,14 +40,60 @@ parse_arguments() {
   fi
 }
 
+has_password() {
+  local pattern='^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'
+  [[ $1 =~ $pattern ]]
+}
+
+# Prints host and path, so that the ssh, https and file forms of one repo are equal.
+normal_remote() {
+  local remote="$1" host="" path
+  case "$remote" in
+    [Ff][Ii][Ll][Ee]://*) path="${remote#*://}" ;;
+    *://*)
+      remote="${remote#*://}"
+      host="${remote%%/*}"
+      path="${remote#"$host"}"
+      ;;
+    /* | ./* | ../*) path="$remote" ;;
+    *:*)
+      host="${remote%%:*}"
+      path="/${remote#*:}"
+      # scp form, as in git@host:org/app. With a / before the colon it is a local path.
+      case "$host" in */*) host="" path="$remote" ;; esac
+      ;;
+    *) path="$remote" ;;
+  esac
+  host="${host##*@}"
+  host="${host%%:*}"
+  [ -n "$host" ] || [ ! -d "$path" ] || path="$(cd "$path" && pwd -P)"
+  path="/${path#/}"
+  path="${path%/}"
+  path="${path%.git}"
+  printf '%s%s\n' "$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')" "${path%/}"
+}
+
+registered_name_of_remote() {
+  local wanted registered_name registered_remote
+  wanted="$(normal_remote "$remote")"
+  while IFS=$'\t' read -r registered_name registered_remote; do
+    if [ "$(normal_remote "$registered_remote")" = "$wanted" ]; then
+      echo "$registered_name"
+      return
+    fi
+  done < <(jq -r '.repositories[] | [.name, .remote] | @tsv' "$REGISTRY")
+}
+
 check_can_add() {
+  local registered
   is_valid_name "$name" || fail "invalid name: '$name'"
   [ -f "$REGISTRY" ] || fail "the registry does not exist; run ./setup.sh"
   is_valid_registry "$REGISTRY" || fail "the registry is not valid: $REGISTRY"
-  if jq -e --arg name "$name" --arg remote "$remote" \
-    'any(.repositories[]; .name == $name or .remote == $remote)' "$REGISTRY" >/dev/null; then
-    fail "the registry already has a project with that name or remote"
+  if jq -e --arg name "$name" 'any(.repositories[]; .name == $name)' "$REGISTRY" >/dev/null; then
+    fail "the registry already has a project named '$name'"
   fi
+  registered="$(registered_name_of_remote)"
+  [ -z "$registered" ] || fail "the registry already has this remote as '$registered'"
   if [ -e "$destination" ] || [ -L "$destination" ]; then
     fail "$destination already exists; not overwriting it"
   fi
