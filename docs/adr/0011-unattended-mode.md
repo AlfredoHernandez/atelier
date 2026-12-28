@@ -185,7 +185,7 @@ Done on 2026-12-13, with unit tests only. The rules came in step 2.
 
 Done on 2026-12-14. `AGENTS.md` has an "Unattended mode" part under "Session mode": it points to this ADR, says that only the hook's line counts and lists the extra `babysit` runs. ADR 0004's `babysit` row says the same. The budget of `AGENTS.md` went from 14336 to 15360 bytes and from 120 to 125 lines, to make room for it. The mode can be used now, but the status stays "proposed" until the trial of step 3 checks what "To be verified" lists.
 
-Changed on 2026-12-28: `AGENTS.md` loads in every session, and this mode is rare. Its part there now keeps only the rules that must hold before this ADR is read: only the user asks for the mode, only the hook's line turns it on, a question blocks the feature, and never with `CI: none`. It tells the agent to read all of this ADR first. The rest was already here: the request file, the check of the file before each feature and each merge, the `babysit` runs and what the confirmed queue covers.
+Changed on 2026-12-28: `AGENTS.md` loads in every session, and this mode is rare. Its part there now keeps only the rules that must hold before this ADR is read: only the user asks for the mode, only the hook's line turns it on, a question blocks the feature, and never with `CI: none`. It also keeps what the agent needs after compaction, when it may have only `AGENTS.md` and the hook's line: read this ADR again, check the file before each feature and each merge, and no `babysit` run merges. The rest was already here: the request file, the number of `babysit` runs and what the confirmed queue covers.
 
 ## Step 3: the first trial
 

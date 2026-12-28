@@ -206,4 +206,4 @@ Only when the user says the PR was merged, when GitHub shows that the PR of this
 
 ## Next task
 
-Only in an automatic session, when a task of the user's list ends: read all of [next-task.md](next-task.md) and follow it. It says what the user's list is, when a task ends, and how to go on to the next one without asking. A supervised session ends its turn as step 7 says. In unattended mode, follow the queue of ADR 0011.
+Only in an automatic session, when a task ends, also when the user asked for only one task of a longer list: read all of [next-task.md](next-task.md) and follow it. It says what the user's list is, when a task ends, and how to go on to the next one without asking. A supervised session ends its turn as step 7 says. In unattended mode, follow the queue of ADR 0011.

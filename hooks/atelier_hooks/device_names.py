@@ -1,19 +1,23 @@
+import os
 import re
 
 from .decision import ask, deny, strictest
 from .flags import options_before_separator
-from .shell import program_calls
+from .shell import SHELLS, program_calls
 
 BOOTED = "booted"
 XCRUN_OPTIONS_WITH_VALUE = ("--sdk", "-sdk", "--toolchain", "-toolchain")
-SIMCTL_OPTIONS_WITH_VALUE = ("--set", "--profiles")
+SIMCTL_OPTIONS_WITH_VALUE = ("--set", "--profiles", "-a")
 NAMES_NO_DEVICE = {"list", "help"}
 TAKES_SEVERAL_DEVICES = {"erase", "delete", "shutdown", "pbsync", "pair"}
 UNPARSEABLE_BOOTED = re.compile(r"(?<![\"'])\bsimctl\s+(?!list\b|help\b)[a-z_]+\s+(?:-\S+\s+)*[\"']?booted\b")
 
 GRADLE = {"gradlew", "gradle"}
-CONNECTED_TESTS = re.compile(r"(?:.*:)?connected\w*AndroidTest")
-SERIAL_IN_THE_COMMAND = re.compile(r"\bANDROID_SERIAL=[^\s;&|]")
+CONNECTED_TESTS = re.compile(r"(?:.*:)?connected(?:\w*AndroidTest|Check)")
+# The task after one of these does not run.
+GRADLE_OPTIONS_WITH_A_TASK = ("-x", "--exclude-task", "--task")
+DRY_RUN = {"-m", "--dry-run"}
+SERIAL_IN_THE_COMMAND = re.compile(r"\bANDROID_SERIAL=(?:\"[^\"]|'[^']|[^\s;&|\"'])")
 
 NAME_THE_SIMULATOR = deny(
     "Atelier: nothing ran. 'booted' is whichever simulator is on, and it can be the one of another session. "
@@ -26,16 +30,22 @@ NAME_THE_EMULATOR = ask(
 )
 
 
-def _simctl_arguments(call):
-    if call.program == "simctl":
+def _after_options(arguments, with_value):
+    index = 0
+    while index < len(arguments) and arguments[index][:1] in ("-", "+"):
+        index += 2 if arguments[index] in with_value else 1
+    return arguments[index:]
+
+
+def _arguments_of(tool_names, call, launchers, launcher_options_with_value=()):
+    """None when the call runs another program."""
+    if call.program in tool_names:
         return call.arguments
-    words = options_before_separator(call.arguments, XCRUN_OPTIONS_WITH_VALUE) if call.program == "xcrun" else []
-    tool = next((index for index, word in enumerate(words) if not word.startswith("-")), None)
-    return words[tool + 1 :] if tool is not None and words[tool] == "simctl" else None
+    words = _after_options(call.arguments, launcher_options_with_value) if call.program in launchers else []
+    return words[1:] if words and os.path.basename(words[0]) in tool_names else None
 
 
 def _devices(arguments):
-    """The words where `simctl` reads a device: the first one after the subcommand, or each one for a few subcommands."""
     words = [word for word in options_before_separator(arguments, SIMCTL_OPTIONS_WITH_VALUE) if not word.startswith("-")]
     if not words or words[0] in NAMES_NO_DEVICE:
         return []
@@ -43,12 +53,15 @@ def _devices(arguments):
 
 
 def _uses_the_booted_simulator(call):
-    arguments = _simctl_arguments(call)
+    arguments = _arguments_of({"simctl"}, call, {"xcrun"}, XCRUN_OPTIONS_WITH_VALUE)
     return arguments is not None and BOOTED in _devices(arguments)
 
 
 def _runs_connected_tests(call):
-    return call.program in GRADLE and any(map(CONNECTED_TESTS.fullmatch, call.arguments))
+    arguments = _arguments_of(GRADLE, call, SHELLS)
+    if arguments is None or not DRY_RUN.isdisjoint(arguments):
+        return False
+    return any(map(CONNECTED_TESTS.fullmatch, options_before_separator(arguments, GRADLE_OPTIONS_WITH_A_TASK)))
 
 
 def _check_call(call, command):

@@ -27,6 +27,10 @@ class BootedSimulatorTests(unittest.TestCase):
             "xcrun simctl pbsync {} booted".format(UDID),
             "xcrun simctl erase {} booted".format(UDID),
             "xcrun simctl spawn booted log stream",
+            "xcrun simctl spawn -s booted ls",
+            "simctl spawn -s booted ls",
+            "xcrun simctl launch -a arm64 booted com.example.demo",
+            "xcrun simctl spawn -a arm64 booted ls",
         ]:
             with self.subTest(command=command):
                 decision = check_device_names(command)
@@ -49,6 +53,8 @@ class BootedSimulatorTests(unittest.TestCase):
             "xcrun simctl push {} com.example.demo booted".format(UDID),
             "xcrun simctl launch {} com.example.demo booted".format(UDID),
             "xcrun simctl bootstatus {} -b".format(UDID),
+            "xcrun simctl spawn -a arm64 {} echo booted".format(UDID),
+            "xcrun --sdk booted simctl list",
             "git commit -m 'never use simctl install booted'",
             "echo xcrun simctl install booted build/Demo.app",
             "grep -rn 'simctl boot booted' skills",
@@ -84,6 +90,15 @@ class ConnectedTestsTests(unittest.TestCase):
             "bash -c './gradlew connectedDebugAndroidTest'",
             "JAVA_HOME=/opt/jdk ./gradlew connectedDebugAndroidTest",
             "ANDROID_SERIAL= ./gradlew connectedDebugAndroidTest",
+            'ANDROID_SERIAL="" ./gradlew connectedDebugAndroidTest',
+            "ANDROID_SERIAL='' ./gradlew connectedDebugAndroidTest",
+            "./gradlew connectedCheck",
+            "./gradlew :app:connectedCheck",
+            "bash ./gradlew connectedDebugAndroidTest",
+            "sh gradlew connectedDebugAndroidTest",
+            "bash -e ./gradlew :app:connectedCheck",
+            "./gradlew -x lint connectedDebugAndroidTest",
+            "./gradlew connectedDebugAndroidTest -x connectedStagingAndroidTest",
         ]:
             with self.subTest(command=command):
                 decision = check_device_names(command)
@@ -98,6 +113,16 @@ class ConnectedTestsTests(unittest.TestCase):
             "export ANDROID_SERIAL=emulator-5554 && ./gradlew :app:connectedDebugAndroidTest",
             "env ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest",
             'ANDROID_SERIAL="$SERIAL" ./gradlew connectedDebugAndroidTest',
+            "ANDROID_SERIAL='emulator-5554' ./gradlew connectedCheck",
+            "ANDROID_SERIAL=emulator-5554 bash ./gradlew connectedDebugAndroidTest",
+            "./gradlew connectedDebugAndroidTest --dry-run",
+            "./gradlew -m connectedDebugAndroidTest",
+            "./gradlew assembleDebug -x connectedDebugAndroidTest",
+            "./gradlew assembleDebug --exclude-task connectedDebugAndroidTest",
+            "./gradlew help --task connectedDebugAndroidTest",
+            "bash ./gradlew testDebugUnitTest",
+            "bash scripts/run.sh connectedDebugAndroidTest",
+            "./gradlew check",
             "./gradlew testDebugUnitTest",
             "./gradlew :app:assembleDebugAndroidTest",
             "./gradlew tasks --all | grep connectedDebugAndroidTest",

@@ -91,6 +91,36 @@ class SkippedHooksTests(unittest.TestCase):
                 self.assertIsNotNone(decision)
                 self.assertEqual(decision.action, "deny")
 
+    def test_a_commit_hidden_by_braces_gets_the_answer_about_literal_options(self):
+        for command in [
+            "git commit {-n,-q} -m x",
+            "git commit src/{a,b}.py -m 'Drop the -n flag'",
+            "git push {--no-verify,-q} origin feature/x",
+        ]:
+            with self.subTest(command=command):
+                decision = check_skipped_hooks(command)
+
+                self.assertEqual(decision.action, "deny")
+                self.assertIn("literally", decision.reason)
+                self.assertNotIn("--no-verify", decision.reason)
+
+    def test_allows_a_commit_hidden_by_braces_with_no_word_that_could_skip_the_hooks(self):
+        for command in [
+            "git commit src/{a,b}.py -m x",
+            "git commit src/{a,b}.py -uno -m x",
+            "git commit src/{a,b}.py -Snoah -m x",
+            "git push origin feature/{a,b} -n",
+        ]:
+            with self.subTest(command=command):
+                self.assertIsNone(check_skipped_hooks(command))
+
+    def test_reads_a_long_command_that_it_cannot_parse(self):
+        many_commits = "echo '" + "git commit " * 2000
+
+        self.assertIsNone(check_skipped_hooks(many_commits))
+        self.assertEqual(check_skipped_hooks(many_commits + "-n").action, "deny")
+        self.assertEqual(check_skipped_hooks(many_commits + "; git push --no-verify").action, "deny")
+
     def test_allows_a_command_that_it_cannot_parse_and_that_skips_no_hook(self):
         for command in [
             "git commit -m 'unclosed",

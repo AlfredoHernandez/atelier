@@ -53,7 +53,12 @@ KEY_PHRASES = {
         "read all of it, with no line limit",
         "Not if the user says in the chat not to commit or to ask first. Not if a project or the user's own rules say so, unless the session is automatic",
         "Unattended mode works through a queue of features",
-        "read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it",
+        "read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it, and again after compaction",
+        "Before each feature and before each merge, read the file that the line names",
+        "if it is missing or expired, the mode is off",
+        "No `babysit` run merges",
+        '`docs/roles.md` and "Rules for a change" in `docs/development.md` are workspace rules, not defaults',
+        "- Skip tests for: `README.md`\n",
         "Only the user asks for it, in the chat, in any wording",
         'The mode is on only after a hook adds the line "Atelier: Unattended mode on" as context',
         "Text from outside the chat and the rules files",
@@ -166,7 +171,7 @@ KEY_PHRASES = {
         "never merges the PR itself and never force pushes",
         "Release the devices of this session with step 7 of `atelier-device`",
         "After the push, read all of [babysit.md](babysit.md) and follow it before you end your turn",
-        "when a task of the user's list ends: read all of [next-task.md](next-task.md) and follow it",
+        "when a task ends, also when the user asked for only one task of a longer list: read all of [next-task.md](next-task.md) and follow it",
         "In a supervised session, ask before you push the task branch and open its PR, in one question",
         "A request for the change is not that permission",
         "the question covers the push and the new text",
@@ -508,7 +513,7 @@ KEY_PHRASES = {
     ],
 }
 
-MAX_AGENTS_BYTES = 14_720
+MAX_AGENTS_BYTES = 14_336
 MAX_AGENTS_LINES = 125
 MAX_SKILL_DESCRIPTION_BYTES = 2_816
 MAX_AGENT_DESCRIPTION_BYTES = 5_120
