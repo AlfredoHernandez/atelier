@@ -2,6 +2,31 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+  function switchTheme() {
+    const root = document.documentElement;
+    const button = document.querySelector(".theme");
+    const system = matchMedia("(prefers-color-scheme: light)");
+    const shown = () => root.dataset.theme || (system.matches ? "light" : "dark");
+    const other = () => (shown() === "light" ? "dark" : "light");
+
+    function describe() {
+      root.dataset.shown = shown();
+      button.setAttribute("aria-label", `Switch to ${other()} theme`);
+    }
+
+    button.addEventListener("click", () => {
+      root.dataset.theme = other();
+      try {
+        localStorage.setItem("atelier-theme", root.dataset.theme);
+      } catch {
+        // Private browsing can refuse storage: the choice then lasts for this page only.
+      }
+      describe();
+    });
+    system.addEventListener("change", describe);
+    describe();
+  }
+
   function revealOnScroll() {
     const targets = all("[data-reveal]");
     if (reducedMotion || !("IntersectionObserver" in window)) {
@@ -109,6 +134,7 @@
     all(".release").forEach((release) => observer.observe(release));
   }
 
+  switchTheme();
   revealOnScroll();
   playSession();
   chooseMode();

@@ -16,8 +16,27 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f2e8;
+  --surface: #fffdf7;
+  --raised: #ece6d8;
+  --line: rgba(31, 29, 61, 0.16);
+  --text: #1f1d3d;
+  --muted: #5a577c;
+  --accent: #955200;
+  --violet: #5a55a0;
+  --pass: #17734a;
+  --reject: #b3321f;
+  --glow: rgba(168, 93, 0, 0.12);
+}
+
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #f6f2e8;
     --surface: #fffdf7;
     --raised: #ece6d8;
@@ -186,6 +205,41 @@ pre {
   padding: 0.35rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 999px;
+}
+
+.theme {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.2s, transform 0.4s var(--ease);
+}
+
+.theme:hover {
+  color: var(--text);
+  transform: rotate(40deg);
+}
+
+.theme svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-shown="dark"] .theme .moon,
+[data-shown="light"] .theme .sun,
+html:not([data-shown]) .theme {
+  display: none;
 }
 
 main {
