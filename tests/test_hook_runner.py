@@ -452,6 +452,23 @@ class ClaudeRunnerTests(RunnerTestCase):
         self.assertIn("memories/knowledge/demo/MEMORY.md", output["hookSpecificOutput"]["additionalContext"])
         self.assertNotIn("systemMessage", output)
 
+    def memory_reminder_for(self, **extra):
+        notes = self.root / "memories/knowledge/demo"
+        notes.mkdir(parents=True)
+        (notes / "MEMORY.md").write_text("# Memory\n")
+        (notes / "handoff-pay.md").write_text("---\nexpires: 2000-01-01\n---\n")
+        payload = self.payload("PostToolUse", "Read", {"file_path": str(self.demo / "AGENTS.md")}, **extra)
+        return self.output(payload)["hookSpecificOutput"]["additionalContext"]
+
+    def test_the_reminder_names_a_handoff_that_expired_before_today(self):
+        self.assertIn("memories/knowledge/demo/handoff-pay.md", self.memory_reminder_for())
+
+    def test_a_called_agent_gets_the_short_reminder_of_the_project_memory(self):
+        context = self.memory_reminder_for(agent_id="sub1")
+
+        self.assertIn("never put one in a commit", context)
+        self.assertNotIn("with the file read tool", context)
+
     def test_lets_the_other_files_of_the_workspace_and_a_clone_of_atelier_change(self):
         (self.root / "repositories/atelier").mkdir()
         agents = self.root / "repositories/atelier/AGENTS.md"

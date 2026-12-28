@@ -80,7 +80,8 @@ def evaluate(event, root):
     if event.kind == "edit":
         return _check_edit(event, (unattended, release, OwnFiles(root)), gate)
     if event.kind == "read":
-        return memory_reminder(root, gate.record_read(event.path, event.session, event.agent))
+        read = gate.record_read(event.path, event.session, event.agent)
+        return memory_reminder(root, read, event.agent, _local_now().date().isoformat())
     elif event.kind == "written":
         return unattended.record_request(event.path, event.session, event.agent)
     elif event.kind == "prompt":
