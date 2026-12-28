@@ -111,6 +111,90 @@ class ReviewLevelTests(WorkspaceTestCase):
         self.assertEqual(result.returncode, 2, result.stdout)
         self.assertIn("Strict review for", result.stderr)
 
+    def assert_cannot_read(self, result, *parts):
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(result.stdout, "")
+        for part in parts:
+            self.assertIn(part, result.stderr)
+
+    def test_fails_on_a_list_that_is_there_twice(self):
+        commands = ["Strict review for: `hooks/**`", "Strict review for: `payments/**`"]
+
+        self.assert_cannot_read(self.level_of(["hooks/run.py"], commands), "Strict review for", "more than once")
+
+    def test_fails_on_a_review_field_that_is_not_written_exactly(self):
+        for line in (
+            "Strict Review for: `hooks/**`",
+            "Strict review: `hooks/**`",
+            "Review:strict",
+            "**Strict review for**: `hooks/**`",
+            "Strict review for `hooks/**`",
+        ):
+            with self.subTest(line=line):
+                self.setUp()
+                self.assert_cannot_read(self.level_of(["hooks/run.py"], [line]), line)
+
+    def test_reads_fields_that_only_mention_a_review_after_their_name(self):
+        commands = ["Ticket review: no", "Checks: `scripts/review.sh`", "Strict review for: `hooks/**`"]
+
+        self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
+
+    def test_fails_on_a_pattern_with_braces(self):
+        result = self.level_of(["hooks/run.py"], ["Strict review for: `{hooks,payments}/**`"])
+
+        self.assert_cannot_read(result, "{hooks", "Strict review for")
+
+    def test_fails_on_patterns_with_no_commas_between_them(self):
+        result = self.level_of(["hooks/run.py"], ["Strict review for: hooks/** payments/**"])
+
+        self.assert_cannot_read(result, "hooks/** payments/**", "Strict review for")
+
+    def test_reads_a_pattern_with_a_space_inside_backticks(self):
+        self.assert_level(self.level_of(["My App/a.py"], ["Strict review for: `My App/**`"]), "strict")
+
+    def test_fails_on_a_nested_list_under_a_review_field(self):
+        result = self.level_of(["payments/a.py"], ["Strict review for: `hooks/**`\n  - `payments/**`"])
+
+        self.assert_cannot_read(result, "Strict review for", "one line")
+
+    def test_a_branch_cannot_lower_the_level_that_the_base_gives_a_file(self):
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Strict review for: `hooks/**`\n"})
+        self.git("-C", str(self.project), "switch", "-q", "-c", "task")
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Light review for: `**`\n", "hooks/run.py": "new\n"})
+
+        result = self.run_script(SCRIPT, str(self.project), "main")
+
+        self.assert_level(result, "strict")
+        self.assertEqual(result.stdout.splitlines()[1:], ["hooks/run.py: Strict review for in AGENTS.md of main"])
+
+    def test_a_branch_cannot_lower_the_level_of_the_project(self):
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Review: strict\n"})
+        self.git("-C", str(self.project), "switch", "-q", "-c", "task")
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Review: light\n", "app/a.py": "new\n"})
+
+        result = self.run_script(SCRIPT, str(self.project), "main")
+
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["strict", "AGENTS.md: Review in AGENTS.md of main", "app/a.py: Review in AGENTS.md of main"],
+        )
+
+    def test_a_branch_can_raise_the_level_that_the_base_gives_a_file(self):
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Light review for: `**`\n"})
+        self.git("-C", str(self.project), "switch", "-q", "-c", "task")
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Strict review for: `hooks/**`\n", "hooks/run.py": "new\n"})
+
+        result = self.run_script(SCRIPT, str(self.project), "main")
+
+        self.assertEqual(result.stdout.splitlines(), ["strict", "hooks/run.py: Strict review for"])
+
+    def test_a_base_with_no_agents_file_gives_the_default_level(self):
+        self.commit({"README.md": "# Demo\n"})
+        self.git("-C", str(self.project), "switch", "-q", "-c", "task")
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\n- Review: light\n", "app/a.py": "new\n"})
+
+        self.assert_level(self.run_script(SCRIPT, str(self.project), "main"), "balanced")
+
     def test_fails_on_an_agents_file_that_is_not_text(self):
         self.commit({"AGENTS.md": "# Demo\n"})
         (self.project / "AGENTS.md").write_bytes(b"## Project commands\n\n- Review: \xff\n")
