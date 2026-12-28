@@ -29,8 +29,20 @@ branch.
 EOF
 }
 
+unset GIT_DIR GIT_WORK_TREE
+
 repo() {
   git -C "$ATELIER_ROOT" "$@"
+}
+
+is_own_repo() {
+  local top
+  top="$(repo rev-parse --show-toplevel 2>/dev/null)" || return 1
+  [ -n "$top" ] && [ "$(cd "$top" 2>/dev/null && pwd -P)" = "$ATELIER_ROOT" ]
+}
+
+short_name() {
+  echo "${1#refs/remotes/}"
 }
 
 fetch_releases() {
@@ -62,9 +74,9 @@ target_for() {
   local branch="$1" follow_main="$2"
   is_followed "$branch" || return 0
   if [ "$branch" != "$DEFAULT_BRANCH" ]; then
-    echo "origin/$branch"
+    echo "refs/remotes/origin/$branch"
   elif [ "$follow_main" = true ]; then
-    echo "origin/$DEFAULT_BRANCH"
+    echo "refs/remotes/origin/$DEFAULT_BRANCH"
   else
     latest_release
   fi
@@ -89,6 +101,7 @@ command_for() {
 # Runs when a session starts: it must stay quiet and exit 0 in every case.
 print_status() {
   local follow_main="$1" fetch="$2" branch target
+  is_own_repo || return 0
   branch="$(repo branch --show-current 2>/dev/null)" || return 0
   [ -n "$branch" ] || return 0
   [ "$branch" = "$DEFAULT_BRANCH" ] || [ "$follow_main" = false ] || return 0
@@ -97,12 +110,12 @@ print_status() {
   [ -n "$target" ] || return 0
   ! repo merge-base --is-ancestor "$target" HEAD 2>/dev/null || return 0
   repo merge-base --is-ancestor HEAD "$target" 2>/dev/null || return 0
-  echo "Atelier $target is available. To see what is new and apply it, run $(command_for "$follow_main")"
+  echo "Atelier $(short_name "$target") is available. To see what is new and apply it, run $(command_for "$follow_main")"
 }
 
 latest_release() {
   repo -c versionsort.suffix=- for-each-ref --count=1 --sort=-v:refname \
-    --merged "origin/$DEFAULT_BRANCH" --format='%(refname:short)' 'refs/tags/v*'
+    --merged "refs/remotes/origin/$DEFAULT_BRANCH" --format='%(refname:short)' 'refs/tags/v*'
 }
 
 current_branch() {
@@ -134,9 +147,10 @@ require_target() {
 }
 
 require_fast_forward() {
-  local target="$1" branch="$2"
+  local target="$1" branch="$2" shown
+  shown="$(short_name "$target")"
   repo merge-base --is-ancestor HEAD "$target" ||
-    fail "$branch has commits that $target does not have, so it cannot move forward. Nothing was changed. See them with: git log --oneline $target..$branch"
+    fail "$branch has commits that $shown does not have, so it cannot move forward. Nothing was changed. See them with: git log --oneline $shown..$branch"
 }
 
 require_clean_tracked_files() {
@@ -149,7 +163,7 @@ $changes"
 
 show_whats_new() {
   local target="$1" changelog
-  echo "$(repo rev-list --count "HEAD..$target") new commit(s) up to $target"
+  echo "$(repo rev-list --count "HEAD..$target") new commit(s) up to $(short_name "$target")"
   changelog="$(repo diff --no-color --no-ext-diff "HEAD..$target" -- CHANGELOG.md | sed -n 's/^+\([^+]\)/\1/p')"
   if [ -n "$changelog" ]; then
     echo "What's new (CHANGELOG.md):"
@@ -177,9 +191,14 @@ confirmed() {
 }
 
 fast_forward() {
-  local target="$1" branch="$2"
-  repo merge --ff-only --quiet "$target" || fail "could not move $branch to $target. Nothing was changed"
-  echo "Atelier updated to $target"
+  local target="$1" branch="$2" shown
+  shown="$(short_name "$target")"
+  repo merge --ff-only --quiet "$target" || fail "could not move $branch to $shown. Nothing was changed"
+  echo "Atelier updated to $shown"
+}
+
+run_setup() {
+  "$ATELIER_ROOT/setup.sh" </dev/null || fail "Atelier was updated, but setup failed: run ./setup.sh"
 }
 
 main() {
@@ -205,6 +224,8 @@ main() {
     return 0
   fi
   require_tool git
+  is_own_repo ||
+    fail "$ATELIER_ROOT is not a git clone of its own, so there is nothing to update. Nothing was changed"
   branch="$(current_branch)"
   require_main_channel_on_default_branch "$branch" "$follow_main"
   [ "$fetch" = false ] || fetch_releases
@@ -212,7 +233,7 @@ main() {
   require_target "$target" "$branch" "$fetch"
 
   if repo merge-base --is-ancestor "$target" HEAD; then
-    echo "Atelier is up to date with $target"
+    echo "Atelier is up to date with $(short_name "$target")"
     return
   fi
   require_fast_forward "$target" "$branch"
@@ -221,7 +242,7 @@ main() {
   [ "$mode" != check ] || return 0
   confirmed "$mode" "$follow_main" || return 0
   fast_forward "$target" "$branch"
-  "$ATELIER_ROOT/setup.sh" </dev/null
+  run_setup
 }
 
 # The update can rewrite this file. Bash reads all of main before it runs it.
