@@ -22,9 +22,13 @@ It does not run a file that skips itself when it loads (`unittest.SkipTest`), no
 python3 scripts/check-markdown-links.py .
 ```
 
-The last one lists the relative links and images in Markdown files that point to a missing file or heading. It reads only links written as `[text](path)`, not `[text][name]` or HTML, and only headings that start with `#`. Put sample links in a fenced code block: it reads an indented one as text. GitHub runs the three on Ubuntu for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`.
+The last one lists the relative links and images in Markdown files that point to a missing file or heading. It reads only links written as `[text](path)`, not `[text][name]` or HTML, and only headings that start with `#`. Put sample links in a fenced code block: it reads an indented one as text. GitHub runs the three on Ubuntu and on macOS for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`. On macOS they run with the system's bash 3.2 and Python. On Ubuntu, ShellCheck also reads the shell scripts:
 
-To see the risky changes to the tests of a project's branch, such as real sleeps, skipped tests or fewer assertions, and the debug prints and logs that it adds outside tests:
+```bash
+shellcheck -x setup.sh update.sh scripts/*.sh scripts/checks/*.sh
+```
+
+To see the risky changes to the tests of a project's branch, such as real sleeps, skipped tests, tests that expect to fail, fewer assertions or a test file moved to where it does not run, and the debug prints and logs that it adds outside tests:
 
 ```bash
 python3 scripts/check-test-changes.py repositories/<name> origin/main
@@ -38,6 +42,8 @@ To see how strict the review of a project's branch will be, and which files and 
 ```bash
 python3 scripts/review-level.py repositories/<name> origin/main
 ```
+
+It fails when it cannot read a review line of `## Project commands`: a name that is not written exactly, the same line twice, patterns with no commas between them, a pattern with `{`, or a list under the line. A branch cannot lower the level of a file: the script also reads the `AGENTS.md` of the base and uses the higher of the two.
 
 ## Finding what stops the agent
 
