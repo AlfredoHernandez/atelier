@@ -101,9 +101,9 @@ class BuildSiteTests(WorkspaceTestCase):
         self.assertIn("<code>[text](path)</code> or <code>**x**</code>", page)
 
     def test_lists_a_link_to_each_version(self):
-        self.write_page("changelog.html", "<nav><!-- atelier:versions --></nav>")
+        self.write_page("versions.html", "<nav><!-- atelier:versions --></nav>")
 
-        page = self.built()
+        page = self.built("versions.html")
 
         self.assertEqual(page, '<nav><a href="#v0-2-0">0.2.0</a>\n<a href="#v0-1-0">0.1.0</a></nav>')
 
@@ -120,10 +120,28 @@ class BuildSiteTests(WorkspaceTestCase):
         self.assertEqual(self.built("assets/styles.css"), "body { color: red; } /* <!-- atelier:version --> */")
 
     def test_replaces_the_files_of_an_earlier_build(self):
+        self.write_page("index.html", "<main>old</main>")
         self.build()
-        self.write_page("changelog.html", "<main>new</main>")
+        self.write_page("index.html", "<main>new</main>")
 
-        self.assertEqual(self.built(), "<main>new</main>")
+        self.assertEqual(self.built("index.html"), "<main>new</main>")
+
+    def test_leaves_a_page_of_the_output_folder_that_is_not_in_the_site_as_it_is(self):
+        self.output.mkdir()
+        (self.output / "other.html").write_text("<p><!-- atelier:version --></p>")
+
+        self.assertEqual(self.built("other.html"), "<p><!-- atelier:version --></p>")
+
+    def test_refuses_a_site_where_no_page_shows_the_changelog(self):
+        self.write_page("changelog.html", "<main>no placeholder</main>")
+
+        self.assert_refused(self.build(), "<!-- atelier:changelog -->")
+
+    def test_refuses_an_output_folder_that_contains_the_site(self):
+        (self.root / "CHANGELOG.md").write_text("## 0.1.0 - 2030-01-01\n\n- One.\n")
+
+        self.assert_refused(self.run_script(SCRIPT, str(self.root)), "contains")
+        self.assertEqual((self.site / "changelog.html").read_text(), CHANGELOG_PAGE)
 
     def test_refuses_a_changelog_with_no_version(self):
         self.assert_refused(self.build(changelog="# Changelog\n\n## Unreleased\n"), "no version")

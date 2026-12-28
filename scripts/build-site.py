@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 CHANGELOG = ROOT / "CHANGELOG.md"
 REPOSITORY_FILES = "https://github.com/AlfredoHernandez/atelier/blob/main/"
+CHANGELOG_PLACEHOLDER = "<!-- atelier:changelog -->"
 UNRELEASED = "Unreleased"
 VERSION_HEADING = re.compile(r"(\d+\.\d+\.\d+) - (\d{4}-\d{2}-\d{2})")
 INLINE = re.compile(r"`([^`]+)`|\[((?:[^\]`]|`[^`]*`)+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*")
@@ -116,7 +117,7 @@ def release_html(release):
 
 def replacements(releases):
     return {
-        "<!-- atelier:changelog -->": "\n".join(release_html(release) for release in releases),
+        CHANGELOG_PLACEHOLDER: "\n".join(release_html(release) for release in releases),
         "<!-- atelier:versions -->": "\n".join(
             f'<a href="#{release.anchor}">{release.name}</a>' for release in releases
         ),
@@ -136,16 +137,20 @@ def read(path):
 def build(output):
     if output == SITE or SITE in output.parents:
         raise BuildError(f"the output folder is inside {SITE}")
+    if output in SITE.parents:
+        raise BuildError(f"the output folder contains {SITE}")
+    pages = {page: read(page) for page in SITE.rglob("*.html")}
+    if not any(CHANGELOG_PLACEHOLDER in text for text in pages.values()):
+        raise BuildError(f"no page of {SITE} has {CHANGELOG_PLACEHOLDER}")
     filled = replacements(releases_of(read(CHANGELOG)))
     try:
         shutil.copytree(SITE, output, dirs_exist_ok=True)
     except OSError as error:
         raise BuildError(f"cannot copy {SITE} to {output}: {error}")
-    for page in output.rglob("*.html"):
-        text = read(page)
+    for page, text in pages.items():
         for placeholder, value in filled.items():
             text = text.replace(placeholder, value)
-        page.write_text(text, encoding="utf-8")
+        (output / page.relative_to(SITE)).write_text(text, encoding="utf-8")
 
 
 def main(arguments):
