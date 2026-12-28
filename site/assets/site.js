@@ -82,21 +82,6 @@
     open(cases[0]);
   }
 
-  function copyCommands() {
-    const button = document.querySelector(".copy");
-    if (!button || !navigator.clipboard) return;
-    const commands = all(".terminal code")[0]
-      .textContent.split("\n")
-      .filter((line) => line && !line.startsWith("#"))
-      .join("\n");
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(commands);
-      button.textContent = "Copied";
-      setTimeout(() => (button.textContent = "Copy"), 1600);
-    });
-  }
-
   function followPointerOnSkills() {
     all(".skills li").forEach((card) => {
       card.addEventListener("pointermove", (event) => {
@@ -128,7 +113,6 @@
   playSession();
   chooseMode();
   openHookCases();
-  copyCommands();
   followPointerOnSkills();
   markCurrentVersion();
 })();

@@ -80,7 +80,7 @@
 
       <ol class="steps" data-mode="supervised" data-reveal>
         <li><span>1</span><h3>You ask</h3><p>"Add a logout button to the settings screen." Plain words, no commands.</p></li>
-        <li><span>2</span><h3>Branch</h3><p>The agent reads the project's <code>AGENTS.md</code>, creates the ticket and the task branch.</p></li>
+        <li><span>2</span><h3>Branch</h3><p>The agent reads the project's <code>AGENTS.md</code>, creates the ticket, if the project has a tracker, and the task branch.</p></li>
         <li><span>3</span><h3>Tests first</h3><p>A test fails on what it checks. Then the code makes it pass.</p></li>
         <li><span>4</span><h3>Commit</h3><p>One logical change in each commit, with a clear message.</p></li>
         <li><span>5</span><h3>Review</h3><p>Format, the full tests and a code review. The real findings get fixed.</p></li>
@@ -190,7 +190,7 @@
       <header class="heading" data-reveal>
         <p class="index">04</p>
         <h2>Safety hooks</h2>
-        <p>A hook is a script that runs on its own, before each command and each edit. It looks in the repository first, so it says nothing when there is nothing to lose.</p>
+        <p>A hook is a script that runs on its own, before each command and each edit. Before a command that can lose work, it looks in the repository first, and says nothing when there is nothing to lose.</p>
       </header>
       <ul class="cases" data-reveal>
         <li class="reject"><button type="button"><code>git push --force</code><b>rejects</b></button><p>A forced push can delete commits on the remote. The rules never allow it. If you want one, run it yourself in a terminal.</p></li>
@@ -210,7 +210,6 @@
         <p>You need <code>git</code>, <code>jq</code> and <code>python3</code>. Clone Atelier, then run these in its folder.</p>
       </header>
       <div class="terminal" data-reveal>
-        <button type="button" class="copy" hidden>Copy</button>
         <pre><code><span class="c"># set up Atelier</span>
 ./setup.sh
 <span class="c"># add the atelier command</span>
@@ -246,6 +245,6 @@ atelier</code></pre>
       </g>
     </symbol>
   </svg>
-  <script src="assets/site.js" defer></script>
+  <script src="assets/site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
