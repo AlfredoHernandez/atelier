@@ -30,6 +30,8 @@ How it is made: the same change gets two reviews, one from `code-review` and one
 - **Idea:** before a diff goes in the report, run the tests of that file with it in a copy. If that is not possible, describe the fix in words.
 - **Where:** step 6, "Prove it before you report it".
 
+Points 1 and 4 run changed code in a copy, so step 7 of the agent changes too: today it says not to run tests in PR mode, and not to change files to get checks running.
+
 ## What it does well
 
 Keep these when the agent changes:
