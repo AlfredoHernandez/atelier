@@ -10,7 +10,7 @@ SOURCE_SUFFIXES = {".swift", ".kt", ".java"}
 TEST_SOURCE_SET = re.compile(r"(?:test|androidTest)(?:s|ing|[A-Z]\w*)?")
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
-Change = namedtuple("Change", "path sign number text")
+Change = namedtuple("Change", "path sign number text hunk")
 
 
 class BranchDiffError(Exception):
@@ -33,12 +33,13 @@ def is_test_file(path, holds_tests=lambda folder: False):
 
 
 def is_named_as_a_test_of(path, folder):
+    """A test in a test folder of its own below `folder`, such as App/AppTests, says nothing about `folder`."""
     path = PurePosixPath(path)
-    return (
-        is_source_file(path)
-        and folder in path.parents
-        and (path.stem.endswith("Tests") or (path.stem.endswith("Test") and path.stem != folder.name))
-    )
+    if not is_source_file(path) or folder not in path.parents:
+        return False
+    if any(is_test_folder(name) for name in path.relative_to(folder).parts[:-1]):
+        return False
+    return path.stem.endswith("Tests") or (path.stem.endswith("Test") and path.stem != folder.name)
 
 
 def test_file_check(project, changed_paths):
@@ -138,7 +139,7 @@ def header_path(line, prefix):
 def parse_diff(lines):
     old_path = new_path = None
     in_header = False
-    number = 0
+    number = hunk = 0
     for line in lines:
         if line.startswith("diff --git "):
             in_header, old_path, new_path = True, None, None
@@ -150,8 +151,9 @@ def parse_diff(lines):
             in_header = False
             match = HUNK.match(line)
             number = int(match.group(1)) if match else 0
+            hunk += 1
         elif not in_header and line[:1] == "+":
-            yield Change(new_path, "+", number, line[1:])
+            yield Change(new_path, "+", number, line[1:], hunk)
             number += 1
         elif not in_header and line[:1] == "-":
-            yield Change(new_path or old_path, "-", None, line[1:])
+            yield Change(new_path or old_path, "-", None, line[1:], hunk)

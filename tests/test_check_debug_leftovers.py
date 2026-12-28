@@ -89,6 +89,13 @@ class CheckDebugLeftoversTests(WorkspaceTestCase):
 
         self.assert_clean(self.check_added("MyAppTest/Support/Dump.swift", 'print("x")'))
 
+    def test_reports_a_print_in_the_app_when_its_tests_are_in_their_own_folder_next_to_it(self):
+        self.commit({"SpeedTest/SpeedTestTests/MeterTests.swift": ["let a = 1"]})
+
+        result = self.check_added("SpeedTest/SpeedTest/View.swift", 'print("fast")')
+
+        self.assert_finding(result, 'SpeedTest/SpeedTest/View.swift:1: debug print: print("fast")')
+
     def test_accepts_logs_of_other_levels(self):
         self.assert_clean(self.check_added("App/A.swift", 'logger.info("a")', 'Timber.tag("cart").w("a")'))
 

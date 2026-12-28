@@ -52,12 +52,12 @@ ASSERTION = re.compile(
 
 def real_delay_problems(added):
     """A delay waits for real time under runBlocking and skips it under runTest.
-    Only added lines in a row say which one it is, up to the next function:
+    Only the added lines of one hunk say which one it is, up to the next function:
     a delay added to a scope that was there before is not seen."""
     problems = []
     real_time, last = False, None
     for change in added:
-        follows = last is not None and (change.path, change.number) == (last.path, last.number + 1)
+        follows = last is not None and (change.path, change.hunk) == (last.path, last.hunk)
         if REAL_TIME_SCOPE.search(change.text):
             real_time = True
         elif not follows or VIRTUAL_TIME_SCOPE.search(change.text) or FUNCTION.search(change.text):
@@ -95,11 +95,15 @@ def find_problems(branch_changes, is_test_file):
     return line_findings + real_delay_problems(added) + loss_problems(changes)
 
 
+def holds_tests(text):
+    return bool(TEST_DECLARATION.search(text) or ASSERTION.search(text))
+
+
 def tests_moved_out(project, base, is_test_file):
     return [
         f"{old}: moved to {new}, where it does not run as a test"
         for old, new in renames(project, base)
-        if is_test_file(old) and not is_test_file(new) and TEST_DECLARATION.search(file_at_base(project, base, old))
+        if is_test_file(old) and not is_test_file(new) and holds_tests(file_at_base(project, base, old))
     ]
 
 

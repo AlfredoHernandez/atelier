@@ -419,6 +419,37 @@ class CheckTestChangesTests(WorkspaceTestCase):
         self.branch_with({path: "\n".join(lines) + "\n"}, {path: "\n".join(changed) + "\n"})
         self.assert_clean(self.check())
 
+    def test_flags_a_delay_in_real_time_below_a_comment(self):
+        self.added_test_lines(
+            "app/src/test/kotlin/PollerTest.kt",
+            "@Test",
+            "fun waits() = runBlocking {",
+            "  poller.start()",
+            "  // wait for the server",
+            "  delay(3000)",
+            "}",
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/PollerTest.kt:5", "real sleep")
+
+    def test_flags_a_kotest_spec_moved_out_of_the_tests(self):
+        spec = 'class CartSpec : StringSpec({\n  "adds" {\n    total shouldBe 2\n  }\n})\n'
+        self.branch_with(
+            {"app/src/test/kotlin/CartSpec.kt": spec},
+            {},
+            moves=[("app/src/test/kotlin/CartSpec.kt", "app/src/main/kotlin/CartSpec.kt")],
+        )
+        self.assert_finding(self.check(), "app/src/test/kotlin/CartSpec.kt: moved to app/src/main/kotlin/CartSpec.kt")
+
+    def test_tests_in_their_own_folder_do_not_make_the_folder_above_a_test_folder(self):
+        self.branch_with(
+            {"README.md": "demo\n"},
+            {
+                "SpeedTest/SpeedTestTests/MeterTests.swift": "@Test func runs() {\n  #expect(a)\n}\n",
+                "SpeedTest/SpeedTest/Meter.swift": "let now = Date()\n",
+            },
+        )
+        self.assertNotIn("Meter.swift", self.check().stdout)
+
     def test_passes_a_file_with_no_tests_moved_out_of_the_tests(self):
         self.branch_with(
             {"AppTests/Fixtures.swift": "let sample = Cart(items: [])\nlet other = Cart(items: [1])\n"},

@@ -60,27 +60,31 @@ lowercase() {
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
 }
 
-default_port_of() {
-  case "$1" in
-    http) echo 80 ;;
-    https) echo 443 ;;
-    ssh) echo 22 ;;
-    git) echo 9418 ;;
+# Prints the port of an http or https URL, "default" for the one of its scheme, and nothing for any other remote:
+# an ssh port says nothing about the web port of the same host.
+web_port() {
+  local default host
+  case "$(lowercase "$1")" in
+    http://*) default=80 ;;
+    https://*) default=443 ;;
+    *) return ;;
+  esac
+  host="${1#*://}"
+  host="${host%%/*}"
+  host="${host##*@}"
+  case "$host" in
+    *:"$default" | *:) echo default ;;
+    *:*) echo "${host##*:}" ;;
+    *) echo default ;;
   esac
 }
 
-# Prints "host:port", without the user, and without the port when it is the one of the scheme.
-normal_host() {
-  local scheme="$1" host="${2##*@}" port=""
-  case "$host" in
-    *:*) port="${host##*:}" ;;
-  esac
-  host="$(lowercase "${host%%:*}")"
-  if [ -z "$port" ] || [ "$port" = "$(default_port_of "$scheme")" ]; then
-    echo "$host"
-  else
-    echo "$host:$port"
-  fi
+is_same_repo() {
+  local port other_port
+  [ "$(normal_remote "$1")" = "$(normal_remote "$2")" ] || return 1
+  port="$(web_port "$1")"
+  other_port="$(web_port "$2")"
+  [ -z "$port" ] || [ -z "$other_port" ] || [ "$port" = "$other_port" ]
 }
 
 # Prints host and path, so that the ssh, https and file forms of one repo are equal.
@@ -90,8 +94,10 @@ normal_remote() {
     [Ff][Ii][Ll][Ee]://*) path="${remote#*://}" ;;
     *://*)
       rest="${remote#*://}"
-      host="$(normal_host "$(lowercase "${remote%%://*}")" "${rest%%/*}")"
-      path="${rest#"${rest%%/*}"}"
+      host="${rest%%/*}"
+      path="${rest#"$host"}"
+      host="${host##*@}"
+      host="$(lowercase "${host%%:*}")"
       ;;
     /* | ./* | ../*) path="$remote" ;;
     *:*)
@@ -113,10 +119,9 @@ normal_remote() {
 }
 
 registered_name_of_remote() {
-  local wanted registered_name registered_remote
-  wanted="$(normal_remote "$remote")"
+  local registered_name registered_remote
   while IFS=$'\t' read -r registered_name registered_remote; do
-    if [ "$(normal_remote "$registered_remote")" = "$wanted" ]; then
+    if is_same_repo "$registered_remote" "$remote"; then
       echo "$registered_name"
       return
     fi

@@ -149,6 +149,29 @@ class ReviewLevelTests(WorkspaceTestCase):
 
         self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
 
+    def test_fails_on_a_list_named_in_the_plural(self):
+        self.assert_cannot_read(self.level_of(["hooks/run.py"], ["Strict reviews for: `hooks/**`"]), "Strict reviews for")
+
+    def test_fails_on_a_level_named_in_the_plural(self):
+        self.assert_cannot_read(self.level_of(["hooks/run.py"], ["Reviews: strict"]), "Reviews: strict")
+
+    def test_fails_on_a_review_field_with_no_dash(self):
+        self.commit({"AGENTS.md": "# Demo\n\n## Project commands\n\nStrict review for: `hooks/**`\n"})
+        self.git("-C", str(self.project), "switch", "-q", "-c", "task")
+        self.commit({"hooks/run.py": "new\n"})
+
+        self.assert_cannot_read(self.run_script(SCRIPT, str(self.project), "main"), "Strict review for")
+
+    def test_reads_a_note_about_a_review_under_another_field(self):
+        commands = ["Checks: `make lint`\n  - Ask for a review when it fails", "Strict review for: `hooks/**`"]
+
+        self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
+
+    def test_reads_a_field_about_another_kind_of_review(self):
+        commands = ["Security review: before each release", "Strict review for: `hooks/**`"]
+
+        self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
+
     def test_fails_on_a_review_field_that_is_indented(self):
         result = self.level_of(["hooks/run.py"], ["Build: none\n  - Strict review for: `hooks/**`"])
 

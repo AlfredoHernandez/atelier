@@ -16,8 +16,9 @@ BASE_FIELD = "Review"
 SKIP_TESTS_FIELD = "Skip tests for"
 SECTION = re.compile(r"^## Project commands\n(.*?)(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 FIELD = re.compile(r"^- ([^:]+): (\S.*)$")
-LIST_ITEM = re.compile(r"^\s*[-*+]\s*(.*)$")
-REVIEW_WORD = re.compile(r"\breview\b", re.IGNORECASE)
+REVIEW_LABEL = re.compile(
+    r"^\W*(?:(?:light|balanced|strict)\W+)?reviews?(?:\W+(?:for|level)\b.*)?\W*$", re.IGNORECASE
+)
 
 
 def list_field(level):
@@ -26,7 +27,6 @@ def list_field(level):
 
 REVIEW_FIELDS = [BASE_FIELD, *(list_field(level) for level in LEVELS)]
 READ_FIELDS = [*REVIEW_FIELDS, SKIP_TESTS_FIELD]
-OTHER_FIELDS_ABOUT_REVIEWS = ["Ticket review"]
 
 
 def project_commands(text, source):
@@ -60,9 +60,7 @@ def require_no_lines_under(field, source):
 
 
 def require_exact_review_field(line, field, source):
-    item = LIST_ITEM.match(line)
-    label = item.group(1).split(":", 1)[0] if item else ""
-    if REVIEW_WORD.search(label) and field not in REVIEW_FIELDS + OTHER_FIELDS_ABOUT_REVIEWS:
+    if REVIEW_LABEL.match(line.split(":", 1)[0]) and field not in REVIEW_FIELDS:
         raise BranchDiffError(
             f"cannot read this line of ## Project commands in {source}: '{line}'. "
             f"Write it as '- {list_field(LEVELS[-1])}: `path/**`' or '- {BASE_FIELD}: {LEVELS[-1]}'"

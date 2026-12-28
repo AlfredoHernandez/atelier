@@ -162,8 +162,22 @@ class AddProjectTests(WorkspaceTestCase):
 
         self.assertIn("could not clone", result.stderr)
 
+    def test_rejects_a_registered_remote_with_a_port_that_is_not_of_the_web(self):
+        for registered, added in (
+            ("ssh://git@127.0.0.1:2222/o/app.git", "https://127.0.0.1/o/app.git"),
+            ("ssh://git@127.0.0.1:2222/o/app.git", "http://127.0.0.1:1/o/app.git"),
+            ("https://127.0.0.1:1/o/app.git", "ssh://git@127.0.0.1:2222/o/app"),
+        ):
+            with self.subTest(registered=registered, added=added):
+                entry = {"name": "app", "remote": registered, "path": "repositories/app", "default_branch": "main"}
+                self.write_registry([entry])
+
+                result = self.add(added, "--name", "copy")
+
+                self.assertIn("already has this remote as 'app'", result.stderr)
+
     def test_adds_the_same_path_on_another_port_of_the_host(self):
-        for registered in ("http://127.0.0.1:2/o/app.git", "http://127.0.0.1/o/app.git", "ssh://git@127.0.0.1:2222/o/app"):
+        for registered in ("http://127.0.0.1:2/o/app.git", "http://127.0.0.1/o/app.git", "https://127.0.0.1:8443/o/app"):
             with self.subTest(registered=registered):
                 entry = {"name": "app", "remote": registered, "path": "repositories/app", "default_branch": "main"}
                 self.write_registry([entry])
