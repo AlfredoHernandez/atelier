@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier: one flow for every change</title>
+  <meta name="description" content="A personal workspace for building iOS and Android apps with AI agents. Rules, skills and safety hooks, so the agent follows the same steps for each change.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="Atelier, home">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><use href="#easel"></use></svg>
+      <span>Atelier</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#flow">Flow</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#skills">Skills</a>
+      <a href="#hooks">Hooks</a>
+      <a href="#start">Start</a>
+      <a href="changelog.html">Changelog</a>
+    </nav>
+    <a class="repo" href="https://github.com/AlfredoHernandez/atelier">GitHub</a>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><a href="changelog.html">v<!-- atelier:version --></a><span>before 1.0, still being tried on real tasks</span></p>
+        <h1>One flow for every change.</h1>
+        <p class="lead">Atelier is a personal workspace for building iOS and Android apps with AI agents. You ask in your own words. It gives the agent the rules, the skills and the safety checks to follow the same steps each time.</p>
+        <p class="actions">
+          <a class="button primary" href="#start">Get started</a>
+          <a class="button" href="#flow">See how it works</a>
+        </p>
+      </div>
+
+      <figure class="session" aria-label="Example of a session">
+        <figcaption><span></span><span></span><span></span>Example session</figcaption>
+        <p class="prompt"><b>you</b><span data-type>Add a logout button to the settings screen in my-app-ios</span></p>
+        <ol>
+          <li><b>branch</b><span>feature/APP-12-logout-button</span></li>
+          <li><b>tests</b><span>written first, seen failing</span></li>
+          <li><b>code</b><span>the tests pass</span></li>
+          <li><b>commit</b><span>one logical change each</span></li>
+          <li><b>review</b><span>findings fixed</span></li>
+          <li><b>pr</b><span>pushed and opened</span></li>
+        </ol>
+      </figure>
+    </section>
+
+    <section class="band" aria-label="What it does">
+      <ul class="facts">
+        <li data-reveal><h2>One place</h2><p>All your app repos live in one folder. Each one keeps its own git history, commands and rules.</p></li>
+        <li data-reveal><h2>The same steps</h2><p>Branch, tests first, small commits, review, PR. For every change, on iOS and on Android.</p></li>
+        <li data-reveal><h2>Checked by a program</h2><p>Rules are text that an agent can forget. Hooks are scripts: they ask or reject before work is lost.</p></li>
+        <li data-reveal><h2>Yours to change</h2><p>Your rules and roles are files that git ignores, so an update never replaces them.</p></li>
+      </ul>
+    </section>
+
+    <section id="flow" class="block">
+      <header class="heading" data-reveal>
+        <p class="index">01</p>
+        <h2>How a code change works</h2>
+        <p>Ask for a change in a project, without naming skills. The agent runs the same flow each time. You choose how much it asks you.</p>
+      </header>
+
+      <div class="modes" role="group" aria-label="Session mode" data-reveal>
+        <button type="button" data-mode="supervised" aria-pressed="true">Supervised</button>
+        <button type="button" data-mode="automatic" aria-pressed="false">Automatic</button>
+        <p data-for="supervised">The agent commits on the task branch alone. It asks before what leaves your computer: the push and the PR, a merge, a release.</p>
+        <p data-for="automatic">The agent works alone on its task branch and its PR, and lists each decision in its report. It never force pushes.</p>
+      </div>
+
+      <ol class="steps" data-mode="supervised" data-reveal>
+        <li><span>1</span><h3>You ask</h3><p>"Add a logout button to the settings screen." Plain words, no commands.</p></li>
+        <li><span>2</span><h3>Branch</h3><p>The agent reads the project's <code>AGENTS.md</code>, creates the ticket and the task branch.</p></li>
+        <li><span>3</span><h3>Tests first</h3><p>A test fails on what it checks. Then the code makes it pass.</p></li>
+        <li><span>4</span><h3>Commit</h3><p>One logical change in each commit, with a clear message.</p></li>
+        <li><span>5</span><h3>Review</h3><p>Format, the full tests and a code review. The real findings get fixed.</p></li>
+        <li><span>6</span><h3>Pull request</h3>
+          <p data-for="supervised">The agent shows you the commits and the PR text, and asks before it pushes.</p>
+          <p data-for="automatic">The agent pushes the branch and opens the PR without asking.</p></li>
+        <li><span>7</span><h3>Merge</h3>
+          <p data-for="supervised">You decide: more changes, <code>babysit</code>, or merge it yourself.</p>
+          <p data-for="automatic"><code>babysit</code> fixes failing checks and valid comments, then merges when the PR is ready.</p></li>
+      </ol>
+      <p class="note" data-reveal>These are instructions: the agent may not follow all of them. Only the hooks are checked by a program.</p>
+    </section>
+
+    <section id="architecture" class="block">
+      <header class="heading" data-reveal>
+        <p class="index">02</p>
+        <h2>Architecture</h2>
+        <p>Atelier is a folder that you open with an AI agent. It has no server, and your apps do not depend on it.</p>
+      </header>
+
+      <div class="diagram" data-reveal>
+        <div class="node you"><h3>You</h3><p>ask in your own words</p></div>
+        <div class="wire" aria-hidden="true"></div>
+
+        <div class="tier">
+          <div class="node text">
+            <p class="kind">Instructions · the agent reads them</p>
+            <ul>
+              <li><code>AGENTS.md</code><span>working rules, session mode, roles</span></li>
+              <li><code>skills/</code><span>the steps of one job</span></li>
+              <li><code>rules/</code><span>Swift, Kotlin and architecture</span></li>
+              <li><code>agents/</code><span>one file for each role</span></li>
+            </ul>
+          </div>
+          <div class="node agent">
+            <p class="kind">Claude Code or Cursor</p>
+            <h3>Main agent</h3>
+            <p>calls a role when a job needs one</p>
+            <ul class="chips"><li>review</li><li>tests</li><li>commit messages</li><li>PR text</li><li>babysit</li></ul>
+          </div>
+          <div class="node mine">
+            <p class="kind">Your files · git ignores them</p>
+            <ul>
+              <li><code>config/*.local.*</code><span>your rules, roles and projects</span></li>
+              <li><code>memories/knowledge/</code><span>the memory of each project</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="wire flowing" aria-hidden="true"><span>each command and edit</span></div>
+
+        <div class="tier gate">
+          <div class="node program">
+            <p class="kind">Programs · the same way each time</p>
+            <h3><code>hooks/</code></h3>
+            <p>look at each shell command and each edit before it runs: ask, reject or say nothing</p>
+          </div>
+          <div class="node program small">
+            <h3><code>scripts/</code></h3>
+            <p>set up, update, check, reserve a simulator</p>
+          </div>
+        </div>
+
+        <div class="wire flowing" aria-hidden="true"><span>if not rejected</span></div>
+
+        <div class="tier">
+          <div class="node mine"><h3><code>repositories/</code></h3><p>your apps, each one its own git repo with its own <code>AGENTS.md</code></p></div>
+          <div class="node out"><h3>GitHub and devices</h3><p>pushes, pull requests, simulators and emulators</p></div>
+          <div class="node out"><h3>Issue tracker</h3><p>through its connector. No hook sees it.</p></div>
+        </div>
+      </div>
+
+      <ul class="reasons">
+        <li data-reveal><h3>Instructions are easy to change, but an agent can forget one.</h3><p>So a hook also checks the most common ways to lose work or to publish something by mistake.</p></li>
+        <li data-reveal><h3>The skills do not know your app.</h3><p>They read its commands from its <code>AGENTS.md</code>, so one skill works for an iOS and an Android app.</p></li>
+        <li data-reveal><h3>The skills ask for a role, not for an agent.</h3><p>You can change who does a job without changing a skill.</p></li>
+      </ul>
+      <p class="more" data-reveal><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/architecture.md">Read the architecture page</a><a href="https://github.com/AlfredoHernandez/atelier/tree/main/docs/adr">Read the decisions</a></p>
+    </section>
+
+    <section id="skills" class="block">
+      <header class="heading" data-reveal>
+        <p class="index">03</p>
+        <h2>Skills</h2>
+        <p>A skill holds the steps of one job. The agent loads one when it needs it. You do not call them by name.</p>
+      </header>
+      <ul class="skills">
+        <li data-reveal><h3>start-task</h3><p>Plans a large task, writes the ticket and creates the task branch.</p></li>
+        <li data-reveal><h3>test</h3><p>Runs the tests that a change can affect. Fast ones first.</p></li>
+        <li data-reveal><h3>build</h3><p>Builds a project and fixes compile errors.</p></li>
+        <li data-reveal><h3>format</h3><p>Formats only the changed files.</p></li>
+        <li data-reveal><h3>commit</h3><p>Saves the work as atomic commits.</p></li>
+        <li data-reveal><h3>finish-feature</h3><p>Formats, tests and reviews, then opens the PR.</p></li>
+        <li data-reveal><h3>device</h3><p>Reserves a simulator or emulator, so two sessions never share one.</p></li>
+        <li data-reveal><h3>verify-feature</h3><p>Walks through a feature on a device and reports pass or fail.</p></li>
+        <li data-reveal><h3>record-demo</h3><p>Records screenshots, a video or a GIF for a PR.</p></li>
+        <li data-reveal><h3>compare-platforms</h3><p>Lists where the iOS and Android apps differ.</p></li>
+        <li data-reveal><h3>ci-check</h3><p>Finds why a CI run failed, or what a PR still needs.</p></li>
+        <li data-reveal><h3>memory</h3><p>Keeps what was learned about each project, for the next session.</p></li>
+        <li data-reveal><h3>handoff</h3><p>Writes a note to give to another person, with no private facts.</p></li>
+        <li data-reveal><h3>remove-dead-code</h3><p>Removes unused code in small steps guarded by tests.</p></li>
+        <li data-reveal><h3>release</h3><p>Cuts a release, then tags it once it is published.</p></li>
+      </ul>
+    </section>
+
+    <section id="hooks" class="block">
+      <header class="heading" data-reveal>
+        <p class="index">04</p>
+        <h2>Safety hooks</h2>
+        <p>A hook is a script that runs on its own, before each command and each edit. It looks in the repository first, so it says nothing when there is nothing to lose.</p>
+      </header>
+      <ul class="cases" data-reveal>
+        <li class="reject"><button type="button"><code>git push --force</code><b>rejects</b></button><p>A forced push can delete commits on the remote. The rules never allow it. If you want one, run it yourself in a terminal.</p></li>
+        <li class="ask"><button type="button"><code>git reset --hard</code><b>asks</b></button><p>Only when there are changes without a commit, or commits that would be nowhere else. Otherwise it says nothing.</p></li>
+        <li class="reject"><button type="button"><code>git add -A</code><b>rejects</b></button><p>It can stage files that are not part of the task. The hook tells the agent to name each file instead.</p></li>
+        <li class="pass"><button type="button"><code>git push -u origin feature/login:refs/heads/feature/login</code><b>passes</b></button><p>The lone push of a task branch goes out without the hook asking. In a supervised session, the agent still asks you in the chat.</p></li>
+        <li class="reject"><button type="button"><code>git commit --no-verify</code><b>rejects</b></button><p>It skips the project's own git hooks. The hook tells the agent to fix what they report.</p></li>
+        <li class="reject"><button type="button"><code>xcrun simctl install booted Demo.app</code><b>rejects</b></button><p><code>booted</code> can be the simulator of another session. The hook tells the agent to name the device by its UDID.</p></li>
+      </ul>
+      <p class="more" data-reveal><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/hooks.md">Read every hook</a><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/adr/0003-hooks.md">Read their limits</a></p>
+    </section>
+
+    <section id="start" class="block">
+      <header class="heading" data-reveal>
+        <p class="index">05</p>
+        <h2>Quick start</h2>
+        <p>You need <code>git</code>, <code>jq</code> and <code>python3</code>. Clone Atelier, then run these in its folder.</p>
+      </header>
+      <div class="terminal" data-reveal>
+        <button type="button" class="copy" hidden>Copy</button>
+        <pre><code><span class="c"># set up Atelier</span>
+./setup.sh
+<span class="c"># add the atelier command</span>
+./setup.sh --install-command
+<span class="c"># add an app repo</span>
+atelier add-project &lt;remote&gt;
+<span class="c"># open a session in Claude Code or Cursor</span>
+atelier</code></pre>
+      </div>
+      <p class="then" data-reveal>Then ask for what you need, for example: <q>Add a logout button to the settings screen in my-app-ios</q>.</p>
+      <ul class="docs" data-reveal>
+        <li><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/setup.md">Setup<span>install, open and back up</span></a></li>
+        <li><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/how-it-works.md">How it works<span>the flow, the modes and the skills</span></a></li>
+        <li><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/project-commands.md">Project commands<span>what each project declares</span></a></li>
+        <li><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/customizing.md">Your own rules and roles<span>change the defaults</span></a></li>
+        <li><a href="https://github.com/AlfredoHernandez/atelier/blob/main/docs/updating.md">Updating<span>get new versions</span></a></li>
+        <li><a href="changelog.html">Changelog<span>what changed in each version</span></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>Atelier v<!-- atelier:version --></p>
+    <p><a href="changelog.html">Changelog</a><a href="https://github.com/AlfredoHernandez/atelier">GitHub</a></p>
+  </footer>
+
+  <svg width="0" height="0" aria-hidden="true" focusable="false">
+    <symbol id="easel" viewBox="0 0 512 512">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="leg" d="M256 312V404" stroke-width="28" pathLength="1"/>
+        <path class="frame" d="M144 408L256 108L368 408" stroke-width="44" pathLength="1"/>
+        <path class="bar" d="M128 304H384" stroke-width="40" pathLength="1"/>
+      </g>
+    </symbol>
+  </svg>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
