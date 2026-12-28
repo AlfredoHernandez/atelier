@@ -22,7 +22,7 @@ It does not run a file that skips itself when it loads (`unittest.SkipTest`), no
 python3 scripts/check-markdown-links.py .
 ```
 
-The last one lists the relative links and images in Markdown files that point to a missing file or heading. It reads only links written as `[text](path)`, not `[text][name]` or HTML, and only headings that start with `#`. Put sample links in a fenced code block: it reads an indented one as text. GitHub runs the three on Ubuntu and on macOS for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`. On macOS they run with the system's bash 3.2 and Python. On Ubuntu, ShellCheck also reads the shell scripts:
+The last one lists the relative links and images in Markdown files that point to a missing file or heading. It reads only links written as `[text](path)`, not `[text][name]` or HTML, and only headings that start with `#`. Put sample links in a fenced code block: it reads an indented one as text. GitHub runs the three on Ubuntu for each pull request and each push to `main`. `doctor.sh` runs after a clean `./setup.sh`. Nothing runs on macOS there, so run them on a Mac before the PR: its bash 3.2 and BSD tools differ. In CI, ShellCheck also reads the shell scripts:
 
 ```bash
 shellcheck -x setup.sh update.sh scripts/*.sh scripts/checks/*.sh

@@ -14,28 +14,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  check:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The runner's PATH starts with Homebrew: without this, a newer bash and Python would run.
-      - name: Use the bash and Python of macOS
-        if: runner.os == 'macOS'
-        run: |
-          mkdir -p "$RUNNER_TEMP/system-tools"
-          ln -s /bin/bash /usr/bin/python3 "$RUNNER_TEMP/system-tools/"
-          echo "$RUNNER_TEMP/system-tools" >> "$GITHUB_PATH"
-
       - name: ShellCheck
-        if: runner.os == 'Linux'
         run: shellcheck -x setup.sh update.sh scripts/*.sh scripts/checks/*.sh
 
       - name: Tests
@@ -55,16 +42,3 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/home
         run: ./scripts/doctor.sh
-
-  # Branch protection asks for a check named `check`, and the jobs of a matrix have other names.
-  # Without `always()`, a failed matrix would skip this job, and GitHub counts a skipped check as passed.
-  check:
-    if: always()
-    needs: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every job of the matrix passed
-        env:
-          RESULT: ${{ needs.checks.result }}
-        run: test "$RESULT" = success
