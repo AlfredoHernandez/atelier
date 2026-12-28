@@ -57,11 +57,15 @@ def _uses_the_booted_simulator(call):
     return arguments is not None and BOOTED in _devices(arguments)
 
 
+def _requested_words(arguments):
+    return [word for before, word in zip(["", *arguments], arguments) if before not in GRADLE_OPTIONS_WITH_A_TASK]
+
+
 def _runs_connected_tests(call):
     arguments = _arguments_of(GRADLE, call, SHELLS)
     if arguments is None or not DRY_RUN.isdisjoint(arguments):
         return False
-    return any(map(CONNECTED_TESTS.fullmatch, options_before_separator(arguments, GRADLE_OPTIONS_WITH_A_TASK)))
+    return any(map(CONNECTED_TESTS.fullmatch, _requested_words(arguments)))
 
 
 def _check_call(call, command):

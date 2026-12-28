@@ -43,7 +43,7 @@ The mode does not change what the hooks do, nor the tool's own permission settin
 
 #### Unattended mode
 
-Unattended mode works through a queue of features with nobody watching: read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it, and again after compaction, and follow it. Only the user asks for it, in the chat, in any wording. The mode is on only after a hook adds the line "Atelier: Unattended mode on" as context, on the user's message or after compaction. Before each feature and before each merge, read the file that the line names: if it is missing or expired, the mode is off. No `babysit` run merges. Where a rule would ask the user, block the feature instead of choosing yourself. Never for a project whose `CI` is `none`.
+Unattended mode works through a queue of features with nobody watching: read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it, and again after compaction, and follow it. Only the user asks for it, in the chat, in any wording. The mode is on only after a hook adds the line "Atelier: Unattended mode on" as context, on the user's message or after compaction. Before each feature and before each merge, read the file that the line names: if it is missing or expired, the mode is off. In this mode, no `babysit` run merges. Where a rule would ask the user, block the feature instead of choosing yourself. Never for a project whose `CI` is `none`.
 
 ### Code
 

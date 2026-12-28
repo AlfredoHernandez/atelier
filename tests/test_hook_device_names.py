@@ -99,6 +99,9 @@ class ConnectedTestsTests(unittest.TestCase):
             "bash -e ./gradlew :app:connectedCheck",
             "./gradlew -x lint connectedDebugAndroidTest",
             "./gradlew connectedDebugAndroidTest -x connectedStagingAndroidTest",
+            "./gradlew -Pflavor=linux connectedDebugAndroidTest",
+            "./gradlew -PdisablePreDex connectedDebugAndroidTest",
+            "./gradlew -- connectedDebugAndroidTest",
         ]:
             with self.subTest(command=command):
                 decision = check_device_names(command)

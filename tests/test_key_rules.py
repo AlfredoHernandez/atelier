@@ -56,7 +56,7 @@ KEY_PHRASES = {
         "read all of [ADR 0011](docs/adr/0011-unattended-mode.md) before you use it, and again after compaction",
         "Before each feature and before each merge, read the file that the line names",
         "if it is missing or expired, the mode is off",
-        "No `babysit` run merges",
+        "In this mode, no `babysit` run merges",
         '`docs/roles.md` and "Rules for a change" in `docs/development.md` are workspace rules, not defaults',
         "- Skip tests for: `README.md`\n",
         "Only the user asks for it, in the chat, in any wording",
