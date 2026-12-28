@@ -42,12 +42,37 @@ check_note_source() {
   esac
 }
 
+MAX_MEMORY_LINES=80
+
+check_memory_length() {
+  local note="$1" name="$2" lines
+  [ "$(basename "$note")" = MEMORY.md ] || return 0
+  lines="$(awk 'END { print NR }' "$note")"
+  [ "$lines" -le "$MAX_MEMORY_LINES" ] ||
+    warn "$name has $lines lines: keep it to $MAX_MEMORY_LINES or fewer"
+}
+
+check_note_expiry() {
+  local note="$1" name="$2" today="$3" expires
+  expires="$(frontmatter_value "$note" expires)"
+  [ -n "$expires" ] || return 0
+  if ! [[ $expires =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+    warn "$name: cannot read its expires date '$expires'"
+  elif [[ $expires < $today ]]; then
+    warn "$name expired on $expires: delete it"
+  fi
+}
+
 check_notes() {
-  local note source
+  local note name source today
   { [ -d "$ATELIER_ROOT/memories/knowledge" ] && [ -f "$REGISTRY" ] && is_valid_registry "$REGISTRY"; } || return 0
+  today="$(date +%F)"
   while IFS= read -r note; do
+    name="${note#"$ATELIER_ROOT"/}"
+    check_memory_length "$note" "$name"
+    check_note_expiry "$note" "$name" "$today"
     while IFS= read -r source; do
-      check_note_source "${note#"$ATELIER_ROOT"/}" "$source"
+      check_note_source "$name" "$source"
     done < <(note_sources "$note")
   done < <(find "$ATELIER_ROOT/memories/knowledge" -name '*.md' -type f | sort)
 }
