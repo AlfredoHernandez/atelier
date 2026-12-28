@@ -28,7 +28,8 @@ git -C <path> status --short --untracked-files=all
 That list is the files with uncommitted changes. Changes already committed on the branch count too:
 
 ```bash
-git -C <path> diff --name-only <default_branch>...HEAD
+git -C <path> fetch origin
+git -C <path> diff --name-only origin/<default_branch>...HEAD
 ```
 
 `default_branch` is in the registry. If both lists are empty, there is nothing to format.
@@ -39,7 +40,7 @@ Copy the files in both lists that exist, keeping their folders, to a new tempora
 
 Before running anything, check that the `Format` command picks only files from those lists. If it would pick others or the whole project, do not run it and say so.
 
-A common mistake is comparing against `<default_branch>`. If that branch moved ahead, the command also picks files that changed only there. The comparison must start at `git merge-base <default_branch> HEAD`, the point where the branch was created.
+A common mistake is comparing against the tip of `origin/<default_branch>`, or against the local `<default_branch>`, which may be old. If the branch on the remote moved ahead, the command also picks files that changed only there. The comparison must start at `git merge-base origin/<default_branch> HEAD`, the point where the branch was created.
 
 Then run it without changing it, from the project root, with the log in the temporary folder, outside Atelier:
 
