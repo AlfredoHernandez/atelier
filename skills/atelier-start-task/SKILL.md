@@ -80,7 +80,7 @@ When the user asks for a plan, or the task looks large, read all of [plan.md](pl
 
 ### When the task has no ticket
 
-When `Tickets` names a tracker and the task has no ticket, as its step 1 says, read all of [ticket.md](ticket.md) and create its ticket before step 6, so that the branch name has its ID. Do it for every task that ends in a PR, also a small one, and after the plan of a large one. Not for a plan alone, and not when you stay on the branch of a task: its ticket is the ticket of the new request too.
+Do this when `Tickets` names a tracker and the task has no ticket. Step 1 of [ticket.md](ticket.md) says when a task has none. Then read all of [ticket.md](ticket.md) and create its ticket before step 6, so that the branch name has its ID. Do it for every task that ends in a PR, also a small one. For a large task, do it after the plan. Do not do it for a plan alone. Do not do it when you stay on the branch of a task: that task's ticket is the ticket of the new request too.
 
 ## 6. Create the branch
 
