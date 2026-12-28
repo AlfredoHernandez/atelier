@@ -33,6 +33,19 @@ class AdminMergeTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(check_admin_merge(command))
 
+    def test_a_variable_before_the_merge_does_not_hide_it(self):
+        for command in [
+            "gh pr $FLAGS merge 12 --admin",
+            "gh $REPO_FLAG pr merge 12 --admin",
+            'gh ${REPO:+-R "$REPO"} pr merge 12 --admin',
+            "gh $(echo -R owner/repo) pr merge 12 --admin",
+        ]:
+            with self.subTest(command=command):
+                decision = check_admin_merge(command)
+
+                self.assertIsNotNone(decision)
+                self.assertIn("--admin", decision.reason)
+
     def test_reads_the_option_written_as_an_ansi_c_quote(self):
         self.assertIn("--admin", check_admin_merge("gh pr merge 12 $'--admin'").reason)
 

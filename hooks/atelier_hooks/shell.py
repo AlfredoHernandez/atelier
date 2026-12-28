@@ -14,7 +14,9 @@ from .expansions import (
 PUNCTUATION = "();<>|&\n"
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 SHELL_OPTIONS_WITH_VALUE = re.compile(r"[-+][A-Za-z]*[oO][A-Za-z]*|--rcfile|--init-file")
-GROUPED_OPTIONS = re.compile(r"-[A-Za-z0-9]+")
+# These read `-opipefail` as `-o pipefail`, so there only a final `o` takes the next word.
+SHELLS_WITH_ATTACHED_NAMES = {"zsh", "ksh"}
+OPTION_WITH_ITS_NAME_NEXT = re.compile(r"[-+][A-Za-z]*[oO]")
 RUNS_ITS_TEXT = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 PREFIXES = {
     "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs",
@@ -203,15 +205,16 @@ def _program_calls_in(all_words):
         return
     prefixes = map(os.path.basename, all_words[: -len(words)])
     program = os.path.basename(words[0])
-    text = _text_that_a_shell_runs(words[1:]) if program in SHELLS else None
+    text = _text_that_a_shell_runs(program, words[1:]) if program in SHELLS else None
     if text is not None:
         yield from program_calls(text)
         return
     yield ProgramCall([], program, words[1:], is_fed_by_xargs="xargs" in prefixes, path=words[0])
 
 
-def _text_that_a_shell_runs(arguments):
+def _text_that_a_shell_runs(shell, arguments):
     """With `-c`, the first word after the options, also when other options or `--` come between. None without `-c`."""
+    takes_the_next_word = OPTION_WITH_ITS_NAME_NEXT if shell in SHELLS_WITH_ATTACHED_NAMES else SHELL_OPTIONS_WITH_VALUE
     runs_text, index = False, 0
     while index < len(arguments):
         word = arguments[index]
@@ -221,14 +224,20 @@ def _text_that_a_shell_runs(arguments):
         if word[:1] not in ("-", "+"):
             break
         runs_text = runs_text or RUNS_ITS_TEXT.fullmatch(word) is not None
-        index += 2 if SHELL_OPTIONS_WITH_VALUE.fullmatch(word) else 1
+        index += 2 if takes_the_next_word.fullmatch(word) else 1
     return arguments[index] if runs_text and index < len(arguments) else None
 
 
 def _takes_a_value(word, options_with_value):
-    """Also the last option of a group, as the `u` in `sudo -nu me`."""
-    is_last_of_a_group = GROUPED_OPTIONS.fullmatch(word) is not None and "-" + word[-1] in options_with_value
-    return word in options_with_value or is_last_of_a_group
+    """Whether the next word is the value of an option of `word`.
+
+    In a group such as `-nu`, the first letter that takes a value decides. What follows it in the same word is its
+    value, as in `-uroot`, and then the next word is not one.
+    """
+    if word in options_with_value or word.startswith("--"):
+        return word in options_with_value
+    takes_a_value = [("-" + letter) in options_with_value for letter in word[1:]]
+    return True in takes_a_value and takes_a_value.index(True) == len(takes_a_value) - 1
 
 
 def _skip_prefixes(words):

@@ -4,16 +4,19 @@ import re
 from .decision import deny
 from .shell import git_calls
 
-def _starts_of(option, shortest):
-    """Git also takes a long option by the start of its name, when no other option starts like it."""
+def _starts_that_git_accepts(option, shortest):
     return "(?:{})".format("|".join(option[:length] for length in range(len(option), shortest - 1, -1)))
 
 
 # Only as a line of its own: a message may talk about these texts without using them.
-LINE_START = r"(?:^|\\n|{}[= ]|{}=|^-[A-Za-z]*m)[ \t]*".format(_starts_of("--trailer", 4), _starts_of("--message", 3))
+LINE_START = r"(?:^|\\n|{}[= ]|{}=|^-[A-Za-z]*m)[ \t]*".format(
+    _starts_that_git_accepts("--trailer", 4), _starts_that_git_accepts("--message", 3)
+)
+# "cursor" is also a common word: "Written with cursor-based pagination" names no tool.
+CURSOR = r"cursor(?![ \t]*-|[ \t]+(?-i:[a-z]))"
 AI_NAMES = (
     r"(?:(?:github|openai|anthropic|google)[ \t]+)?"
-    r"(?:claude|cursor|copilot|codex|chatgpt|gpt-?\d\w*|gemini|aider|devin|windsurf|cline)"
+    r"(?:claude|" + CURSOR + r"|copilot|codex|chatgpt|gpt-?\d\w*|gemini|aider|devin|windsurf|cline)"
 )
 ATTRIBUTION = re.compile(
     LINE_START

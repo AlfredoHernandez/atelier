@@ -27,14 +27,13 @@ def _clean_flag(arguments, short, *long_names):
     return has_flag(arguments, short, *long_names, with_value=CLEAN_OPTIONS_WITH_VALUE)
 
 
-def _undoes_the_dry_run(option):
-    """Git also takes the option by the start of its name."""
+def _is_a_start_of_no_dry_run(option):
     return len(option) > len("--no-") and NO_DRY_RUN.startswith(option)
 
 
 def _is_dry_run(arguments):
     options = options_before_separator(arguments, CLEAN_OPTIONS_WITH_VALUE)
-    return _clean_flag(arguments, "n", "--dry-run") and not any(map(_undoes_the_dry_run, options))
+    return _clean_flag(arguments, "n", "--dry-run") and not any(map(_is_a_start_of_no_dry_run, options))
 
 
 def _forced_clean(arguments):

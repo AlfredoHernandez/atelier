@@ -7,7 +7,7 @@ EXPANSION = re.compile(r"[$`]")
 UNCLOSED_PARAMETER = re.compile(r"\$\{[^}]*$")
 DEFAULT_WITH_A_DASH = re.compile(r"\$\{\w+:?[-+=]-")
 DASH_ASSIGNMENT = re.compile(r"(?<![\w$-])([A-Za-z_]\w*)=\$?[\"']?-")
-ASSIGNMENT_OF_MORE_WORDS = re.compile(r"(?<![\w$-])([A-Za-z_]\w*)=\$?[\"'][^\"'\n]*\s-")
+ASSIGNMENT_OF_MORE_WORDS = re.compile(r"(?<![\w$-])([A-Za-z_]\w*)=\$?[\"'][^\"'\n$`]*\s-")
 
 WRITE_IT_LITERALLY = deny(
     "Atelier: nothing ran. The shell expands a word of this command, such as a variable, a substitution or braces, and "

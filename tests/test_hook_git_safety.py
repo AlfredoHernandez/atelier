@@ -327,6 +327,49 @@ class GitSafetyTests(unittest.TestCase):
         self.assert_stops("sudo --user me git push -f", "sudo -D /x -p pass git reset --hard")
         self.assert_rejects("ls | xargs --max-args 1 git add -A", "ls | xargs --max-procs 2 --delimiter , git add -A")
 
+    def test_finds_git_behind_a_prefix_option_with_its_value_attached(self):
+        self.assert_rejects(
+            "sudo -uroot git add -A",
+            "sudo -uroot git push --force origin main",
+            "sudo -hhost git add -A",
+            "sudo -nuroot git add -A",
+            "env -uAPP git add -A",
+            "env -iuAPP git add -A",
+            "ls | xargs -n1 -IL git add -A",
+            "ls | xargs -0P4 git add -A",
+            "nice -n5 git add -A",
+            "timeout -sKILL 5 git add -A",
+            "timeout -k5 10 git add -A",
+            "caffeinate -t60 git add -A",
+            "exec -ax git add -A",
+        )
+        self.assert_asks("sudo -ugit git reset --hard")
+
+    def test_finds_git_after_the_value_of_the_last_option_of_a_group(self):
+        self.assert_rejects(
+            "env -iu APP git add -A",
+            "nice -n 5 git add -A",
+            "timeout -k 5 10 git add -A",
+            "caffeinate -dt 60 git add -A",
+            "exec -la x git add -A",
+            "ls | xargs -0I {} git add -A",
+        )
+
+    def test_finds_the_text_after_a_shell_option_with_its_name_attached(self):
+        self.assert_rejects("zsh -opipefail -c 'git add -A'", "ksh -oerrexit -c 'git add -A'", "bash -eo pipefail -c 'git add -A'")
+        self.assert_rejects(
+            "zsh -c -opipefail 'git add -A'",
+            "ksh -c -oerrexit 'git add -A'",
+            "zsh -euo pipefail -c 'git add -A'",
+            "bash -oe pipefail -c 'git add -A'",
+        )
+
+    def test_a_variable_set_from_a_substitution_does_not_add_an_option(self):
+        self.assert_allows(
+            'b="$(git rev-parse --abbrev-ref HEAD)"; git reset --soft "origin/$b"',
+            "b=\"`git rev-parse --abbrev-ref HEAD`\"; git reset --soft origin/$b",
+        )
+
     def test_finds_git_behind_grouped_options_of_a_prefix(self):
         self.assert_rejects("sudo -nu me git add -A", "ls | xargs -0n 1 git add -A", "exec -a x git add -A")
         self.assert_allows("ls | xargs -0n1 git add", "sudo -n git add a.swift")
