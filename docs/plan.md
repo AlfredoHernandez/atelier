@@ -97,6 +97,7 @@ atelier/
     *.local.json       ignored by git
   scripts/doctor.sh    checks that everything is fine
   scripts/add-project.sh   clones a project and registers it
+  scripts/backup.py    copies your notes and local config to a folder outside Atelier
   scripts/atelier.sh   the `atelier` command and its subcommands (ADR 0012)
   scripts/open.sh      opens Atelier in Claude Code or Cursor (ADR 0005)
   scripts/swift-hook.sh    installs the Swift format hook in a project (ADR 0006)
@@ -112,31 +113,11 @@ atelier/
 
 Each tool reads platform rules in its own format. [ADR 0002](adr/0002-sharing-rules.md) keeps one editable copy in `rules/` and links it to both tools.
 
-A project's `AGENTS.md` has no template file: the format is below. `add-project.sh` and `doctor.sh` warn when it is missing.
+A project's `AGENTS.md` has no template file. `add-project.sh` writes a draft when it is missing, and `doctor.sh` warns.
 
 ### Each project's `AGENTS.md`
 
-Each project declares its own values. This keeps the skills generic.
-
-```markdown
-## Project commands
-- Platform: ios | android | none
-- Build: <command>
-- Fast tests: <command>
-- Slow tests: <command>
-- Skip tests for: <git glob pathspecs> | none (optional: files that no test or build reads, such as docs; a change only to them runs no tests)
-- Module tests: <command with `<module>`> | none (optional: the fast tests of one module; while working, they run for the changed modules and every module that uses them)
-- Format: <command, changed files only>
-- Tickets: <tracker, such as linear, plane or jira>, <place> | none (with a tracker, the agent changes the status of the ticket of its task: in progress when it starts, done when its PR merges; the place says where it creates the ticket of a task that has none, in the tracker's own word, such as `plane, project ABC` or `linear, team Mobile`, and without it a supervised session asks and the others create none)
-- Ticket review: yes | no (optional: with `no`, a supervised session asks nothing before it creates a ticket, and writes its own choices in it; without the line it is `yes`)
-- CI: github-actions | xcode-cloud | none
-- Checks: <command> | none (optional: the project's own rules that a script can check; a failure blocks the PR)
-- Review: light | balanced | strict (optional: how strict the code review of this project is; without the line it is `balanced`; a file in no list that matches `Skip tests for` gets `light`)
-- Light review for: <git glob pathspecs> | none (optional: files whose changes get a `light` review, such as docs)
-- Balanced review for: <git glob pathspecs> | none (optional)
-- Strict review for: <git glob pathspecs> | none (optional: files whose changes always get a `strict` review, such as hooks, payments or saved data; when the files of a branch ask for different levels, the highest wins)
-- PR artifacts: yes | no (optional: with `no`, the agent does not publish the recorded screens or the report of a check on a device in the PR; without the line it is `yes`, and any other value counts as `no`)
-```
+Each project declares its own values in `## Project commands`. This keeps the skills generic. The format, the draft and the check are in [Project commands](project-commands.md).
 
 ## 7. Skills
 
