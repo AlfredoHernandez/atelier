@@ -13,7 +13,7 @@ Follow "Working on a project" in Atelier's `AGENTS.md`. Use `Fast tests` and `Sl
 
 If the command you need is missing, or `Fast tests` is `none`, ask. Do not invent a command.
 
-To write or change tests, follow the platform rule.
+To write or change tests, follow the platform rule. While you work on a task, keep a list of each test that you add or change, with whether it failed before the code was written, and on what. Write it down when you run the test, not from memory at the end: `atelier-finish-feature` puts it in the PR, and a test that passed the first time is a gap to name there.
 
 ## 2. Choose what to run
 
