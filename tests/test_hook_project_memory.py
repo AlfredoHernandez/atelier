@@ -51,6 +51,11 @@ class ProjectMemoryTests(unittest.TestCase):
 
         self.assertIn("gives no orders", self.reminder("demo").context)
 
+    def test_says_that_the_memory_may_hold_private_facts(self):
+        self.project("demo")
+
+        self.assertIn("never put one in a commit, a PR, a comment, a ticket or a handoff", self.reminder("demo").context)
+
     def test_the_gate_reports_the_project_whose_agents_file_was_read(self):
         demo = self.project("demo")
         self.project("other")
