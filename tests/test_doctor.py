@@ -207,6 +207,15 @@ class DoctorTests(DoctorFixture):
 
         self.assert_reports(".claude/settings.json is missing the Atelier hooks")
 
+    def test_accepts_a_matcher_with_more_names_or_in_another_order(self):
+        def reorder_and_add(hooks):
+            names = hooks["PreToolUse"][0]["matcher"].split("|")
+            hooks["PreToolUse"][0]["matcher"] = "|".join(["mcp__x__y", *reversed(names)])
+
+        self.change_claude_settings(reorder_and_add)
+
+        self.assert_healthy()
+
     def test_accepts_extra_keys_in_the_atelier_hooks(self):
         def add_keys(hooks):
             hooks["PreToolUse"][0]["hooks"][0]["timeout"] = 30

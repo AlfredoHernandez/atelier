@@ -17,7 +17,7 @@ The second line adds [the `atelier` command](#the-atelier-command). It is option
 atelier add-project <remote> [--name <name>]
 ```
 
-Without [the `atelier` command](#the-atelier-command), run `./scripts/add-project.sh` with the same arguments. The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either. A remote with a password in it, such as `https://user:password@host/app.git`, is refused: the registry would keep the password. A repo that is already in the registry is not added again, also when its remote is written in another form, such as ssh and https.
+Without [the `atelier` command](#the-atelier-command), run `./scripts/add-project.sh` with the same arguments. The project is cloned into `repositories/`. Anything not committed and pushed does not reach the clone. Files ignored by git do not either. A remote with a password in it, such as `https://user:password@host/app.git`, or with a GitHub or GitLab token as its user, is refused: the registry would keep the secret. A repo that is already in the registry is not added again, also when its remote is written in another form, such as ssh and https.
 
 ## Opening Atelier
 

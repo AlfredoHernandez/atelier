@@ -45,6 +45,10 @@ else:
         if device.get("isKept"):
             sys.exit("it cannot be deleted")
         state[runtime].remove(device)
+    elif arguments[0] == "bootstatus" and device.get("bootFails"):
+        device["state"] = device["bootFails"]
+        json.dump(state, open(path, "w"))
+        sys.exit("Unable to boot device")
     elif arguments[0] == "bootstatus" and device["state"] == "Shutdown":
         device.update(state="Booted", settingsInUse=dict(settings))
     elif arguments[3:4] == ["write"]:
@@ -425,6 +429,25 @@ class SimulatorTests(DeviceFixture):
         self.assertEqual(self.output("one", "release")["released"], ["A"])
 
         self.assertIn("A", self.devices())
+
+    def test_release_leaves_a_simulator_that_the_user_started_after_its_boot_failed(self):
+        self.take("one", "A")
+        self.change("A", bootFails="Shutdown")
+        self.assert_fails("Unable to boot device", "one", "boot", "A")
+        self.change("A", bootFails=None, state="Booted")
+
+        self.assertEqual(self.output("one", "release")["left_running"], ["A"])
+
+        self.assertEqual(self.devices()["A"]["state"], "Booted")
+
+    def test_release_stops_a_simulator_that_was_running_when_its_boot_failed(self):
+        self.take("one", "A")
+        self.change("A", bootFails="Booted")
+        self.assert_fails("Unable to boot device", "one", "boot", "A")
+
+        self.assertEqual(self.output("one", "release")["released"], ["A"])
+
+        self.assertEqual(self.devices()["A"]["state"], "Shutdown")
 
     def note_of(self, identifier):
         return self.home / ".local/state/atelier/devices" / (identifier + ".json")

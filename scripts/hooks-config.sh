@@ -24,13 +24,17 @@ render_hook_config() {
 }
 
 # Like jq's contains, but a text must be equal: contains also accepts "true || <command>".
+# A matcher may have more names than the template's, in any order.
 has_hook_config() {
   render_hook_config "$2" | jq -e --slurpfile installed "$ATELIER_ROOT/$1" '
+    def has_names_of($expected):
+      type == "string" and (($expected | split("|")) - split("|") | length == 0);
     def has_all_of($expected):
       . as $found
       | if ($expected | type) == "object" then
           type == "object" and all($expected | keys[]; . as $key
-            | ($found | has($key)) and ($found[$key] | has_all_of($expected[$key])))
+            | ($found | has($key)) and ($found[$key]
+              | if $key == "matcher" then has_names_of($expected[$key]) else has_all_of($expected[$key]) end))
         elif ($expected | type) == "array" then
           type == "array" and all($expected[]; . as $item | any($found[]; has_all_of($item)))
         else . == $expected end;

@@ -29,8 +29,8 @@ parse_arguments() {
     esac
   done
   [ -n "$remote" ] || usage
-  ! has_password "$remote" ||
-    fail "the remote has a password in it, and the registry would keep it. Use the URL without it, with SSH or a credential helper"
+  ! has_secret "$remote" ||
+    fail "the remote has a password or a token in it, and the registry would keep it. Use the URL without it, with SSH or a credential helper"
   # git stores the path it receives as origin; a relative one only works from this folder.
   if [ -d "$remote" ]; then
     remote="$(cd "$remote" && pwd -P)"
@@ -40,37 +40,76 @@ parse_arguments() {
   fi
 }
 
-has_password() {
-  local pattern='^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'
-  [[ $1 =~ $pattern ]]
+has_secret() {
+  local password='^[A-Za-z][A-Za-z0-9+.-]*://[^/@]*:[^/@]*@'
+  local token='^[A-Za-z][A-Za-z0-9+.-]*://(ghp_|gho_|ghu_|ghs_|github_pat_|glpat-)[^/@]*@'
+  [[ $1 =~ $password ]] || [[ $1 =~ $token ]]
+}
+
+# A user part can be a token of a kind that has_secret does not know.
+without_user() {
+  local pattern='^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*@(.*)$'
+  if [[ $1 =~ $pattern ]]; then
+    echo "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+  else
+    echo "$1"
+  fi
+}
+
+lowercase() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+default_port_of() {
+  case "$1" in
+    http) echo 80 ;;
+    https) echo 443 ;;
+    ssh) echo 22 ;;
+    git) echo 9418 ;;
+  esac
+}
+
+# Prints "host:port", without the user, and without the port when it is the one of the scheme.
+normal_host() {
+  local scheme="$1" host="${2##*@}" port=""
+  case "$host" in
+    *:*) port="${host##*:}" ;;
+  esac
+  host="$(lowercase "${host%%:*}")"
+  if [ -z "$port" ] || [ "$port" = "$(default_port_of "$scheme")" ]; then
+    echo "$host"
+  else
+    echo "$host:$port"
+  fi
 }
 
 # Prints host and path, so that the ssh, https and file forms of one repo are equal.
 normal_remote() {
-  local remote="$1" host="" path
+  local remote="$1" host="" path rest
   case "$remote" in
     [Ff][Ii][Ll][Ee]://*) path="${remote#*://}" ;;
     *://*)
-      remote="${remote#*://}"
-      host="${remote%%/*}"
-      path="${remote#"$host"}"
+      rest="${remote#*://}"
+      host="$(normal_host "$(lowercase "${remote%%://*}")" "${rest%%/*}")"
+      path="${rest#"${rest%%/*}"}"
       ;;
     /* | ./* | ../*) path="$remote" ;;
     *:*)
       host="${remote%%:*}"
       path="/${remote#*:}"
       # scp form, as in git@host:org/app. With a / before the colon it is a local path.
-      case "$host" in */*) host="" path="$remote" ;; esac
+      case "$host" in
+        */*) host="" path="$remote" ;;
+        *) host="$(lowercase "${host##*@}")" ;;
+      esac
       ;;
     *) path="$remote" ;;
   esac
-  host="${host##*@}"
-  host="${host%%:*}"
   [ -n "$host" ] || [ ! -d "$path" ] || path="$(cd "$path" && pwd -P)"
   path="/${path#/}"
   path="${path%/}"
   path="${path%.git}"
-  printf '%s%s\n' "$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')" "${path%/}"
+  printf '%s%s\n' "$host" "${path%/}"
 }
 
 registered_name_of_remote() {
@@ -131,10 +170,10 @@ destination="$ATELIER_ROOT/repositories/$name"
 check_can_add
 
 mkdir -p "$ATELIER_ROOT/repositories"
-git clone --quiet -- "$remote" "$destination" || fail "could not clone '$remote'"
+git clone --quiet -- "$remote" "$destination" || fail "could not clone '$(without_user "$remote")'"
 if ! branch="$(default_branch_of "$destination" 2>/dev/null)" || ! is_branch_of_remote "$destination" "$branch"; then
   rm -rf "$destination"
-  fail "cannot tell the default branch of '$remote': its HEAD points to no branch that it has"
+  fail "cannot tell the default branch of '$(without_user "$remote")': its HEAD points to no branch that it has"
 fi
 register "$branch"
 

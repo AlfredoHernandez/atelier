@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  checks:
     strategy:
       fail-fast: false
       matrix:
@@ -55,3 +55,16 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/home
         run: ./scripts/doctor.sh
+
+  # Branch protection asks for a check named `check`, and the jobs of a matrix have other names.
+  # Without `always()`, a failed matrix would skip this job, and GitHub counts a skipped check as passed.
+  check:
+    if: always()
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of the matrix passed
+        env:
+          RESULT: ${{ needs.checks.result }}
+        run: test "$RESULT" = success

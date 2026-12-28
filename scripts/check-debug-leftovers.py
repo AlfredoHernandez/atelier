@@ -4,7 +4,7 @@ Exit 0: none. Exit 1: some. Exit 2: it could not run."""
 import re
 import sys
 
-from branch_diff import BranchDiffError, is_test_file, line_problems, source_changes
+from branch_diff import BranchDiffError, line_problems, source_changes, test_file_check
 
 USAGE = "usage: check-debug-leftovers.py <project-path> <base-ref>"
 LINE_CHECKS = [
@@ -21,7 +21,7 @@ LINE_CHECKS = [
 ]
 
 
-def find_problems(changes):
+def find_problems(changes, is_test_file):
     added = [change for change in changes if change.sign == "+" and not is_test_file(change.path)]
     return [problem for change in added for problem in line_problems(change, LINE_CHECKS)]
 
@@ -29,7 +29,8 @@ def find_problems(changes):
 def main(arguments):
     if len(arguments) != 2:
         raise BranchDiffError(USAGE)
-    problems = find_problems(source_changes(*arguments))
+    changes = source_changes(*arguments)
+    problems = find_problems(changes, test_file_check(arguments[0], sorted({change.path for change in changes})))
     for problem in problems:
         print(problem)
     if not problems:

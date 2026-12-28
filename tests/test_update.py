@@ -747,6 +747,20 @@ class UpdateOwnRepoTests(UpdateFixture):
         self.assertIn("up to date with v0.1.0", result.stdout)
 
 
+    def test_works_when_started_through_a_path_in_another_letter_case(self):
+        other_case = self.root.parent / self.root.name.upper()
+        if not other_case.exists():
+            self.skipTest("the file system is case-sensitive")
+        self.release_empty("v0.2.0")
+
+        check = self.run_file(other_case / "update.sh", "--check")
+        status = self.run_file(other_case / "update.sh", "--status")
+
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("new commit(s) up to v0.2.0", check.stdout)
+        self.assertIn("Atelier v0.2.0 is available", status.stdout)
+
+
 class UpdateLocalBranchNamedLikeTheRemoteTests(UpdateFixture):
     def test_main_channel_follows_origin_and_not_a_local_branch_named_origin_main(self):
         self.git("-C", str(self.root), "branch", "origin/main")

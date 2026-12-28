@@ -139,6 +139,21 @@ class ReviewLevelTests(WorkspaceTestCase):
 
         self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
 
+    def test_reads_lines_with_other_words_that_contain_review(self):
+        commands = [
+            "Preview: `swift run preview`",
+            "Compose previews: none",
+            "Reviewers: two people",
+            "Strict review for: `hooks/**`\n\nReviews are strict here because of payments.",
+        ]
+
+        self.assert_level(self.level_of(["hooks/run.py"], commands), "strict")
+
+    def test_fails_on_a_review_field_that_is_indented(self):
+        result = self.level_of(["hooks/run.py"], ["Build: none\n  - Strict review for: `hooks/**`"])
+
+        self.assert_cannot_read(result, "Strict review for")
+
     def test_fails_on_a_pattern_with_braces(self):
         result = self.level_of(["hooks/run.py"], ["Strict review for: `{hooks,payments}/**`"])
 

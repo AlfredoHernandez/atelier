@@ -124,12 +124,14 @@ class AddProjectTests(WorkspaceTestCase):
         self.assertFalse((self.root / "repositories/copy").exists())
 
     def test_rejects_a_registered_remote_written_in_another_form(self):
-        local = "https://127.0.0.1:1/Org/App.git"
+        local = "https://127.0.0.1:443/Org/App.git"
         for registered, added in (
             ("git@127.0.0.1:Org/App.git", local),
             ("ssh://git@127.0.0.1/Org/App.git", local),
-            ("ssh://git@127.0.0.1:2222/Org/App", local),
+            ("ssh://git@127.0.0.1:22/Org/App", local),
             ("https://user@127.0.0.1/Org/App/", local),
+            ("http://127.0.0.1:80/Org/App", "http://127.0.0.1/Org/App.git"),
+            ("https://127.0.0.1:1/Org/App", "https://127.0.0.1:1/Org/App.git"),
             ("git@EXAMPLE.INVALID:Org/App.git", "https://example.invalid/Org/App"),
         ):
             with self.subTest(registered=registered):
@@ -159,6 +161,32 @@ class AddProjectTests(WorkspaceTestCase):
         result = self.add("https://127.0.0.1:1/Org/Other.git")
 
         self.assertIn("could not clone", result.stderr)
+
+    def test_adds_the_same_path_on_another_port_of_the_host(self):
+        for registered in ("http://127.0.0.1:2/o/app.git", "http://127.0.0.1/o/app.git", "ssh://git@127.0.0.1:2222/o/app"):
+            with self.subTest(registered=registered):
+                entry = {"name": "app", "remote": registered, "path": "repositories/app", "default_branch": "main"}
+                self.write_registry([entry])
+
+                result = self.add("http://127.0.0.1:1/o/app.git", "--name", "copy")
+
+                self.assertIn("could not clone", result.stderr)
+
+    def test_refuses_a_remote_with_a_token_as_its_user_and_never_prints_it(self):
+        for prefix in ("ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "glpat-"):
+            with self.subTest(prefix=prefix):
+                result = self.add(f"https://{prefix}SECRETTOKEN@127.0.0.1:1/org/app.git")
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("token", result.stderr)
+                self.assertNotIn("SECRETTOKEN", result.stdout + result.stderr)
+                self.assertEqual(self.read_registry(), [])
+
+    def test_accepts_a_remote_with_a_user_and_does_not_print_the_user(self):
+        result = self.add("https://SOMEUSER@127.0.0.1:1/org/app.git")
+
+        self.assertIn("could not clone 'https://127.0.0.1:1/org/app.git'", result.stderr)
+        self.assertNotIn("SOMEUSER", result.stdout + result.stderr)
 
     def test_refuses_a_remote_with_a_password_and_never_prints_it(self):
         for remote in ("https://user:SECRET@127.0.0.1:1/org/app.git", "ssh://user:SECRET@127.0.0.1:1/org/app.git"):

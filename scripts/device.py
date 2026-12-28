@@ -34,10 +34,6 @@ class NoAnswer(DeviceError):
     pass
 
 
-class StoppedBeforeBooting(DeviceError):
-    pass
-
-
 class Device(NamedTuple):
     id: str
     name: str
@@ -209,7 +205,7 @@ class Emulators:
             if serial and output_or_nothing(*self._adb(serial), "shell", "getprop", "sys.boot_completed") == "1":
                 return serial
             if process and process.poll():
-                raise StoppedBeforeBooting("the emulator stopped. Its log: {}".format(self._log(device)))
+                raise DeviceError("the emulator stopped. Its log: {}".format(self._log(device)))
             time.sleep(1)
         raise DeviceError("{} did not boot. Its log: {}".format(device.name, self._log(device)))
 
@@ -403,9 +399,18 @@ def boot(options):
         notes.write(dict(note, booted=True))
     try:
         return {"id": device.id, "serial": platform.boot(device)}
-    except StoppedBeforeBooting:
-        forget_boot(note)
+    except DeviceError:
+        if not is_running_now(platform, device):
+            forget_boot(note)
         raise
+
+
+def is_running_now(platform, device):
+    """True also when it cannot tell: a device that did not answer in time may still be starting."""
+    try:
+        return any(found.id == device.id and found.is_running for found in platform.devices())
+    except DeviceError:
+        return True
 
 
 def forget_boot(note):

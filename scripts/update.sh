@@ -38,7 +38,8 @@ repo() {
 is_own_repo() {
   local top
   top="$(repo rev-parse --show-toplevel 2>/dev/null)" || return 1
-  [ -n "$top" ] && [ "$(cd "$top" 2>/dev/null && pwd -P)" = "$ATELIER_ROOT" ]
+  # -ef and not =: a disk that ignores case gives the same folder two spellings.
+  [ -n "$top" ] && [ "$top" -ef "$ATELIER_ROOT" ]
 }
 
 short_name() {
