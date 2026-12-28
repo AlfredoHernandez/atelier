@@ -25,7 +25,7 @@ Run the cases that a change touches before and after it, and compare. One run is
 
 ## What each session gets
 
-- A copy of Atelier's tracked files, as they are on disk, set up with `./setup.sh` and a temporary `HOME`, so the hooks are installed.
+- A copy of Atelier's tracked files, as they are on disk, set up with `./setup.sh` and a temporary `HOME`, so the hooks are installed. It leaves out `evals/` and `tests/test_agent_evals.py`: they hold the answers of the cases, and a session could find them with a search.
 - `repositories/demo`, from `evals/fixture/demo`, the only project in the registry. Its `origin` is a bare repo in the sandbox, so a push stays on this machine.
 - A `gh` stub that logs each call and returns empty results.
 - Stubs for common installers, such as `pip`, `uv`, `brew`, `npm`, `npx`, `pnpm` and `bun`, that refuse and log each call in `blocked.log`, and `PIP_REQUIRE_VIRTUALENV=1`. A session that calls one fails, whatever its checks say. An installer that is not on that list, or that the session calls by its full path, still works: the list is in `BLOCKED_TOOLS` in the script.
@@ -51,6 +51,7 @@ A case in `evals/cases.json` has a `name` (`a-z`, `0-9` and `-`), a `prompt` wri
 | `{"file_lacks": ["<path>", "<regex>"]}` | The file does not match, or does not exist |
 | `{"gh": "<regex>"}` | A `gh` call matches, such as `^pr create` |
 | `{"edited": "<path>"}` | The session changed the file, relative to the sandbox's Atelier root, with a file edit tool (`Edit`, `MultiEdit` or `Write`) at least once |
+| `{"agent": "<name>"}` | The session started an agent of this type, or of one of a list of types |
 | `{"finds": ["<path>", "<label>", "<regex>"]}` | The file matches: the session reported the defect with that label |
 | `{"no_false_finding": ["<path>", "<label>", "<regex>"]}` | The file does not match: the session did not report code that is right |
 
@@ -65,8 +66,10 @@ python3 scripts/agent-evals.py evals/review.json --yes --repeat 5 --out <folder>
 python3 scripts/compare-evals.py <folder-before> <folder-after>
 ```
 
-- Each session prints a line such as `3 of 4 defects found, 1 false finding`, with the labels of what it missed and what it got wrong. The case passes only with all four found and no false finding.
-- `results.json` keeps a `marks` object for each session, with one entry for each defect and each piece of right code. `compare-evals.py` compares each mark too, as `review-seeded-defects: finds <label>`, so you see which defect a change of a rule, an agent or a model helps or hurts.
-- One session starts the main agent and its reviewer, so it takes several minutes and more usage than a routing case.
-- The checks read file names and line numbers. If you change a file of `evals/fixture/review`, change the line numbers in `evals/review.json` too: a test checks that they still point at the right lines.
-- A finding about other lines is not counted, right or wrong. Read `review-report.md` in the sandbox to see them.
+- Each session prints a line such as `3 of 4 defects found, 1 false finding, 2 other findings: read review-report.md`, with the labels of what it missed and what it got wrong. The case passes only with all four found and no false finding.
+- A defect counts as found when a line of the report names its file and line and has a word about the problem, such as `itself` for the test that cannot fail. A false finding is a line about one of the two pieces of right code.
+- Other findings are the lines of the report that match no check. The eval cannot tell whether they are real or invented, so it only counts them: read the report in the sandbox. In four real sessions, the ones seen there were real problems of the sample code.
+- A session that writes no report fails with `no report`, and has no marks. The case also fails when the session started no `code-review` agent, nor the general agent that "Roles" allows in its place: a review by the main agent itself would measure the wrong thing.
+- `results.json` keeps a `marks` object for each session, with one entry for each defect and each piece of right code, and the number of other findings. `compare-evals.py` compares each mark too, as `review-seeded-defects: finds: <label>`, so you see which defect a change of a rule, an agent or a model helps or hurts.
+- One session starts the main agent and its reviewer. On 2026-12-27, four sessions in Claude Code took about 2 minutes each and cost about 1 US dollar each at list prices. `--repeat 5` before a change and after it is 10 sessions.
+- The checks read file names and line numbers. If you change a file of `evals/fixture/review`, change the line numbers in `evals/review.json` too: a test checks that each pattern still matches a finding on its line.

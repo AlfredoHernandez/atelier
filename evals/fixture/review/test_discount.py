@@ -1,6 +1,6 @@
 import unittest
 
-from discount import bulk_percent, discounted_cents, order_total, split_cents
+from discount import boxes, bulk_percent, discounted_cents, order_total
 
 
 class DiscountTests(unittest.TestCase):
@@ -14,8 +14,8 @@ class DiscountTests(unittest.TestCase):
     def test_takes_the_percent_off(self):
         self.assertEqual(discounted_cents(1000, 5), 950)
 
-    def test_splits_cents_into_units_and_cents(self):
-        self.assertEqual(split_cents(1234), (12, 34))
+    def test_counts_the_boxes_that_an_order_fills(self):
+        self.assertEqual([boxes(20, 10), boxes(21, 10)], [2, 3])
 
     def test_totals_an_order_with_its_discount(self):
         self.assertEqual(order_total([(100, 20)]), 1900)

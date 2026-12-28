@@ -8,8 +8,8 @@ def discounted_cents(cents, percent):
     return cents * (100 - percent) // 100
 
 
-def split_cents(total_cents):
-    return divmod(total_cents, 100)
+def boxes(quantity, per_box):
+    return -(-quantity // per_box)
 
 
 def order_total(items):

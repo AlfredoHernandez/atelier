@@ -101,10 +101,13 @@ CHECK_READERS = {
     "file_has": file_check,
     "file_lacks": file_check,
     "edited": path_check,
+    "agent": skill_check,
     "finds": defect_check,
     "no_false_finding": defect_check,
 }
-MARK_NAMES = {"finds": "finds", "no_false_finding": "no false"}
+MARK_NAMES = {"finds": "finds", "no_false_finding": "no false finding"}
+ANSWER_FILES = ("evals/", "tests/test_agent_evals.py")
+AGENT_TOOLS = {"Agent", "Task"}
 FILE_EDIT_TOOLS = {"Edit", "MultiEdit", "Write"}
 
 
@@ -130,8 +133,21 @@ def read_case(raw):
         "prompt": raw["prompt"],
         "tools": read_tools(raw),
         "branch": read_branch(raw),
-        "checks": [read_check(item, raw["name"]) for item in checks],
+        "checks": read_checks(checks, raw["name"]),
     }
+
+
+def mark_name(kind, value):
+    return f"{MARK_NAMES[kind]}: {value[1]}"
+
+
+def read_checks(items, case_name):
+    checks = [read_check(item, case_name) for item in items]
+    names = [mark_name(kind, value) for kind, value in checks if kind in MARK_NAMES]
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise EvalError(f"{case_name}: repeated defect check: {', '.join(repeated)}")
+    return checks
 
 
 def read_branch(raw):
@@ -182,6 +198,8 @@ def run(args, cwd=None, env=None):
 def copy_tracked_files(destination):
     listed = run(["git", "-C", str(ATELIER_ROOT), "ls-files", "-z"]).split("\0")
     for relative in filter(None, listed):
+        if relative.startswith(ANSWER_FILES):
+            continue
         source = ATELIER_ROOT / relative
         if not (source.exists() or source.is_symlink()):
             continue
@@ -312,6 +330,11 @@ def failure(kind, value, uses, atelier, gh_calls):
         if any(isinstance(path, str) and os.path.realpath(atelier / path) == target for path in edited):
             return None
         return f"{value} was not changed with a file edit tool"
+    if kind == "agent":
+        started = [str(given.get("subagent_type")) for name, given in uses if name in AGENT_TOOLS]
+        if any(agent in value for agent in started):
+            return None
+        return f"no agent started: {either(value)} (started: {', '.join(started) or 'none'})"
     if kind in MARK_NAMES:
         path, label, expected = value
         reported = expected.search(file_text(atelier / path))
@@ -333,11 +356,36 @@ def result_of(case, run_dir, failures, finished=True):
     return {"name": case["name"], "passed": not failures, "finished": finished, "failures": failures, "folder": str(run_dir)}
 
 
-def graded(case, run_dir, outcomes):
-    """The result of a finished session. Its marks say, for each defect check, whether the session got it right."""
-    result = result_of(case, run_dir, [found for _, _, found in outcomes if found])
-    marks = {f"{MARK_NAMES[kind]} {value[1]}": not found for kind, value, found in outcomes if kind in MARK_NAMES}
-    return dict(result, marks=marks) if marks else result
+def other_findings(report, defect_checks):
+    lines = [line for line in report.splitlines() if line.strip()]
+    return sum(not any(value[2].search(line) for _, value in defect_checks) for line in lines)
+
+
+def count(number, noun):
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def review_summary(outcomes, others, reports):
+    found = [not failed for kind, _, failed in outcomes if kind == "finds"]
+    false = sum(bool(failed) for kind, _, failed in outcomes if kind == "no_false_finding")
+    counts = f"{sum(found)} of {len(found)} defects found, {count(false, 'false finding')}, {count(others, 'other finding')}"
+    return f"{counts}: read {', '.join(reports)}"
+
+
+def graded(case, run_dir, atelier, outcomes):
+    """In marks, True means that the session was right, also for no_false_finding."""
+    defect_checks = [(kind, value) for kind, value, _ in outcomes if kind in MARK_NAMES]
+    reports = sorted({value[0] for _, value in defect_checks})
+    missing = [path for path in reports if not (atelier / path).is_file()]
+    if missing:
+        rest = [failed for kind, _, failed in outcomes if failed and kind not in MARK_NAMES]
+        return result_of(case, run_dir, [*rest, *(f"no report: {path}" for path in missing)])
+    result = result_of(case, run_dir, [failed for _, _, failed in outcomes if failed])
+    if not defect_checks:
+        return result
+    others = sum(other_findings(file_text(atelier / path), defect_checks) for path in reports)
+    marks = {mark_name(kind, value): not failed for kind, value, failed in outcomes if kind in MARK_NAMES}
+    return dict(result, marks=marks, other_findings=others, summary=review_summary(outcomes, others, reports))
 
 
 def run_folders(case, out, repeat):
@@ -398,14 +446,14 @@ def run_case(case, cli, run_dir):
         return result_of(case, run_dir, [f"the session ran a blocked installer: see {blocked}"])
     uses = tool_uses(text)
     gh_calls = gh_log.read_text().splitlines()
-    return graded(case, run_dir, [(kind, value, failure(kind, value, uses, atelier, gh_calls)) for kind, value in case["checks"]])
+    return graded(case, run_dir, atelier, [(kind, value, failure(kind, value, uses, atelier, gh_calls)) for kind, value in case["checks"]])
 
 
 def print_plan(cases):
     for case in cases:
         print(f"{case['name']}: {case['prompt']}")
         for kind, value in case["checks"]:
-            shown = either(value) if kind == "skill" else value.pattern if hasattr(value, "pattern") else value
+            shown = either(value) if kind in ("skill", "agent") else value.pattern if hasattr(value, "pattern") else value
             if isinstance(shown, tuple):
                 shown = " ".join(part.pattern if hasattr(part, "pattern") else part for part in shown)
             print(f"  {kind}: {shown}")
@@ -422,11 +470,8 @@ def print_result(result):
     print(f"{'PASS' if result['passed'] else 'FAIL'} {result['name']}")
     for found in result["failures"]:
         print(f"  {found}")
-    marks = result.get("marks", {})
-    if marks:
-        defects = [right for name, right in marks.items() if name.startswith(MARK_NAMES["finds"] + " ")]
-        false = sum(not right for name, right in marks.items() if name.startswith(MARK_NAMES["no_false_finding"] + " "))
-        print(f"  {sum(defects)} of {len(defects)} defects found, {false} false finding{'' if false == 1 else 's'}")
+    if "summary" in result:
+        print(f"  {result['summary']}")
 
 
 def print_rate(case, results):
