@@ -30,6 +30,8 @@ def finished_outcomes(cases):
     for case in cases:
         if case.get("finished", True):
             outcomes[case["name"]].append(case["passed"])
+            for mark, right in case.get("marks", {}).items():
+                outcomes[f"{case['name']}: {mark}"].append(right)
     return outcomes
 
 

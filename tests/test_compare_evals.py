@@ -45,6 +45,14 @@ class CompareEvalsTests(WorkspaceTestCase):
             ["worse  a: 3 of 3 -> 0 of 3 (may be chance)", "worse  b: 5 of 5 -> 3 of 5 (may be chance)"],
         )
 
+    def test_compares_each_mark_of_a_case_too(self):
+        def runs(found):
+            return [{"name": "review", "passed": False, "finished": True, "marks": {"finds bug": mark == "P"}} for mark in found]
+
+        result = self.compare(self.raw_results("before", runs("FFFFF")), self.raw_results("after", runs("PPPPP")))
+
+        self.assertEqual(result.stdout.splitlines(), ["better review: finds bug: 0 of 5 -> 5 of 5"])
+
     def test_says_when_nothing_changed(self):
         self.assertEqual(self.lines({"build": "PPF"}, {"build": "PFP"}), ["no pass rate changed"])
 

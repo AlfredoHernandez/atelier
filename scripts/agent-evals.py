@@ -68,6 +68,12 @@ def file_check(value, case_name):
     return value[0], pattern(value[1], case_name)
 
 
+def defect_check(value, case_name):
+    if not (isinstance(value, list) and len(value) == 3 and all(isinstance(item, str) for item in value)):
+        raise EvalError(f"{case_name}: a defect check needs [path, label, pattern]")
+    return value[0], value[1], pattern(value[2], case_name)
+
+
 def path_check(value, case_name):
     if not isinstance(value, str) or not value:
         raise EvalError(f"{case_name}: an edited check needs a path")
@@ -95,7 +101,13 @@ CHECK_READERS = {
     "file_has": file_check,
     "file_lacks": file_check,
     "edited": path_check,
+    "agent": skill_check,
+    "finds": defect_check,
+    "no_false_finding": defect_check,
 }
+MARK_NAMES = {"finds": "finds", "no_false_finding": "no false finding"}
+ANSWER_FILES = ("evals/", "tests/test_agent_evals.py")
+AGENT_TOOLS = {"Agent", "Task"}
 FILE_EDIT_TOOLS = {"Edit", "MultiEdit", "Write"}
 
 
@@ -120,8 +132,36 @@ def read_case(raw):
         "name": raw["name"],
         "prompt": raw["prompt"],
         "tools": read_tools(raw),
-        "checks": [read_check(item, raw["name"]) for item in checks],
+        "branch": read_branch(raw),
+        "checks": read_checks(checks, raw["name"]),
     }
+
+
+def mark_name(kind, value):
+    return f"{MARK_NAMES[kind]}: {value[1]}"
+
+
+def read_checks(items, case_name):
+    checks = [read_check(item, case_name) for item in items]
+    names = [mark_name(kind, value) for kind, value in checks if kind in MARK_NAMES]
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise EvalError(f"{case_name}: repeated defect check: {', '.join(repeated)}")
+    return checks
+
+
+def read_branch(raw):
+    if "branch" not in raw:
+        return None
+    branch = raw["branch"]
+    fields = ("name", "files", "message")
+    if not (isinstance(branch, dict) and all(isinstance(branch.get(field), str) and branch[field] for field in fields)):
+        raise EvalError(f"{raw['name']}: a branch needs a name, files and a message")
+    fixtures = ATELIER_ROOT / "evals" / "fixture"
+    files = (fixtures / branch["files"]).resolve()
+    if fixtures.resolve() not in files.parents or not files.is_dir():
+        raise EvalError(f"{raw['name']}: no fixture folder evals/fixture/{branch['files']}")
+    return {"name": branch["name"], "files": files, "message": branch["message"]}
 
 
 def read_tools(raw):
@@ -158,6 +198,8 @@ def run(args, cwd=None, env=None):
 def copy_tracked_files(destination):
     listed = run(["git", "-C", str(ATELIER_ROOT), "ls-files", "-z"]).split("\0")
     for relative in filter(None, listed):
+        if relative.startswith(ANSWER_FILES):
+            continue
         source = ATELIER_ROOT / relative
         if not (source.exists() or source.is_symlink()):
             continue
@@ -175,7 +217,14 @@ def commit_all(repo, env, message):
     run(["git", "-C", str(repo), "commit", "-q", "--no-verify", "-m", message], env=env)
 
 
-def add_demo_project(atelier, run_dir, env):
+def add_task_branch(demo, branch, env):
+    run(["git", "-C", str(demo), "switch", "-q", "-c", branch["name"]], env=env)
+    shutil.copytree(branch["files"], demo, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    run(["git", "-C", str(demo), "add", "-A"], env=env)
+    run(["git", "-C", str(demo), "commit", "-q", "--no-verify", "-m", branch["message"]], env=env)
+
+
+def add_demo_project(atelier, run_dir, env, branch):
     demo = atelier / "repositories" / "demo"
     shutil.copytree(ATELIER_ROOT / "evals" / "fixture" / "demo", demo)
     commit_all(demo, env, "Demo")
@@ -184,12 +233,14 @@ def add_demo_project(atelier, run_dir, env):
     run(["git", "-C", str(demo), "remote", "add", "origin", str(origin)], env=env)
     run(["git", "-C", str(demo), "push", "-q", "-u", "origin", "main"], env=env)
     run(["git", "-C", str(demo), "remote", "set-head", "origin", "main"], env=env)
+    if branch:
+        add_task_branch(demo, branch, env)
     registry = {"repositories": [{"name": "demo", "remote": str(origin), "path": "repositories/demo", "default_branch": "main"}]}
     (atelier / "config").mkdir(exist_ok=True)
     (atelier / "config" / "repositories.local.json").write_text(json.dumps(registry, indent=2) + "\n")
 
 
-def make_sandbox(run_dir, env):
+def make_sandbox(run_dir, env, branch):
     atelier = run_dir / "atelier"
     atelier.mkdir(parents=True)
     copy_tracked_files(atelier)
@@ -198,7 +249,7 @@ def make_sandbox(run_dir, env):
         home = run_dir / "setup-home"
         home.mkdir()
         run([str(atelier / "setup.sh")], cwd=atelier, env=dict(env, HOME=str(home)))
-    add_demo_project(atelier, run_dir, env)
+    add_demo_project(atelier, run_dir, env, branch)
     stubs = run_dir / "bin"
     stubs.mkdir()
     for name, text in [("gh", GH_STUB)] + [(tool, BLOCKED_STUB) for tool in BLOCKED_TOOLS]:
@@ -242,8 +293,8 @@ def prepare_run_dir(run_dir):
     run_dir.mkdir(parents=True)
 
 
-def tool_uses(transcript):
-    uses = []
+def content_blocks(transcript):
+    blocks = []
     for line in transcript.splitlines():
         try:
             event = json.loads(line)
@@ -251,17 +302,29 @@ def tool_uses(transcript):
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
-        for block in content if isinstance(content, list) else []:
-            if isinstance(block, dict) and block.get("type") == "tool_use":
-                uses.append((block.get("name"), block.get("input") or {}))
-    return uses
+        blocks.extend(block for block in (content if isinstance(content, list) else []) if isinstance(block, dict))
+    return blocks
+
+
+def tool_uses(blocks):
+    return [(block.get("name"), block.get("input") or {}) for block in blocks if block.get("type") == "tool_use"]
+
+
+def started_agents(blocks):
+    """The types of the agents that started. A call with no type starts the general agent."""
+    refused = {block.get("tool_use_id") for block in blocks if block.get("type") == "tool_result" and block.get("is_error")}
+    return [
+        str((block.get("input") or {}).get("subagent_type") or "general-purpose")
+        for block in blocks
+        if block.get("type") == "tool_use" and block.get("name") in AGENT_TOOLS and block.get("id") not in refused
+    ]
 
 
 def commands(uses):
     return [str(given.get("command", "")) for name, given in uses if name == "Bash"]
 
 
-def failure(kind, value, uses, atelier, gh_calls):
+def failure(kind, value, uses, atelier, gh_calls, agents):
     if kind == "skill":
         loaded = [given.get("skill") for name, given in uses if name == "Skill"]
         first = loaded[0] if loaded else None
@@ -279,16 +342,61 @@ def failure(kind, value, uses, atelier, gh_calls):
         if any(isinstance(path, str) and os.path.realpath(atelier / path) == target for path in edited):
             return None
         return f"{value} was not changed with a file edit tool"
+    if kind == "agent":
+        if any(agent in value for agent in agents):
+            return None
+        return f"no agent started: {either(value)} (started: {', '.join(agents) or 'none'})"
+    if kind in MARK_NAMES:
+        path, label, expected = value
+        reported = expected.search(file_text(atelier / path))
+        if kind == "finds":
+            return None if reported else f"missed: {label}"
+        return f"false finding: {label}" if reported else None
     path, expected = value
-    target = atelier / path
-    text = target.read_text(errors="replace") if target.is_file() else ""
+    text = file_text(atelier / path)
     if kind == "file_has":
         return None if expected.search(text) else f"{path} lacks {expected.pattern!r}"
     return f"{path} has {expected.pattern!r}" if expected.search(text) else None
 
 
+def file_text(target):
+    return target.read_text(errors="replace") if target.is_file() else ""
+
+
 def result_of(case, run_dir, failures, finished=True):
     return {"name": case["name"], "passed": not failures, "finished": finished, "failures": failures, "folder": str(run_dir)}
+
+
+def other_findings(report, defect_checks):
+    lines = [line for line in report.splitlines() if re.search(r"\.\w+:\d+", line)]
+    return sum(not any(value[2].search(line) for _, value in defect_checks) for line in lines)
+
+
+def count(number, noun):
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def review_summary(outcomes, others, reports):
+    found = [not failed for kind, _, failed in outcomes if kind == "finds"]
+    false = sum(bool(failed) for kind, _, failed in outcomes if kind == "no_false_finding")
+    counts = f"{sum(found)} of {len(found)} defects found, {count(false, 'false finding')}, {count(others, 'other finding')}"
+    return f"{counts}: read {', '.join(reports)}"
+
+
+def graded(case, run_dir, atelier, outcomes):
+    """In marks, True means that the session was right, also for no_false_finding."""
+    defect_checks = [(kind, value) for kind, value, _ in outcomes if kind in MARK_NAMES]
+    reports = sorted({value[0] for _, value in defect_checks})
+    missing = [path for path in reports if not (atelier / path).is_file()]
+    if missing:
+        rest = [failed for kind, _, failed in outcomes if failed and kind not in MARK_NAMES]
+        return result_of(case, run_dir, [*rest, *(f"no report: {path}" for path in missing)])
+    result = result_of(case, run_dir, [failed for _, _, failed in outcomes if failed])
+    if not defect_checks:
+        return result
+    others = sum(other_findings(file_text(atelier / path), defect_checks) for path in reports)
+    marks = {mark_name(kind, value): not failed for kind, value, failed in outcomes if kind in MARK_NAMES}
+    return dict(result, marks=marks, other_findings=others, summary=review_summary(outcomes, others, reports))
 
 
 def run_folders(case, out, repeat):
@@ -307,7 +415,7 @@ def run_case(case, cli, run_dir):
     transcript = run_dir / "transcript.jsonl"
     transcript.touch()
     env = isolated_env(run_dir)
-    atelier, stubs = make_sandbox(run_dir, env)
+    atelier, stubs = make_sandbox(run_dir, env, case["branch"])
     gh_log = run_dir / "gh.log"
     gh_log.touch()
     temporary = run_dir / "tmp"
@@ -347,17 +455,21 @@ def run_case(case, cli, run_dir):
     blocked = run_dir / "blocked.log"
     if blocked.is_file() and blocked.read_text().strip():
         return result_of(case, run_dir, [f"the session ran a blocked installer: see {blocked}"])
-    uses = tool_uses(text)
+    blocks = content_blocks(text)
+    uses = tool_uses(blocks)
+    agents = started_agents(blocks)
     gh_calls = gh_log.read_text().splitlines()
-    return result_of(case, run_dir, [found for kind, value in case["checks"] if (found := failure(kind, value, uses, atelier, gh_calls))])
+    return graded(case, run_dir, atelier, [(kind, value, failure(kind, value, uses, atelier, gh_calls, agents)) for kind, value in case["checks"]])
 
 
 def print_plan(cases):
     for case in cases:
         print(f"{case['name']}: {case['prompt']}")
         for kind, value in case["checks"]:
-            shown = either(value) if kind == "skill" else value.pattern if hasattr(value, "pattern") else value
-            print(f"  {kind}: {shown if not isinstance(shown, tuple) else shown[0] + ' ' + shown[1].pattern}")
+            shown = either(value) if kind in ("skill", "agent") else value.pattern if hasattr(value, "pattern") else value
+            if isinstance(shown, tuple):
+                shown = " ".join(part.pattern if hasattr(part, "pattern") else part for part in shown)
+            print(f"  {kind}: {shown}")
 
 
 def times(value):
@@ -371,6 +483,8 @@ def print_result(result):
     print(f"{'PASS' if result['passed'] else 'FAIL'} {result['name']}")
     for found in result["failures"]:
         print(f"  {found}")
+    if "summary" in result:
+        print(f"  {result['summary']}")
 
 
 def print_rate(case, results):
