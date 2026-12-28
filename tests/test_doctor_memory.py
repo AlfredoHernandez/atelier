@@ -1,8 +1,10 @@
+import os
 import unittest
 
 from test_doctor import DoctorFixture
 
 MEMORY = "memories/knowledge/demo/MEMORY.md"
+TODAY = "2026-01-31"
 
 
 class DoctorMemoryTests(DoctorFixture):
@@ -30,6 +32,26 @@ class DoctorMemoryTests(DoctorFixture):
         self.write("memories/knowledge/demo/pending.md", "line\n" * 200)
 
         self.assertEqual(self.assert_healthy().stderr, "")
+
+    def set_today(self):
+        tools = self.tmp / "clock"
+        tools.mkdir()
+        command = tools / "date"
+        command.write_text(f'#!/bin/sh\n[ "$1" = "+%F" ] && echo {TODAY} || exec /bin/date "$@"\n')
+        command.chmod(0o755)
+        self.env["PATH"] = os.pathsep.join([str(tools), self.env["PATH"]])
+
+    def test_a_note_lasts_through_the_day_that_it_names(self):
+        self.set_today()
+        self.handoff(f"expires: {TODAY}\n")
+
+        self.assertEqual(self.assert_healthy().stderr, "")
+
+    def test_a_note_expires_the_day_after_the_one_that_it_names(self):
+        self.set_today()
+        self.handoff("expires: 2026-01-30\n")
+
+        self.assertIn("handoff-pay.md expired on 2026-01-30", self.assert_healthy().stderr)
 
     def test_warns_when_a_note_has_expired(self):
         self.handoff("expires: 2000-01-01\n")
