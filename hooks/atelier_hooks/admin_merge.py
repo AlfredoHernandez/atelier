@@ -14,7 +14,7 @@ UNPARSEABLE_ADMIN_MERGE = re.compile(r"\bgh\b.*\bpr\b.*\bmerge\b.*--admin\b", re
 
 def _is_pr_merge(arguments):
     options = options_before_separator(arguments, MERGE_OPTIONS_WITH_VALUE)
-    return [word for word in options if not word.startswith(("-", "$"))][:2] == ["pr", "merge"]
+    return [word for word in options if not word.startswith(("-", "$", "{"))][:2] == ["pr", "merge"]
 
 
 def _denial():

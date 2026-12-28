@@ -39,6 +39,8 @@ class AdminMergeTests(unittest.TestCase):
             "gh $REPO_FLAG pr merge 12 --admin",
             'gh ${REPO:+-R "$REPO"} pr merge 12 --admin',
             "gh $(echo -R owner/repo) pr merge 12 --admin",
+            "gh {-R,owner/repo} pr merge 12 --admin",
+            "gh pr {-R,owner/repo} merge 12 --admin",
         ]:
             with self.subTest(command=command):
                 decision = check_admin_merge(command)

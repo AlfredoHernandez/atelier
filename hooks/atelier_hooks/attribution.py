@@ -13,7 +13,7 @@ LINE_START = r"(?:^|\\n|{}[= ]|{}=|^-[A-Za-z]*m)[ \t]*".format(
     _starts_that_git_accepts("--trailer", 4), _starts_that_git_accepts("--message", 3)
 )
 # "cursor" is also a common word: "Written with cursor-based pagination" names no tool.
-CURSOR = r"cursor(?![ \t]*-|[ \t]+(?-i:[a-z]))"
+CURSOR = r"(?:(?-i:Cursor)(?!-)|cursor(?!-|[ \t]+(?-i:[a-z])))"
 AI_NAMES = (
     r"(?:(?:github|openai|anthropic|google)[ \t]+)?"
     r"(?:claude|" + CURSOR + r"|copilot|codex|chatgpt|gpt-?\d\w*|gemini|aider|devin|windsurf|cline)"

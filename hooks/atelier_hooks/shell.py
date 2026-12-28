@@ -16,7 +16,7 @@ SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 SHELL_OPTIONS_WITH_VALUE = re.compile(r"[-+][A-Za-z]*[oO][A-Za-z]*|--rcfile|--init-file")
 # These read `-opipefail` as `-o pipefail`, so there only a final `o` takes the next word.
 SHELLS_WITH_ATTACHED_NAMES = {"zsh", "ksh"}
-OPTION_WITH_ITS_NAME_NEXT = re.compile(r"[-+][A-Za-z]*[oO]")
+OPTION_WITH_ITS_NAME_NEXT = re.compile(r"[-+][A-Za-z]*[oO]|--emulate")
 RUNS_ITS_TEXT = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 PREFIXES = {
     "sudo", "env", "command", "builtin", "time", "timeout", "nohup", "nice", "noglob", "caffeinate", "exec", "xargs",
@@ -221,7 +221,8 @@ def _text_that_a_shell_runs(shell, arguments):
         if word == "--":
             index += 1
             break
-        if word[:1] not in ("-", "+"):
+        could_hold_options = word.startswith("$") and not runs_text
+        if word[:1] not in ("-", "+") and not could_hold_options:
             break
         runs_text = runs_text or RUNS_ITS_TEXT.fullmatch(word) is not None
         index += 2 if takes_the_next_word.fullmatch(word) else 1

@@ -364,6 +364,14 @@ class GitSafetyTests(unittest.TestCase):
             "bash -oe pipefail -c 'git add -A'",
         )
 
+    def test_finds_the_text_of_a_shell_behind_a_variable_among_its_options(self):
+        self.assert_rejects(
+            "bash $OPTS -c 'git add -A'",
+            "bash ${DEBUG:+-x} -c 'git add -A'",
+            "bash -e $OPTS -c 'git add -A'",
+            "zsh --emulate sh -c 'git add -A'",
+        )
+
     def test_a_variable_set_from_a_substitution_does_not_add_an_option(self):
         self.assert_allows(
             'b="$(git rev-parse --abbrev-ref HEAD)"; git reset --soft "origin/$b"',
