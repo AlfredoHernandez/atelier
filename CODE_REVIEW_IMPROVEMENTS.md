@@ -10,6 +10,7 @@ How it is made: the same change gets two reviews, one from `code-review` and one
 
 - **What happened:** two new tests passed without checking what their names said. In Swift, a trailing closure went to another parameter, so the test double never did its part. The first review did not notice. In the second one, the prompt asked if each test checks the behavior. The agent then broke the code on purpose in a copy, and found one fix that did nothing and two failures that no test saw.
 - **Idea:** make this a step of the agent, and not something that the caller has to ask for. For each new test that protects against a bug, name the change in the code that would make it fail. For the important ones, try it in a copy outside the repo.
+- **Also seen:** in a later review the agent did this without being asked, and listed six conditions that no test noticed when they were broken. One of them could never decide anything, so the right fix was to delete it and not to test it. Before the report asks for a test, look for an input where the condition matters. If there is none, say that it can go.
 - **Where:** "Tests and testability" and step 6 in [the agent](agents/code-review.md).
 
 ### 2. Ask what an action undoes when it runs by itself
@@ -34,6 +35,7 @@ How it is made: the same change gets two reviews, one from `code-review` and one
 
 - **What happened:** the agent proved that a comment could go to the server twice, when the person left the screen during a send. The second reviewer found another way to the same failure: a short moment, after the send, when the button worked again. The agent did not look for it.
 - **Idea:** after a 🔴 or a 🟠, name the bad result, and list every path that reaches it before the report.
+- **Also seen:** in the undo of a git app, the agent tried thousands of single undos in two rounds. Only the second reviewer saw that some steps, one after another, left the undo of a stash refused for ever, with all the older steps behind it. For something with a history, such as undo, a queue or a sync, try what the person does between two steps, and check that a step that refuses does not block the others.
 - **Where:** step 4, "Trace the blast radius".
 
 ### 6. Read the words and the empty and failed states as the person
@@ -56,11 +58,13 @@ Keep these when the agent changes:
 
 - It runs things in a copy: fake programs that write down their arguments, two real fetches at once, a clock that moves. Most of the bugs that only it found came from there.
 - It writes small programs for what the diff cannot show. One showed that a localized text lost the signs of its Markdown. Another showed that an animation moved the text of a card and not the card. The second reviewer read the same lines and said nothing.
+- It follows a cause to its other callers. A list of names lost the space at the start of the first one. The change fixed that in one place, and the agent found the same cause in older code, where it lost a person's work.
+- It tries random cases when the risk is lost work: 699 repos with mixed edits, links, deleted files and strange names.
 - It says what it did not check.
 
 ## Reviews compared
 
-"Found" counts the real problems, and "only" the ones that the other did not see. Comments that break the comment rules are not counted. Three more changes had two reviews, but their problems were not counted one by one, so they are not here.
+"Found" counts the real problems, and "only" the ones that the other did not see. Comments that break the comment rules are not counted. More changes had two reviews, but their problems were not counted one by one, or each reviewer saw a different version, so they are not here.
 
 | Change | `code-review` | Second reviewer |
 |---|---|---|
