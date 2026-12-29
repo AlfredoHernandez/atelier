@@ -30,6 +30,24 @@ How it is made: the same change gets two reviews, one from `code-review` and one
 - **Idea:** before a diff goes in the report, run the tests of that file with it in a copy. If that is not possible, describe the fix in words.
 - **Where:** step 6, "Prove it before you report it".
 
+### 5. Look for the other ways to the same serious failure
+
+- **What happened:** the agent proved that a comment could go to the server twice, when the person left the screen during a send. The second reviewer found another way to the same failure: a short moment, after the send, when the button worked again. The agent did not look for it.
+- **Idea:** after a 🔴 or a 🟠, name the bad result, and list every path that reaches it before the report.
+- **Where:** step 4, "Trace the blast radius".
+
+### 6. Read the words and the empty and failed states as the person
+
+- **What happened:** in a list of old branches, only the second reviewer saw an error screen with no reason and no next step, and help texts with words of git. In a page of settings, only it saw that a refused change did not say that nothing was saved.
+- **Idea:** for each new screen, read its texts, and its empty, loading and failed states. An error says what happened, what did not change and what to do next.
+- **Where:** a new question in the checks of the code.
+
+### 7. Look for assertions that accept too much
+
+- **What happened:** a test accepted two different results, and another one took any error of a kind. Only the second reviewer saw them.
+- **Idea:** for each new assertion, ask which wrong result would still pass.
+- **Where:** "Tests and testability", next to point 1.
+
 Points 1 and 4 run changed code in a copy, so step 7 of the agent changes too: today it says not to run tests in PR mode, and not to change files to get checks running.
 
 ## What it does well
@@ -37,13 +55,18 @@ Points 1 and 4 run changed code in a copy, so step 7 of the agent changes too: t
 Keep these when the agent changes:
 
 - It runs things in a copy: fake programs that write down their arguments, two real fetches at once, a clock that moves. Most of the bugs that only it found came from there.
+- It writes small programs for what the diff cannot show. One showed that a localized text lost the signs of its Markdown. Another showed that an animation moved the text of a card and not the card. The second reviewer read the same lines and said nothing.
 - It says what it did not check.
 
 ## Reviews compared
 
-"Found" counts the real problems, and "only" the ones that the other did not see. Comments that break the comment rules are not counted.
+"Found" counts the real problems, and "only" the ones that the other did not see. Comments that break the comment rules are not counted. Three more changes had two reviews, but their problems were not counted one by one, so they are not here.
 
 | Change | `code-review` | Second reviewer |
 |---|---|---|
 | Background fetch in a macOS git app, first version | 7 found, 5 only, 4 min | 4 found, 2 only, less than 2 min |
 | The same change, after the fixes | 7 found, 4 only, 5 min | 3 found, 0 only, about 2 min |
+| Cleaning up several branches, first version | 9 found, 5 only | 9 found, 5 only |
+| The same change, after the fixes | 5 found, 3 only, 5 min | 4 found, 2 only, less than 3 min |
+| Conversation of a pull request, first version | 8 found, 6 only, 4 min | 7 found, 5 only, less than 3 min |
+| Shared motions of an app, and a script that checks them | 6 found, 5 only, 3 min | 1 found, 0 only, less than 2 min |
