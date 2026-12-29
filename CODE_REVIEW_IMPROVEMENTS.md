@@ -48,7 +48,14 @@ How it is made: the same change gets two reviews, one from `code-review` and one
 
 - **What happened:** a test accepted two different results, and another one took any error of a kind. Only the second reviewer saw them.
 - **Idea:** for each new assertion, ask which wrong result would still pass.
+- **Also seen:** the same in the test of a skipped git hook. It passed with any error, so it did not show that the hook was what stopped the commit.
 - **Where:** "Tests and testability", next to point 1.
+
+### 8. Read every file of the diff, or name the ones left out
+
+- **What happened:** a change to the commit box of a git app also changed its web prototype. The agent left the prototype out by its own choice. Only the second reviewer saw that a new style there had the same name as an older one, and broke another view. When the next prompt asked for every file, the agent found three more differences between the prototype and the app.
+- **Idea:** list the files of the diff at the start, and mark each one as read or left out, with the reason. A prototype, a page or a document can be wrong too.
+- **Where:** the step that reads the diff, and "Report format".
 
 Points 1 and 4 run changed code in a copy, so step 7 of the agent changes too: today it says not to run tests in PR mode, and not to change files to get checks running.
 
@@ -74,3 +81,4 @@ Keep these when the agent changes:
 | The same change, after the fixes | 5 found, 3 only, 5 min | 4 found, 2 only, less than 3 min |
 | Conversation of a pull request, first version | 8 found, 6 only, 4 min | 7 found, 5 only, less than 3 min |
 | Shared motions of an app, and a script that checks them | 6 found, 5 only, 3 min | 1 found, 0 only, less than 2 min |
+| More options in the commit box of a git app, first version | 9 found, 5 only | 8 found, 4 only |
