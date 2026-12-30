@@ -4,6 +4,9 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The PR of an iOS, Android or macOS app now says what screenshots it has, in a `Media:` line: the link to them, or why there are none. A hook rejects `gh pr create` without that line, so that a long session cannot forget the recording step without saying so. An open PR is not changed.
+- `atelier-record-demo` now says how to take screenshots of a macOS app, window by window. Before, it only covered simulators and emulators.
+
 ## 0.18.1 - 2026-12-30
 
 - The shared Swift settings keep a one-line `if` with a value in each branch on one line, and they keep an `if` with a `return` on one line too. Before, SwiftFormat split them onto several lines. A project with its own `.swiftformat` is not changed.

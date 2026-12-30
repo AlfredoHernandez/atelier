@@ -144,7 +144,7 @@ Each project declares its own values in `## Project commands`. This keeps the sk
 | `atelier-memory` | Keeps the memory of each project, which every session reads: links, related repos, learnings and open work |
 | `atelier-handoff` | Writes a note about the state of a project to share with a person. It expires after 7 days |
 | `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
-| `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no` |
+| `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, and screenshots of a macOS app, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no` |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report. For an open PR, it can publish it there as an artifact, as `atelier-record-demo` does |
 | `atelier-compare-platforms` | Compares one feature in the iOS and Android apps of one product and lists where they differ. It changes no code |
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |
