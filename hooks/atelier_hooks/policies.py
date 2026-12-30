@@ -12,6 +12,7 @@ from .local_work import check_local_work
 from .other_sessions import OtherSessions
 from .own_files import OwnFiles
 from .paths import temporary_check, workspace_check
+from .pr_media import check_pr_media
 from .project_memory import memory_reminder
 from .publishing import check_publishing
 from .release import ReleasePermission
@@ -51,6 +52,7 @@ def _check_command(event, release, sessions, root):
                 lambda: check_local_work(event.command, repository_in),
                 lambda: check_publishing(event.command, repository_in, release_covers),
                 lambda: check_attribution(event.command, event.cwd),
+                lambda: check_pr_media(event.command, event.cwd, root),
                 lambda: check_admin_merge(event.command),
                 lambda: check_skipped_hooks(event.command),
                 lambda: check_device_names(event.command),
