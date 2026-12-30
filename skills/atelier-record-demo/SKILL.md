@@ -1,6 +1,6 @@
 ---
 name: atelier-record-demo
-description: Records screenshots, a video or a GIF of an app on a simulator or emulator for a PR. Use it when the user asks for a demo of a change for its PR.
+description: Records screenshots, a video or a GIF of an app for a PR. Use it when the user asks for a demo of a change for its PR.
 ---
 
 # Record demo
@@ -55,6 +55,15 @@ Video: start it in the background, do the steps, then stop it.
 
 - iOS: `xcrun simctl io <udid> recordVideo --codec=h264 --force <file>.mov`. It is ready when it prints `Recording started`. Stop it with `kill -INT <pid>`, where `pgrep -f "recordVideo.*<file>"` gives the pid, and wait until it exits: it writes the file last.
 - Android: `adb -s <serial> shell screenrecord /sdcard/<file>.mp4`. Stop it with `adb -s <serial> shell pkill -INT screenrecord`. When the process ends, `adb -s <serial> pull /sdcard/<file>.mp4 <file>.mp4`, then `adb -s <serial> shell rm /sdcard/<file>.mp4`. It records 3 minutes at most.
+
+A macOS app (`Platform: macos`) has no simulator: build it, open that build and use it as a user would. Take only screenshots, and only of its own windows, never of the whole screen. Without test data, ask before you open the build: step 2 of `atelier-verify-feature` about a newer installed app and the user's data applies here too. This prints the number of each window of one process, where `<pid>` is the one of the build that you opened, such as from `pgrep -f "<path of the built app>"`, never of an installed copy:
+
+```bash
+swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowOwnerPID"] as? Int == <pid> && w["kCGWindowLayer"] as? Int == 0 { print(w["kCGWindowNumber"]!) }'
+screencapture -x -o -l <number> <file>.png
+```
+
+If the capture fails or is empty, your terminal may lack the Screen Recording permission: say so, and do not change it. For a macOS app, skip what these steps say about devices and the status bar. Open it with test data when you can: its windows may show the user's own files. Quit only an app that you opened.
 
 `h264` plays in every browser. The iOS default, `hevc`, does not.
 

@@ -78,7 +78,7 @@ A feature is blocked when a skill or rule would ask the user anything, such as a
 
 Then the agent:
 
-- opens its PR as a draft if it has none (`gh pr create --draft`), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why. The comment ends with the line `<!-- atelier:blocked -->`, so a later `babysit` run does not read it as the owner's feedback. A feature blocked by a `(private)` finding gets no PR and no comment, as step 3 of `atelier-memory` says;
+- opens its PR as a draft if it has none (`gh pr create --draft`, with the `Media:` line of `atelier-finish-feature` for an app), or turns it into a draft (`gh pr ready --undo`), so `babysit` skips it, with a comment that says why. The comment ends with the line `<!-- atelier:blocked -->`, so a later `babysit` run does not read it as the owner's feedback. A feature blocked by a `(private)` finding gets no PR and no comment, as step 3 of `atelier-memory` says;
 - writes the question for the user in the report;
 - writes why it is blocked in the task's block of the project memory, as `atelier-memory` says;
 - goes on with the next feature, unless the user said it depends on this one.

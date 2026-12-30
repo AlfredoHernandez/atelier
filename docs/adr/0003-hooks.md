@@ -24,6 +24,7 @@ A single entry point, `hooks/run.py`. It recognizes the tool by the data it rece
 | Publishing: a `git push` of a task branch that is not written as ADR 0009 says | `deny`, with the form to use |
 | Safe git, local work and no admin merge: a `git reset`, `git clean` or `gh pr merge` with a word that the shell expands where an option could be; for the other commands that these hooks check, only a variable that the same command sets to an option | `deny`, with the form to use |
 | No attribution: `Co-Authored-By` or "Generated with / Made by / Created with" an AI, as a line of its own in a commit | `deny` |
+| PR media: `gh pr create` for an app project with no `Media:` line in its body, added on 2026-12-30 | `deny` |
 | Read `AGENTS.md`: editing in `repositories/<name>/` without having read it | `deny` |
 | No admin merge: `gh pr merge --admin`, added by [ADR 0011](0011-unattended-mode.md) | `deny` |
 | No skipped hooks: `git commit --no-verify` or `-n`, also in a group such as `-nm`, and `git push --no-verify`, added on 2026-12-28 | `deny` |

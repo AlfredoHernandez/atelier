@@ -76,7 +76,7 @@ A push of a release branch may publish the app: a workflow may build it and send
 
 In a supervised session, you need permission to push and to open the PR. Show the commits (`git -C <path> log --oneline origin/<default_branch>..HEAD`), what the push starts, the PR title and body, and the labels, and ask. A request to release is not that permission.
 
-The PR title is `Release <version>`. The body has the changelog section of the version and a line that says not to merge until the store has approved and published the version. With no store, the line says that there is no store to wait for. End it with the version line that the `atelier-finish-feature` skill describes in its step 5. Use only labels from `gh label list --limit 500`. Write the title and body to files in the temporary folder, outside Atelier. Then run each command in its own call, the push exactly as written, with `<path>` in full:
+The PR title is `Release <version>`. The body has the changelog section of the version and a line that says not to merge until the store has approved and published the version. With no store, the line says that there is no store to wait for. For a project with `Platform: ios`, `android` or `macos`, add the line `Media: none, this PR only prepares the release`, or a hook rejects `gh pr create`. End it with the version line that the `atelier-finish-feature` skill describes in its step 5. Use only labels from `gh label list --limit 500`. Write the title and body to files in the temporary folder, outside Atelier. Then run each command in its own call, the push exactly as written, with `<path>` in full:
 
 ```bash
 git -C <path> push -u origin release/<version>:refs/heads/release/<version>
