@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+## 0.18.1 - 2026-12-30
+
 - The shared Swift settings keep a one-line `if` with a value in each branch on one line, and they keep an `if` with a `return` on one line too. Before, SwiftFormat split them onto several lines. A project with its own `.swiftformat` is not changed.
 
 ## 0.18.0 - 2026-12-30
