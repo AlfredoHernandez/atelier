@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+- The shared Swift settings keep a one-line `if` with a value in each branch on one line, and they keep an `if` with a `return` on one line too. Before, SwiftFormat split them onto several lines. A project with its own `.swiftformat` is not changed.
+
 ## 0.18.0 - 2026-12-30
 
 - Atelier now has a [website](https://alfredohdz.io/atelier/). It shows the flow of a code change, the architecture, the skills, the hooks and the quick start, and a second page has this changelog. GitHub publishes it again when a change to `main` touches it. To build it on your computer, run `python3 scripts/build-site.py <folder>`: see [Working on Atelier](docs/development.md#the-website).
