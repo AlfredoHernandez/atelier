@@ -20,6 +20,8 @@
 
 # Rules
 --disable enumNamespaces
+--disable wrapIfExpressionBodies
+--disable wrapIfStatementBodies
 --enable redundantOptionalBinding
 --enable spaceInsideBraces
 --enable redundantRawValues
