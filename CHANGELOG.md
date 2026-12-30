@@ -4,6 +4,8 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-30
+
 - Atelier now has a [website](https://alfredohdz.io/atelier/). It shows the flow of a code change, the architecture, the skills, the hooks and the quick start, and a second page has this changelog. GitHub publishes it again when a change to `main` touches it. To build it on your computer, run `python3 scripts/build-site.py <folder>`: see [Working on Atelier](docs/development.md#the-website).
 - The website has a button that switches between the light and the dark theme, and it remembers your choice. Without a choice, it follows your system. The flow of a code change is now an animation that goes through the seven steps, and you can pick a step.
 
