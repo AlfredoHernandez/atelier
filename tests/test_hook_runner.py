@@ -186,6 +186,12 @@ class ClaudeRunnerTests(RunnerTestCase):
 
         self.assertEqual(self.decision(output), "ask")
 
+    def test_denies_an_app_pr_that_says_nothing_about_its_media(self):
+        (self.demo / "AGENTS.md").write_text("## Project commands\n\n- Platform: ios\n")
+        command = "(cd repositories/demo && gh pr create --body Fix)"
+
+        self.assertEqual(self.decision(self.pre("Bash", {"command": command})), "deny")
+
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.decision(self.pre("Bash", {"command": "gh pr merge 12 --admin"})), "deny")
 
@@ -577,6 +583,12 @@ class CursorRunnerTests(RunnerTestCase):
 
         self.assertEqual(forced["permission"], "deny")
         self.assertEqual(plain["permission"], "ask")
+
+    def test_denies_an_app_pr_that_says_nothing_about_its_media(self):
+        (self.demo / "AGENTS.md").write_text("## Project commands\n\n- Platform: ios\n")
+        command = "(cd repositories/demo && gh pr create --body Fix)"
+
+        self.assertEqual(self.shell(command)["permission"], "deny")
 
     def test_denies_an_admin_merge(self):
         self.assertEqual(self.shell("gh pr merge 12 --admin")["permission"], "deny")

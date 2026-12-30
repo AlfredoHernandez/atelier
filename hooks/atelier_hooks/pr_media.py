@@ -6,9 +6,9 @@ from .paths import PROJECTS, case_folder, is_inside
 from .shell import program_calls
 
 APP_PLATFORMS = {"ios", "android", "macos"}
-PLATFORM = re.compile(r"^- Platform:[ \t]*(\w+)", re.MULTILINE)
-# `\n` also as two characters: a body written as $'...' reaches the hook that way.
-MEDIA_LINE = re.compile(r"(?:^\$?|\n|\\n)[ \t]*Media:[ \t]*(?!\\n)\S")
+SECTION = re.compile(r"^## Project commands\n(.*?)(?=^## |\Z)", re.DOTALL | re.MULTILINE)
+PLATFORM = re.compile(r"^- Platform:[ \t]*`?(\w+)", re.MULTILINE)
+MEDIA_LINE = re.compile(r"(?:^|\n)[ \t]*Media:[ \t]*\S")
 BODY_OPTION = re.compile(r"^(?:--(?P<long>body-file|body)(?:=(?P<long_value>.*))?|-(?P<short>[Fb])(?P<value>.*))$", re.DOTALL)
 
 
@@ -44,7 +44,8 @@ def _platform(folder, root):
     if fold(target) == fold(projects) or not is_inside(target, projects, fold):
         return None
     name = os.path.relpath(fold(target), fold(projects)).split(os.sep)[0]
-    found = PLATFORM.search(_read(os.path.join(projects, name, "AGENTS.md")))
+    section = SECTION.search(_read(os.path.join(projects, name, "AGENTS.md")))
+    found = PLATFORM.search(section.group(1)) if section else None
     return found.group(1) if found else None
 
 

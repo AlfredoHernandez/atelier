@@ -94,6 +94,16 @@ class PrMediaTests(unittest.TestCase):
 
         self.assert_allows("cd repositories/demo && gh pr create --title Fix -F body.md", cwd=self.root)
 
+    def test_reads_the_platform_in_backticks_and_only_from_the_project_commands(self):
+        folder = self.project("noted", "`ios`")
+        agents = folder / "AGENTS.md"
+        agents.write_text("- Platform: none yet\n\n" + agents.read_text(encoding="utf-8"), encoding="utf-8")
+
+        self.assert_denies("gh pr create --title Fix --body Fix", cwd=folder)
+
+    def test_rejects_an_escape_that_the_shell_leaves_as_text(self):
+        self.assert_denies('gh pr create --title Fix --body "Fix\\n\\nMedia: none, no screen changed"')
+
     def test_leaves_other_commands_alone(self):
         self.assert_allows("gh pr view 1", "gh pr edit 1 --body Fix", "echo 'gh pr create'", "git status")
 
