@@ -24,6 +24,7 @@ A project's `AGENTS.md` wins over this rule. If it describes its own structure, 
   - Data: the clients, stores and mappers that implement the domain's interfaces, such as an API or a database.
 - Dependencies point toward the domain. UI imports presentation. Presentation and data import the domain. The domain imports none of them. An interface lives with the code that uses it, not with the code that implements it.
 - Only the composition root creates concrete types and connects the layers and features: the app target or its main module. Do not create them inside a feature. With a dependency injection framework, such as Hilt, its graph is the composition root, also when a feature holds its own bindings. Follow the project's setup.
+- Combine sources in the composition root, such as "load from the network, save a copy, and use the copy if the network fails". Write it there as a small function, or as a type that implements the domain's interface and wraps the others. The view model, the network client and the store each keep one job and do not know about the strategy. A business rule in it, such as how old a copy can be, stays in the domain. If the project already combines sources in another place, such as its repositories, follow that.
 
 ## Folders or modules
 
