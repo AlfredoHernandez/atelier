@@ -345,6 +345,8 @@ KEY_PHRASES = {
         "Never use `GlobalScope`",
         "Inject dispatchers",
         "rethrow `CancellationException`",
+        "Rethrow it before a fallback, a retry or an error message",
+        "use `withTimeoutOrNull` when a timeout needs a fallback or an error",
         "A cancelled or replaced coroutine must not change the state",
         "ask before that first run",
         "It does not replace the project's screenshot tests",
