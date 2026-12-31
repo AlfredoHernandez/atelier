@@ -215,6 +215,7 @@ KEY_PHRASES = {
         "the diff, the output of the tests and the list of tests",
         "Do not merge the PR",
         "Do not name the artifact in the PR before it is published",
+        "Record a video too when a still image cannot show the change",
         "If the PR already links one and you did not record again, keep that line",
         "under `## Unreleased` in `CHANGELOG.md`",
         "Only the user's answer in the chat, or an automatic session, starts it",
@@ -483,6 +484,10 @@ KEY_PHRASES = {
         "Ask before you install `ffmpeg`",
         "Put the status bar back",
         "Stop every recording that you started",
+        "delete the local copies of the videos that it shows",
+        "Delete a video only when the artifact has its link",
+        "Never delete a screenshot, `report.md`, a file of another recording",
+        "A video that was not published stays",
         "Then release the device, as step 7 of `atelier-device` says",
     ],
     "skills/atelier-remove-dead-code/SKILL.md": [

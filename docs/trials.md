@@ -81,7 +81,9 @@ On 2026-12-21 its steps recorded a change of an iOS app before and after, in lig
 
 The same day the new publishing steps ran in two PRs of an Android app, in an automatic session in Claude Code. Each artifact was published at the first try, with all its images, and its link went into the PR's text before `babysit` merged it. In the first PR, changing to dark mode closed part of the screen, and looking at the screenshot found it.
 
-Not tried: a supervised session, the `PR artifacts` field that turns publishing off, a public repo, a video in an artifact, a publish that fails halfway, Cursor, and `gh pr edit --attach`, which in `gh` 2.102.0 puts images in the PR's text with no extension.
+On 2026-12-31 the user asked for a video in the PR of a change that moves, and to delete it from the computer once the PR has it. The two `ffmpeg` commands for videos, the frames image and the smaller copy, ran on a generated 8 second video, not on a recording of an app.
+
+Not tried: a supervised session, the `PR artifacts` field that turns publishing off, a public repo, a video in an artifact, deleting it after that, a new version of an artifact that keeps a deleted video by its link, a publish that fails halfway, Cursor, and `gh pr edit --attach`, which in `gh` 2.102.0 puts images in the PR's text with no extension.
 
 ### `atelier-ci-check`
 
