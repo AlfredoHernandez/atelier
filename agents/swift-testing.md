@@ -201,18 +201,7 @@ An acceptance test starts the app from its real composition root and checks what
 
 A leak test checks that nothing keeps the SUT and its collaborators in memory after the test. Search for the project's helper before you write one, and use it only for classes and actors.
 
-In XCTest, a teardown block checks a weak reference. In the Swift 6 language mode, the helper and the test class need `@MainActor`:
-
-```swift
-extension XCTestCase {
-    @MainActor
-    func trackForMemoryLeaks(_ instance: AnyObject, file: StaticString = #filePath, line: UInt = #line) {
-        addTeardownBlock { [weak instance] in
-            XCTAssertNil(instance, "This instance is still in memory after the test", file: file, line: line)
-        }
-    }
-}
-```
+In XCTest, the helper is an `XCTestCase` extension that captures the instance as `weak` in `addTeardownBlock` and asserts that it is `nil`, at the caller's `file` and `line`. In the Swift 6 language mode, mark the helper and the test class `@MainActor`. In Swift 5 mode, mark both or neither.
 
 Swift Testing can track memory leaks with a trait, from Swift 6.1. It checks the instances when the test has ended:
 
@@ -227,7 +216,6 @@ struct LeakTracking: SuiteTrait, TestTrait, TestScoping {
         testCase: Test.Case?,
         performing function: @Sendable () async throws -> Void
     ) async throws {
-        guard testCase != nil else { return try await function() }
         let tracker = LeakTracker()
         try await Self.$current.withValue(tracker) { try await function() }
         tracker.reportLeaks()
@@ -266,7 +254,7 @@ func trackForMemoryLeaks(_ instance: AnyObject, sourceLocation: SourceLocation =
 }
 ```
 
-It needs `import os` and `import Testing`. Put the trait on the suite, `@Suite(.leakTracking)`, and call `trackForMemoryLeaks(sut)` in `makeSUT`.
+It needs `import os` and `import Testing`. Put the trait on the suite, `@Suite(.leakTracking)`, and call `trackForMemoryLeaks(sut, sourceLocation: sourceLocation)` in `makeSUT`, which takes `sourceLocation: SourceLocation = #_sourceLocation`, so that a leak points to the test.
 
 ---
 

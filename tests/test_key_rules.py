@@ -327,17 +327,20 @@ KEY_PHRASES = {
     "agents/swift-testing.md": [
         "each implementation runs the same tests",
         "Replace only the edges of the app",
+        "Write one for each main path of the use case",
         "Swift Testing can track memory leaks with a trait",
     ],
     "agents/kotlin-testing.md": [
         "each implementation runs the same tests",
         "Replace only the edges of the app",
+        "Write one for each main path of the use case",
     ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
         "Do not silence a data race error",
         "Inject a clock",
         "Cancellation is not a failure",
+        "before a fallback, a retry or an error message",
         "A cancelled or replaced task must not change the state",
     ],
     "rules/kotlin.md": [
@@ -357,6 +360,7 @@ KEY_PHRASES = {
         "A feature never imports another feature",
         "Only the composition root creates concrete types",
         "Combine sources in the composition root",
+        "each keep one job",
         "Move code there when a second feature needs it, not before",
         "A feature does not navigate to another feature",
         "Ask before you move it",
