@@ -324,6 +324,15 @@ KEY_PHRASES = {
         "Every row comes from what the caller gave you or from a command you ran",
         "Describe the final state of the branch, not the order of its commits",
     ],
+    "agents/swift-testing.md": [
+        "each implementation runs the same tests",
+        "Replace only the edges of the app",
+        "Swift Testing can track memory leaks with a trait",
+    ],
+    "agents/kotlin-testing.md": [
+        "each implementation runs the same tests",
+        "Replace only the edges of the app",
+    ],
     "rules/swift.md": [
         "Use Swift Concurrency for new asynchronous code",
         "Do not silence a data race error",

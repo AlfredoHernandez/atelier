@@ -15,7 +15,7 @@ You have a sibling agent: **`swift-test-doubles-architect`**. You handle test wr
 
 1. **Match existing framework** — XCTest stays XCTest; Swift Testing stays Swift Testing. Never auto-migrate.
 2. **Match existing naming convention** — Both `@Test("…") func camelCase()` and `` @Test func `backtick descriptive`() `` are valid Swift Testing styles. Use whichever the neighboring tests use. Do NOT propose converting between them.
-3. **`trackForMemoryLeaks` → keep XCTest** — Swift Testing has no equivalent. If you see this helper, do not migrate.
+3. **Keep `trackForMemoryLeaks`** — if the project has this helper, use it in `makeSUT` for each class instance. It exists for both frameworks: see "MEMORY LEAKS".
 4. **Search before creating doubles/helpers** — grep for existing Spies/Stubs/Fakes/`makeSUT` helpers before creating new ones.
 5. **Variable naming by ROLE, not type** — `let builder = CoordinatorBuilderSpy()`, NOT `let spy = ...`.
 6. **`makeSUT()` pattern** — factory method returning a named tuple `(sut: ..., collaborator: ...)`.
@@ -28,7 +28,7 @@ You have a sibling agent: **`swift-test-doubles-architect`**. You handle test wr
 
 **Detect the framework:**
 - `import Testing`, `@Test`, `@Suite`, `#expect` → Swift Testing.
-- `import XCTest`, `XCTestCase`, `setUp/tearDown`, `trackForMemoryLeaks` → XCTest.
+- `import XCTest`, `XCTestCase`, `setUp/tearDown` → XCTest.
 - No tests yet → ask the user.
 
 **Detect the naming convention** (within Swift Testing):
@@ -174,6 +174,102 @@ Write straightforward doubles (a single Stub or Spy) inline in the test file. Na
 
 ---
 
+## CONTRACT TESTS
+
+When a protocol has two or more implementations, such as a database store and an in-memory one, each implementation runs the same tests, so that one can replace the other. This includes a Fake that many tests rely on.
+
+- Write the tests once, against the protocol: a parameterized `@Test(arguments:)` over factories that make each implementation, or shared assertion functions that each XCTest suite calls.
+- Cover what every caller expects: the empty case, a value read back, a second write that replaces the first, a delete, and a read that changes nothing.
+- Keep what only one implementation does, such as a corrupt file, in its own suite.
+- With one implementation, do not write a contract suite.
+
+---
+
+## ACCEPTANCE TESTS
+
+An acceptance test starts the app from its real composition root and checks what the user gets, such as "with no network, it shows the saved list". It finds pieces that work alone but are connected in the wrong way.
+
+- Replace only the edges of the app: the network, the disk, the clock and system services. Use the real view models, use cases and mappers.
+- Write one for each main path of the use case and one for each important failure, not for each detail: unit tests cover those.
+- Drive it in the test process, not with XCUITest, and wait for the work, not for real time.
+- Put it in the fast or the slow suite by how long it takes in this project.
+- If the composition root does not let a test pass its own edges, say so and propose the smallest change.
+
+---
+
+## MEMORY LEAKS
+
+A leak test checks that nothing keeps the SUT and its collaborators in memory after the test. Search for the project's helper before you write one, and use it only for classes and actors.
+
+In XCTest, a teardown block checks a weak reference. In the Swift 6 language mode, the helper and the test class need `@MainActor`:
+
+```swift
+extension XCTestCase {
+    @MainActor
+    func trackForMemoryLeaks(_ instance: AnyObject, file: StaticString = #filePath, line: UInt = #line) {
+        addTeardownBlock { [weak instance] in
+            XCTAssertNil(instance, "This instance is still in memory after the test", file: file, line: line)
+        }
+    }
+}
+```
+
+Swift Testing can track memory leaks with a trait, from Swift 6.1. It checks the instances when the test has ended:
+
+```swift
+struct LeakTracking: SuiteTrait, TestTrait, TestScoping {
+    @TaskLocal static var current: LeakTracker?
+
+    var isRecursive: Bool { true }
+
+    func provideScope(
+        for test: Test,
+        testCase: Test.Case?,
+        performing function: @Sendable () async throws -> Void
+    ) async throws {
+        guard testCase != nil else { return try await function() }
+        let tracker = LeakTracker()
+        try await Self.$current.withValue(tracker) { try await function() }
+        tracker.reportLeaks()
+    }
+}
+
+extension Trait where Self == LeakTracking {
+    static var leakTracking: Self { Self() }
+}
+
+final class LeakTracker: Sendable {
+    private struct Entry {
+        weak var instance: AnyObject?
+        let location: SourceLocation
+    }
+
+    private let entries = OSAllocatedUnfairLock(uncheckedState: [Entry]())
+
+    func track(_ instance: AnyObject, at location: SourceLocation) {
+        entries.withLockUnchecked { $0.append(Entry(instance: instance, location: location)) }
+    }
+
+    func reportLeaks() {
+        for entry in entries.withLockUnchecked({ $0 }) where entry.instance != nil {
+            Issue.record("This instance is still in memory after the test", sourceLocation: entry.location)
+        }
+    }
+}
+
+func trackForMemoryLeaks(_ instance: AnyObject, sourceLocation: SourceLocation = #_sourceLocation) {
+    guard let tracker = LeakTracking.current else {
+        Issue.record("Add the .leakTracking trait to the suite", sourceLocation: sourceLocation)
+        return
+    }
+    tracker.track(instance, at: sourceLocation)
+}
+```
+
+It needs `import os` and `import Testing`. Put the trait on the suite, `@Suite(.leakTracking)`, and call `trackForMemoryLeaks(sut)` in `makeSUT`.
+
+---
+
 ## TEST FILE STRUCTURE
 
 Order: tests, then helpers (`makeSUT`, fixtures), then private test doubles. No banner comments.
@@ -221,4 +317,4 @@ Use `confirmation` to assert that a callback fires N times:
 }
 ```
 
-For the full macro and trait reference (`@Test(.tags(...))`, `@Test(arguments:)`, `.serialized`), see the [official Swift Testing docs](https://developer.apple.com/documentation/testing). Swift Testing has no `trackForMemoryLeaks`: keep XCTest for suites that need leak detection.
+For the full macro and trait reference (`@Test(.tags(...))`, `@Test(arguments:)`, `.serialized`), see the [official Swift Testing docs](https://developer.apple.com/documentation/testing).

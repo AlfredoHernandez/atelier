@@ -152,6 +152,29 @@ Write straightforward doubles (a single Stub or Spy) inline in the test file. Fo
 
 ---
 
+## CONTRACT TESTS
+
+When an interface has two or more implementations, such as a database store and an in-memory one, each implementation runs the same tests, so that one can replace the other. This includes a Fake that many tests rely on.
+
+- Write the tests once, against the interface: an abstract test class with an abstract factory, such as `abstract fun makeStore(): AccountStore`, and one subclass for each implementation. A parameterized test over factories works too. Follow what the project does.
+- Cover what every caller expects: the empty case, a value read back, a second write that replaces the first, a delete, and a read that changes nothing.
+- Keep what only one implementation does, such as a corrupt file, in its own suite.
+- With one implementation, do not write a contract suite.
+
+---
+
+## ACCEPTANCE TESTS
+
+An acceptance test starts the app from its real composition root and checks what the user gets, such as "with no network, it shows the saved list". It finds pieces that work alone but are connected in the wrong way.
+
+- Replace only the edges of the app: the network, the disk, the clock and system services. Use the real view models, use cases and mappers. With Hilt, replace only the modules that provide the edges.
+- Write one for each main path of the use case and one for each important failure, not for each detail: unit tests cover those.
+- Run it on the JVM if the project can, such as with Robolectric. If it cannot, do not add a library for it without asking. An instrumented one is a slow test.
+- Put it in the fast or the slow suite by how long it takes in this project.
+- If the composition root does not let a test pass its own edges, say so and propose the smallest change.
+
+---
+
 ## TEST FILE STRUCTURE
 
 Order: tests, then helpers (`makeSUT`, fixtures such as `anyValidURL()`), then private test doubles. No banner comments.
