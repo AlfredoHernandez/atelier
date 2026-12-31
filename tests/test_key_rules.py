@@ -489,6 +489,7 @@ KEY_PHRASES = {
         "Never delete a screenshot, `report.md`, a file of another recording",
         "a video that was not published stays, such as when",
         "inside `![]()` it does not play",
+        "For a GIF that point 3 deletes, change only the file name into its link",
         "That overview can miss a short animation",
         "record no video: it could not be published",
         "Then release the device, as step 7 of `atelier-device` says",

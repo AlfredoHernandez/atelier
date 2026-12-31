@@ -155,8 +155,8 @@ If a command fails, or an image or a video still has its file name, do not try a
 
 Videos take space on the user's computer. Once the artifact is published, delete the local copies of the videos that it shows, without asking, in every session mode. Not if the user asked to keep them.
 
-1. Delete a video only when the artifact has its link: the text of `view` in step 7 shows a `https://github.com/user-attachments/` link after the text that says what that video shows.
-2. In `report.md`, replace the whole `![](./<video file>)` with the bare link, alone in its paragraph: inside `![]()` it does not play. The next version of the artifact then keeps the video, with no `--attach` for it.
+1. Delete a video only when the artifact has its link, apart from the original of a `-small.mp4` copy and the video of a GIF, as point 3 says: the text of `view` in step 7 shows a `https://github.com/user-attachments/` link after the text that says what that video shows.
+2. In `report.md`, replace the whole `![](./<video file>)` with the bare link, alone in its paragraph: inside `![]()` it does not play. The next version of the artifact then keeps the video, with no `--attach` for it. For a GIF that point 3 deletes, change only the file name into its link, and keep `![<text>](<link>)`: a GIF is an image.
 3. Delete each one by its full name, never with a pattern or the whole folder: `rm <folder>/<video file>`. A video can have two more files, and these go too: its GIF, if the artifact has that link as well, and the larger original of a published `-small.mp4` copy. If the user wanted only the GIF, delete the GIF and its video once the artifact has the link of the GIF.
 
-Never delete a screenshot, `report.md`, a file of another recording, or a file that this session did not record. Apart from the two cases in point 3, a video that was not published stays, such as when publishing is off or failed, the user said no, or the mode is unattended: it is the only copy.
+Never delete a screenshot, `report.md`, a file of another recording, or a file that this session did not record. Apart from the two cases in point 1, a video that was not published stays, such as when publishing is off or failed, the user said no, or the mode is unattended: it is the only copy.
