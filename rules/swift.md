@@ -31,3 +31,20 @@ A project's `AGENTS.md` wins. If the project already uses another model, such as
 - A cancelled or replaced task must not change the state of the one that replaced it. After each `await`, and in a `defer`, a task that is no longer the current one leaves alone the result, the error and flags such as `isLoading`. SwiftUI's `.task(id:)` cancels the old task but does not wait for it. If you keep the handle, give each load a number and compare it before you write. Test it: start a load, cancel it, start another, and then let the first one end.
 - Never block a thread waiting for async work: no semaphores, `DispatchQueue.main.sync` or `Thread.sleep`.
 - In tests, use `async` test functions. Inject a clock, such as `any Clock<Duration>`, instead of waiting real time, and await the work instead of sleeping. If the project has no test clock, write a small one, or ask before you add a library for it.
+
+## Leave Combine
+
+Only when the user agrees to migrate. New code next to Combine code does not need it: read a publisher with `for await value in publisher.values`, or `for try await` if it can fail.
+
+1. Write tests for what the code does today, if it has none, as "Existing code" in Atelier's `rules/architecture.md` says. Check results and states, not publishers, so that the same tests pass after the change.
+2. Move one type at a time, first the ones that call no other Combine code, such as the network client. Add the `async` function next to the publisher, move its callers, and then delete the publisher. The app builds and the tests pass after each step, and each step is a commit.
+3. Replace each piece with its match: a publisher that gives one value with an `async throws` function, one that gives many with an `AsyncSequence`, `@Published` with `@Observable` if the minimum system version allows it (iOS 17, macOS 14), `receive(on:)` the main queue with `@MainActor`, and `switchToLatest` with a task that cancels the one before.
+4. Remove `import Combine`, the stored cancellables and the test schedulers when nothing uses them.
+
+This changes with no compile error, so test it:
+
+- Releasing an `AnyCancellable` cancels its work. Releasing the handle of a `Task` does not: cancel it, or let `.task` own it.
+- A stored `Task` that loops over `values` and uses `self` keeps the object alive, so a cancel in `deinit` does not run while the publisher lives. Capture `[weak self]` and use `self?.` inside the loop, or let `.task` own the loop.
+- A cancelled `sink` gets no completion. A cancelled `async` call usually throws, so its `catch` runs: see "Cancellation is not a failure" above. A cancelled loop over `values` ends with no error, so the code after it runs: check `Task.isCancelled` there.
+- While the loop is busy, `values` loses what a `PassthroughSubject` sends, and keeps only the latest value of a `CurrentValueSubject` or `@Published`. Put `buffer(size:prefetch:whenFull:)` before it if each value matters. A `sink` subscribes at once, but a loop in a new `Task` starts later: what a `PassthroughSubject` sends before that is lost, also with a buffer.
+- `Future` starts its work when it is created, with no subscriber. For an old caller that still needs a publisher, wrap it in `Deferred`, and inside it cancel the task in `handleEvents(receiveCancel:)`: Combine does not cancel it. In the Swift 6 language mode, put this wrapper in a `@MainActor` function, because the promise of a `Future` is not `Sendable`.

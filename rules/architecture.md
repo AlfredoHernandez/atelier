@@ -25,6 +25,23 @@ A project's `AGENTS.md` wins over this rule. If it describes its own structure, 
 - Dependencies point toward the domain. UI imports presentation. Presentation and data import the domain. The domain imports none of them. An interface lives with the code that uses it, not with the code that implements it.
 - Only the composition root creates concrete types and connects the layers and features: the app target or its main module. Do not create them inside a feature. With a dependency injection framework, such as Hilt, its graph is the composition root, also when a feature holds its own bindings. Follow the project's setup.
 - Combine sources in the composition root, such as "load from the network, save a copy, and use the copy if the network fails". Write it there as a small function, or as a type that implements the domain's interface and wraps the others. The view model, the network client and the store each keep one job and do not know about the strategy. A business rule in it, such as how old a copy can be, stays in the domain. If the project already combines sources in another place, such as its repositories, follow that.
+- A mapper is a pure function: the same input always gives the same output, with no network, disk, clock or saved state. In the data layer, it takes the raw answer, such as the body and the status code, or the type that a library already decoded, and returns a domain model or throws. The type with the shape of the API stays private to the data layer, so that a change in the API stops at the mapper. In presentation, it takes a domain model and returns what the screen shows, and it gets the current date, the locale and the time zone as parameters. Test it with direct calls and no test doubles.
+
+## Dependencies
+
+Choose the smallest shape that does the job when a type needs something from outside. If the project already uses one shape for the same case, follow that.
+
+| What the type needs | Shape |
+|---|---|
+| One operation, or one event to report, such as `load` or `onLoggedIn` | A function: a closure in Swift, a function type in Kotlin |
+| Several operations that belong together, such as read, save and delete | An interface: a protocol in Swift |
+| One operation with several implementations that share contract tests, or that the dependency injection framework must bind | An interface |
+| Code with no network, disk, clock or other edge, such as a mapper or a business rule | The concrete type, with no interface |
+
+- For one operation, do not add an interface only because a test needs a double: a function can be replaced too. For several operations at an edge, such as the network or the disk, an interface with one implementation is fine.
+- Where this file says that a feature declares an interface, one operation can be a function type instead.
+- When a type gets several functions that always travel together, make them one interface.
+- When two functions have the same signature, the parameter's name must say which is which.
 
 ## Folders or modules
 
