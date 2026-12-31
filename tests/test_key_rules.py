@@ -341,6 +341,12 @@ KEY_PHRASES = {
         "Inject a clock",
         "Cancellation is not a failure",
         "before a fallback, a retry or an error message",
+        "Only when the user agrees to migrate",
+        "Move one type at a time",
+        "This changes with no compile error",
+        "The app builds and the tests pass after each step",
+        "Releasing the handle of a `Task` does not",
+        "A stored `Task` that loops over `values` and uses `self` keeps the object alive",
         "A cancelled or replaced task must not change the state",
     ],
     "rules/kotlin.md": [

@@ -10,6 +10,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 - The architecture rule now says where to combine sources, such as the network with a saved copy: in the composition root, unless the project already does it in another place.
 - The testing agents for Swift and Kotlin now say when to write contract tests, which every implementation of an interface runs, and acceptance tests, which start the real app and replace only its edges, such as the network. The Swift one also shows how to find memory leaks with Swift Testing: before, it said that only XCTest could.
 - The architecture rule now says that mappers, the code that turns one kind of data into another, do no network, disk or clock work. It also has a table to choose between a function, an interface and a concrete type for a dependency.
+- The Swift rule now has the steps to move code from Combine to `async`/`await`, one type at a time, and names what changes with no compile error. Agents still ask before they migrate a project.
 
 ## 0.19.0 - 2026-12-31
 
