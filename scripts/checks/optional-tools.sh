@@ -27,7 +27,7 @@ missing_artifact_extension() {
 missing_optional_tools() {
   missing_command gh "open pull requests and read CI"
   missing_artifact_extension
-  missing_command ffmpeg "turn a video into a GIF"
+  missing_command ffmpeg "check a video before it is published, or turn it into a GIF"
   missing_command android "see a Compose preview without an emulator"
 }
 

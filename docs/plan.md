@@ -130,7 +130,7 @@ Each project declares its own values in `## Project commands`. This keeps the sk
 | `atelier-build` | Builds and fixes errors | `xcodebuild` or Gradle |
 | `atelier-test` | Fast tests first. Slow ones only before the PR | `xcodebuild` or Gradle |
 | `atelier-format` | Formats only the changed files | swiftformat, ktlint |
-| `atelier-finish-feature` | Tests, the project's `Checks`, review, screens before and after, push of the task branch and PR, and a proposal to check the change on a device | `code-review` and `pr-description` roles, `atelier-record-demo`, `atelier-verify-feature`, `gh` |
+| `atelier-finish-feature` | Tests, the project's `Checks`, review, screens before and after with a video of what moves, push of the task branch and PR, and a proposal to check the change on a device | `code-review` and `pr-description` roles, `atelier-record-demo`, `atelier-verify-feature`, `gh` |
 | `atelier-device` | Reserves a free simulator or emulator for the session, or creates one like it when it is busy, boots it, and releases it at the end | `scripts/device.py`, `simctl`, `adb`, `emulator` |
 
 "Changing a project's code" in `AGENTS.md` chains them for any request that changes code, so you do not have to name them.
@@ -144,7 +144,7 @@ Each project declares its own values in `## Project commands`. This keeps the sk
 | `atelier-memory` | Keeps the memory of each project, which every session reads: links, related repos, learnings and open work |
 | `atelier-handoff` | Writes a note about the state of a project to share with a person. It expires after 7 days |
 | `atelier-remove-dead-code` | Removes unused code in small steps, with tests for the behavior that stays first |
-| `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, and screenshots of a macOS app, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no` |
+| `atelier-record-demo` | Screenshots, video, and a GIF with ffmpeg, from a simulator or emulator, and screenshots of a macOS app, published in the PR as an artifact if the `gh-pr-artifact` extension is installed and the project's `PR artifacts` is not `no`. Then it deletes the local videos |
 | `atelier-verify-feature` | Walks through a feature and writes a pass or fail report. For an open PR, it can publish it there as an artifact, as `atelier-record-demo` does |
 | `atelier-compare-platforms` | Compares one feature in the iOS and Android apps of one product and lists where they differ. It changes no code |
 | `atelier-figma-screen` | SwiftUI or Compose screen from Figma. Optional. Not built |

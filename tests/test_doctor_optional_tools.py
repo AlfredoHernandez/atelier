@@ -46,7 +46,7 @@ class DoctorOptionalToolsTests(DoctorFixture):
             [
                 "Optional tools: gh not installed; needed to open pull requests and read CI",
                 "Optional tools: gh-pr-artifact not installed; needed to publish screenshots in a pull request",
-                "Optional tools: ffmpeg not installed; needed to turn a video into a GIF",
+                "Optional tools: ffmpeg not installed; needed to check a video before it is published, or turn it into a GIF",
                 "Optional tools: android not installed; needed to see a Compose preview without an emulator",
             ],
         )
