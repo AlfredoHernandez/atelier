@@ -487,7 +487,10 @@ KEY_PHRASES = {
         "delete the local copies of the videos that it shows",
         "Delete a video only when the artifact has its link",
         "Never delete a screenshot, `report.md`, a file of another recording",
-        "A video that was not published stays",
+        "a video that was not published stays, such as when",
+        "inside `![]()` it does not play",
+        "That overview can miss a short animation",
+        "record no video: it could not be published",
         "Then release the device, as step 7 of `atelier-device` says",
     ],
     "skills/atelier-remove-dead-code/SKILL.md": [

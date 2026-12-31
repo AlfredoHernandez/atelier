@@ -4,7 +4,7 @@ What changed for people who use Atelier. Versions stay below 1.0.0 until the fir
 
 ## Unreleased
 
-- When a still image cannot show a change of an iOS or Android app, such as an animation, a gesture, a new screen or a flow of several steps, `atelier-finish-feature` now also records a video, and publishes it in the PR's artifact with the screenshots. The agent looks at frames of the whole video before it publishes it, which needs `ffmpeg`: without it, the video is not published. macOS apps still get only screenshots.
+- When a still image cannot show a change of an iOS or Android app, such as an animation, a gesture, a new screen or a flow of several steps, `atelier-finish-feature` now also records a video, and publishes it in the PR's artifact with the screenshots. The agent looks at frames of the whole video before it publishes it, which needs `ffmpeg`: without it, the PR gets only screenshots. macOS apps still get only screenshots.
 - Once the artifact has the link of a video, the agent deletes the local copy, so that videos do not fill your disk. It asks nothing first: say so in the chat if you want to keep them. Screenshots stay, and so does a video that was not published: the report gives its path and size.
 
 ## 0.19.0 - 2026-12-31

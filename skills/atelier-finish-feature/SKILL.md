@@ -179,7 +179,7 @@ After the check, write the PR's text again as step 5 says, with the result of ea
 Say the PR URL, what ran and its result, what the review found and what you fixed, and what is still pending. Do not list who did each role, except as `docs/roles.md` in Atelier says. Say too:
 
 - What the format did, also when the project has no format command.
-- The link of the artifact with the recorded files, and which local videos you deleted. If they were not published, their paths, the reason and the table of `atelier-record-demo`, so that the user can drag them into the PR. If nothing was recorded, `Media: missing` with the reason as the report's first line, as step 5 says.
+- The link of the artifact with the recorded files, and which local videos you deleted. For each file that was not published, its path, its size, the reason and the table of `atelier-record-demo`, so that the user can drag them into the PR. If nothing was recorded, `Media: missing` with the reason as the report's first line, as step 5 says.
 - The gaps in the tests, as in step 5.
 - The link of the ticket, if this task created it, and each choice that you wrote in it as made by the agent.
 - What the check on a device showed, or that nobody tried the change in the running app.

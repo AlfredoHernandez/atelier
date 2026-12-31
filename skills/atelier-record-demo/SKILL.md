@@ -17,6 +17,8 @@ Make the list of shots with the user: from a PR, each change that shows on scree
 
 Keep each video short, about 5 to 20 seconds, with one flow. Know the taps before you start to record.
 
+Before you record a video, check `command -v ffmpeg`: without it you cannot look at the video, and step 7 does not publish a video that nobody looked at. If it is missing, ask to install it, as step 5 says. If the user says no, or you cannot ask, and `atelier-finish-feature` called this skill, record no video: it could not be published. Take the screenshots, and say so in the report.
+
 Use a demo mode or test data when the app has one. A real account shows the user's name, photo and money: if a shot can only show one, say so and ask before you record it.
 
 ## 2. Get the build
@@ -69,13 +71,19 @@ If the capture fails or is empty, your terminal may lack the Screen Recording pe
 
 `h264` plays in every browser. The iOS default, `hevc`, does not.
 
-Look at every video too. With `ffmpeg`, this puts two frames of each second in one image, up to 20 seconds. For a longer video, lower `fps`:
+Look at every video too. This puts two frames of each second in one image, up to 20 seconds. For a longer video, lower `fps`:
 
 ```bash
 ffmpeg -v error -y -i <video> -vf "fps=2,scale=200:-2,tile=8x5" -frames:v 1 <video name>-frames.png
 ```
 
-Check that it shows the whole change, from before it starts until the screen is still. If not, record it again. Delete the frames image after you look at it for the last time.
+That overview can miss a short animation. For one, look also at the 2 seconds around it, with 20 frames of each second:
+
+```bash
+ffmpeg -v error -y -ss <start in seconds> -t 2 -i <video> -vf "fps=20,scale=200:-2,tile=8x5" -frames:v 1 <video name>-detail.png
+```
+
+Check that they show the whole change, from before it starts until the screen is still. If not, record it again. Delete these images after you look at them for the last time.
 
 Stop every recording that you started, also when a step fails.
 
@@ -90,14 +98,14 @@ ffmpeg -y -i <video> -vf "fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palet
 GitHub takes images and GIFs up to 10 MB, and videos up to 10 MB, or 100 MB on a paid plan. If a GIF is larger, make it shorter, or lower `fps` or `scale`, and say so. If a video is larger, make a smaller copy, publish the copy, and say so:
 
 ```bash
-ffmpeg -v error -y -i <video> -vf "scale=-2:1280,fps=30" -c:v libx264 -crf 28 -pix_fmt yuv420p -an <video name>-small.mp4
+ffmpeg -v error -y -i <video> -vf "scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30" -c:v libx264 -crf 28 -pix_fmt yuv420p -an <video name>-small.mp4
 ```
 
 ## 6. Finish and report
 
 Put the status bar back: `xcrun simctl status_bar <udid> clear`, or on Android `adb -s <serial> shell am broadcast -a com.android.systemui.demo -e command exit`, then the old value of `sysui_demo_allowed`. If it was `null`, use `adb -s <serial> shell settings delete global sysui_demo_allowed`. Set back every other value you changed. Switch the project back to the branch you noted. Then release the device, as step 7 of `atelier-device` says, unless another step of the task still needs it, such as the shots after the change.
 
-Report, after step 7 if the PR is already open:
+Report, after steps 7 and 8 if the PR is already open:
 
 - The project, the commit you built and the device.
 - Each file, with its path and size, and what it shows. For the videos, say which ones step 8 deleted. A video that was not published stays: say that it still takes that space.
@@ -119,14 +127,16 @@ Look at each file again before you publish it, and never one that shows personal
 
 Treat an artifact in a public repo as public. Check it with `gh repo view <owner>/<repo> --json visibility`. If it is public, say so in the question to the user, and in an automatic session publish only files recorded with a demo mode or test data.
 
-Write `report.md` in the folder of the files, with what changed, the device, its OS version and the build. Show the images in tables, with a description of each one for people who cannot see it. Put each video alone in its own paragraph, or it shows as a link:
+Write `report.md` in the folder of the files, with what changed, the device, its OS version and the build. Show the images in tables, with a description of each one for people who cannot see it. Put each video alone in its own paragraph, or it shows as a link. Write what it shows in the paragraph before it: publishing drops the text inside the `![]` of a video:
 
 ```markdown
 | Before | After |
 | --- | --- |
 | ![<what the screen shows>](./<before file>) | ![<what the screen shows>](./<after file>) |
 
-![<what the video shows>](./<video file>)
+**<Before or after>:** <what the video shows>
+
+![](./<video file>)
 ```
 
 Publish from that folder, with one `--attach` for each file that the report shows:
@@ -145,8 +155,8 @@ If a command fails, or an image or a video still has its file name, do not try a
 
 Videos take space on the user's computer. Once the artifact is published, delete the local copies of the videos that it shows, without asking, in every session mode. Not if the user asked to keep them.
 
-1. Delete a video only when the artifact has its link: the text of `view` in step 7 shows a `https://github.com/user-attachments/` link in the place of that video.
-2. In `report.md`, change the file name of each of those videos into its link. The next version of the artifact then keeps the video, with no `--attach` for it.
-3. Delete each one by its full name, never with a pattern or the whole folder: `rm <folder>/<video file>`. Also delete what you made from it: its GIF, if that was published too or nobody asked for it, and the larger original of a `-small.mp4` copy.
+1. Delete a video only when the artifact has its link: the text of `view` in step 7 shows a `https://github.com/user-attachments/` link after the text that says what that video shows.
+2. In `report.md`, replace the whole `![](./<video file>)` with the bare link, alone in its paragraph: inside `![]()` it does not play. The next version of the artifact then keeps the video, with no `--attach` for it.
+3. Delete each one by its full name, never with a pattern or the whole folder: `rm <folder>/<video file>`. A video can have two more files, and these go too: its GIF, if the artifact has that link as well, and the larger original of a published `-small.mp4` copy. If the user wanted only the GIF, delete the GIF and its video once the artifact has the link of the GIF.
 
-Never delete a screenshot, `report.md`, a file of another recording, or a file that this session did not record. A video that was not published stays, such as when publishing is off or failed, the user said no, or the mode is unattended: it is the only copy.
+Never delete a screenshot, `report.md`, a file of another recording, or a file that this session did not record. Apart from the two cases in point 3, a video that was not published stays, such as when publishing is off or failed, the user said no, or the mode is unattended: it is the only copy.
